@@ -1,0 +1,294 @@
+"use strict";
+
+/* OPEN MEDIA — public player */
+
+const ICONS = {
+  play: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.14v13.72c0 .8.87 1.3 1.56.88l10.5-6.86a1.04 1.04 0 0 0 0-1.76L9.56 4.26A1.03 1.03 0 0 0 8 5.14z"/></svg>',
+  pause: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1.2"/><rect x="14" y="4" width="4" height="16" rx="1.2"/></svg>',
+  music: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V6l10-2v11"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="15" r="2.5"/></svg>',
+  sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+  moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg>',
+  source: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7.1 0l2.4-2.4a5 5 0 0 0-7.1-7.1L11 5.9"/><path d="M14 10a5 5 0 0 0-7.1 0L4.5 12.4a5 5 0 0 0 7.1 7.1L13 18.1"/></svg>',
+  empty: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V6l10-2v11"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="15" r="2.5"/></svg>',
+  alert: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2.5 20h19z"/><path d="M12 10v4M12 17.2v.3"/></svg>',
+};
+
+const els = {
+  grid: document.getElementById("trackGrid"),
+  stateBox: document.getElementById("stateBox"),
+  search: document.getElementById("searchInput"),
+  themeToggle: document.getElementById("themeToggle"),
+  audio: document.getElementById("audio"),
+  playBtn: document.getElementById("playBtn"),
+  progress: document.getElementById("progressRange"),
+  elapsed: document.getElementById("elapsedLabel"),
+  remaining: document.getElementById("remainingLabel"),
+  volume: document.getElementById("volumeRange"),
+  playerTitle: document.getElementById("playerTitle"),
+  playerSub: document.getElementById("playerSub"),
+  playerCoverSlot: document.getElementById("playerCoverSlot"),
+  playerError: document.getElementById("playerError"),
+  playerErrorText: document.getElementById("playerErrorText"),
+  retryBtn: document.getElementById("retryBtn"),
+};
+
+let allTracks = [];
+let currentTrack = null;
+let seeking = false;
+
+/* ---------- theme ---------- */
+
+function renderThemeIcon() {
+  const isLight = document.documentElement.getAttribute("data-theme") === "light";
+  els.themeToggle.innerHTML = isLight ? ICONS.moon : ICONS.sun;
+  els.themeToggle.setAttribute("aria-label", isLight ? "تم تیره" : "تم روشن");
+}
+
+els.themeToggle.addEventListener("click", () => {
+  const next = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";
+  document.documentElement.setAttribute("data-theme", next);
+  try { localStorage.setItem("om-theme", next); } catch (e) { /* ignore */ }
+  renderThemeIcon();
+});
+
+/* ---------- helpers ---------- */
+
+function escapeHtml(value) {
+  return String(value == null ? "" : value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function formatTime(seconds) {
+  if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
+  const total = Math.floor(seconds);
+  const m = Math.floor(total / 60);
+  const s = total % 60;
+  return m + ":" + String(s).padStart(2, "0");
+}
+
+function coverHtml(track, cls) {
+  if (track.cover) {
+    return '<img class="' + cls + '" src="' + escapeHtml(track.cover) + '" alt="" loading="lazy" onerror="this.outerHTML=window.__omCoverFallback(\'' + cls + '\')">';
+  }
+  return window.__omCoverFallback(cls);
+}
+
+window.__omCoverFallback = function (cls) {
+  const fallbackCls = cls === "cover" ? "cover-fallback" : "player-cover-fallback";
+  return '<div class="' + fallbackCls + '" aria-hidden="true">' + ICONS.music + "</div>";
+};
+
+/* ---------- catalog ---------- */
+
+function showState(kind, title, text, withRetry) {
+  els.grid.innerHTML = "";
+  els.stateBox.classList.remove("hidden");
+  els.stateBox.innerHTML =
+    (kind === "error" ? ICONS.alert : ICONS.empty) +
+    '<div class="state-title">' + escapeHtml(title) + "</div>" +
+    "<div>" + escapeHtml(text) + "</div>" +
+    (withRetry ? '<button class="pill-btn" id="stateRetry" type="button">تلاش دوباره</button>' : "");
+  if (withRetry) {
+    document.getElementById("stateRetry").addEventListener("click", loadCatalog);
+  }
+}
+
+function renderTracks() {
+  const query = els.search.value.trim().toLowerCase();
+  const visible = allTracks.filter((t) => {
+    if (!query) return true;
+    return (
+      String(t.title || "").toLowerCase().includes(query) ||
+      String(t.artist || "").toLowerCase().includes(query)
+    );
+  });
+
+  if (allTracks.length === 0) {
+    showState("empty", "هنوز آهنگی منتشر نشده", "به‌زودی اولین آهنگ‌ها اینجا می‌آیند.", false);
+    return;
+  }
+  if (visible.length === 0) {
+    showState("empty", "چیزی پیدا نشد", "برای این جست‌وجو آهنگی نیست؛ عبارت دیگری امتحان کن.", false);
+    return;
+  }
+
+  els.stateBox.classList.add("hidden");
+  els.grid.innerHTML = visible.map((t) => {
+    const isCurrent = currentTrack && currentTrack.id === t.id;
+    const isPlaying = isCurrent && !els.audio.paused;
+    return (
+      '<article class="track-card' + (isCurrent ? " is-playing" : "") + '" data-id="' + escapeHtml(t.id) + '">' +
+      coverHtml(t, "cover") +
+      "<div>" +
+      '<div class="track-title">' + escapeHtml(t.title) + "</div>" +
+      '<div class="track-artist">' + escapeHtml(t.artist || "") + "</div>" +
+      "</div>" +
+      '<div class="track-meta">' +
+      (t.source ? '<span class="chip source-chip">' + ICONS.source + "منبع: " + escapeHtml(t.source) + "</span>" : "") +
+      (t.duration ? '<span class="chip" dir="ltr">' + escapeHtml(t.duration) + "</span>" : "") +
+      (t.quality ? '<span class="chip">' + escapeHtml(t.quality) + "</span>" : "") +
+      "</div>" +
+      '<button class="card-play" type="button" data-play="' + escapeHtml(t.id) + '">' +
+      (isPlaying ? ICONS.pause + "مکث" : ICONS.play + "پخش") +
+      "</button>" +
+      "</article>"
+    );
+  }).join("");
+
+  els.grid.querySelectorAll("[data-play]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const track = allTracks.find((t) => String(t.id) === btn.getAttribute("data-play"));
+      if (track) toggleTrack(track);
+    });
+  });
+}
+
+async function loadCatalog() {
+  els.stateBox.classList.remove("hidden");
+  els.stateBox.innerHTML = "<div>در حال بارگذاری…</div>";
+  try {
+    const res = await fetch("tracks.json?v=" + Date.now(), { cache: "no-store" });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const data = await res.json();
+    const tracks = Array.isArray(data.tracks) ? data.tracks : [];
+    allTracks = tracks.filter((t) => t && t.status === "published" && t.streamUrl);
+    renderTracks();
+  } catch (err) {
+    showState("error", "کاتالوگ بارگذاری نشد", "اتصال اینترنت را بررسی کن و دوباره تلاش کن.", true);
+  }
+}
+
+/* ---------- player ---------- */
+
+function setPlayIcon() {
+  const playing = currentTrack && !els.audio.paused && !els.audio.ended;
+  els.playBtn.innerHTML = playing ? ICONS.pause : ICONS.play;
+  els.playBtn.setAttribute("aria-label", playing ? "مکث" : "پخش");
+}
+
+function showPlayerError(message) {
+  els.playerErrorText.textContent = message;
+  els.playerError.classList.add("visible");
+}
+
+function hidePlayerError() {
+  els.playerError.classList.remove("visible");
+}
+
+function updatePlayerInfo(track) {
+  els.playerTitle.textContent = track.title || "";
+  const parts = [];
+  if (track.artist) parts.push(escapeHtml(track.artist));
+  if (track.source) {
+    const sourceText = "منبع: " + escapeHtml(track.source);
+    parts.push(
+      track.sourceUrl
+        ? '<a href="' + escapeHtml(track.sourceUrl) + '" target="_blank" rel="noopener noreferrer">' + sourceText + "</a>"
+        : sourceText
+    );
+  }
+  els.playerSub.innerHTML = parts.join(" · ");
+  els.playerCoverSlot.innerHTML = coverHtml(track, "player-cover");
+  els.playBtn.disabled = false;
+}
+
+function playTrack(track) {
+  currentTrack = track;
+  hidePlayerError();
+  updatePlayerInfo(track);
+  els.progress.value = 0;
+  els.elapsed.textContent = "0:00";
+  els.remaining.textContent = "-0:00";
+  els.audio.src = track.streamUrl;
+  els.audio.load();
+  const promise = els.audio.play();
+  if (promise && promise.catch) {
+    promise.catch(() => {
+      showPlayerError("پخش این آهنگ شروع نشد. اتصال یا لینک منبع را بررسی کن.");
+      setPlayIcon();
+      renderTracks();
+    });
+  }
+  setPlayIcon();
+  renderTracks();
+}
+
+function toggleTrack(track) {
+  if (currentTrack && currentTrack.id === track.id && els.audio.src) {
+    if (els.audio.paused) {
+      hidePlayerError();
+      const promise = els.audio.play();
+      if (promise && promise.catch) {
+        promise.catch(() => showPlayerError("پخش ادامه پیدا نکرد. دوباره تلاش کن."));
+      }
+    } else {
+      els.audio.pause();
+    }
+    return;
+  }
+  playTrack(track);
+}
+
+els.playBtn.addEventListener("click", () => {
+  if (currentTrack) toggleTrack(currentTrack);
+});
+
+els.retryBtn.addEventListener("click", () => {
+  if (currentTrack) playTrack(currentTrack);
+});
+
+els.audio.addEventListener("play", () => { hidePlayerError(); setPlayIcon(); renderTracks(); });
+els.audio.addEventListener("pause", () => { setPlayIcon(); renderTracks(); });
+els.audio.addEventListener("ended", () => { setPlayIcon(); renderTracks(); });
+els.audio.addEventListener("error", () => {
+  if (!currentTrack) return;
+  showPlayerError("پخش این آهنگ با خطا روبه‌رو شد. شاید لینک منبع در دسترس نیست.");
+  setPlayIcon();
+  renderTracks();
+});
+
+els.audio.addEventListener("loadedmetadata", () => {
+  els.remaining.textContent = "-" + formatTime(els.audio.duration);
+});
+
+els.audio.addEventListener("timeupdate", () => {
+  if (seeking) return;
+  const duration = els.audio.duration;
+  if (Number.isFinite(duration) && duration > 0) {
+    els.progress.value = (els.audio.currentTime / duration) * 100;
+    els.remaining.textContent = "-" + formatTime(duration - els.audio.currentTime);
+  }
+  els.elapsed.textContent = formatTime(els.audio.currentTime);
+});
+
+els.progress.addEventListener("input", () => {
+  seeking = true;
+  const duration = els.audio.duration;
+  if (Number.isFinite(duration) && duration > 0) {
+    els.elapsed.textContent = formatTime((els.progress.value / 100) * duration);
+  }
+});
+
+els.progress.addEventListener("change", () => {
+  const duration = els.audio.duration;
+  if (Number.isFinite(duration) && duration > 0) {
+    els.audio.currentTime = (els.progress.value / 100) * duration;
+  }
+  seeking = false;
+});
+
+els.volume.addEventListener("input", () => {
+  els.audio.volume = Number(els.volume.value);
+});
+
+/* ---------- init ---------- */
+
+els.search.addEventListener("input", renderTracks);
+els.playerCoverSlot.innerHTML = window.__omCoverFallback("player-cover");
+setPlayIcon();
+renderThemeIcon();
+loadCatalog();
