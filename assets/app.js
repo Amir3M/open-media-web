@@ -1890,12 +1890,15 @@ function renderGenreFilter() {
       .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
     genreRow.innerHTML = sorted.map(([genre, count]) => {
       const sample = allTracks.find((t) => String(t.genre || "").trim() === genre);
+      const genreSec = allTracks.filter((t) => String(t.genre || "").trim() === genre)
+        .reduce((sum, t) => sum + durationSecOf(t), 0);
       return '<div class="genre-card' + (activeGenre === genre ? " is-active" : "") + '">' +
         '<button class="genre-card-main" type="button" data-genre-card="' + escapeHtml(genre) +
         '" aria-pressed="' + (activeGenre === genre) + '">' +
         (sample ? coverHtml(sample, "genre-card-cover") : "") +
         '<span class="genre-card-name">' + escapeHtml(genre) + "</span>" +
-        '<span class="genre-card-count">' + faNum(count) + " آهنگ</span></button>" +
+        '<span class="genre-card-count">' + faNum(count) + " آهنگ" +
+        (genreSec > 0 ? " · " + faDuration(genreSec) : "") + "</span></button>" +
         '<button class="genre-card-play" type="button" data-genre-play="' + escapeHtml(genre) +
         '" aria-label="پخش تصادفی ' + escapeHtml(genre) + '">' + ICONS.play + "</button></div>";
     }).join("");
