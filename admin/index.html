@@ -70,7 +70,7 @@
       <!-- فرم آهنگ -->
       <section class="card" id="formCard">
         <h2 id="formTitle">افزودن آهنگ جدید</h2>
-        <p class="hint">عنوان و لینک پخش الزامی‌اند. بقیه را هرچه کامل‌تر بنویسی، کارت آهنگ بهتر دیده می‌شود.</p>
+        <p class="hint">برای ذخیرهٔ پیش‌نویس عنوان کافی است. انتشار به لینک پخش نیاز دارد.</p>
 
         <form id="trackForm" novalidate>
           <div class="form-grid">
@@ -139,17 +139,14 @@
               <input type="url" id="fSourceUrl" dir="ltr" placeholder="https://…">
             </div>
             <div class="field full">
-              <label for="fStreamUrl">لینک پخش *</label>
-              <input type="url" id="fStreamUrl" dir="ltr" placeholder="https://…" required>
+              <label for="fStreamUrl">لینک پخش</label>
+              <input type="url" id="fStreamUrl" dir="ltr" placeholder="https://…">
               <span class="field-hint" id="driveHint"></span>
             </div>
             <div class="field">
               <label for="fStatus">وضعیت</label>
               <select id="fStatus">
                 <option value="draft">پیش‌نویس</option>
-            <option value="incomplete">اطلاعات ناقص</option>
-            <option value="nocover">بدون کاور</option>
-            <option value="nogenre">بدون ژانر</option>
                 <option value="published">منتشرشده</option>
               </select>
             </div>
@@ -246,6 +243,6 @@
   </div>
 
   <audio id="previewAudio" preload="metadata"></audio>
-  <script src="../assets/admin.js?v=256"></script>
+  <script src="../assets/admin.js?v=259"></script>
 </body>
 </html>

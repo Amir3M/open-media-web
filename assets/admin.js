@@ -469,7 +469,8 @@ function fillForm(track) {
 }
 
 function validateTrackForm(values) {
-  if (!values.title || !values.streamUrl) return "عنوان آهنگ و لینک پخش الزامی‌اند.";
+  if (!values.title) return "عنوان آهنگ را بنویس.";
+  if (values.status === "published" && !values.streamUrl) return "برای انتشار آهنگ، لینک پخش را وارد کن.";
   const urlFields = [
     ["لینک پخش", values.streamUrl],
     ["کاور", values.cover],
@@ -491,6 +492,7 @@ function missingFields(track) {
   if (!String(track.genre || "").trim()) missing.push("ژانر");
   if (!String(track.cover || "").trim()) missing.push("کاور");
   if (!String(track.source || "").trim()) missing.push("منبع");
+  if (!String(track.streamUrl || "").trim()) missing.push("لینک پخش");
   return missing;
 }
 
@@ -500,9 +502,11 @@ els.form.addEventListener("submit", async (event) => {
 
   const title = fields.title.value.trim();
   const streamUrl = fields.streamUrl.value.trim();
+  const status = fields.status.value === "published" ? "published" : "draft";
   const validationError = validateTrackForm({
     title,
     streamUrl,
+    status,
     cover: fields.cover.value.trim(),
     sourceUrl: fields.sourceUrl.value.trim(),
     duration: fields.duration.value.trim(),
@@ -512,7 +516,7 @@ els.form.addEventListener("submit", async (event) => {
     return;
   }
 
-  const duplicate = tracks.find(
+  const duplicate = streamUrl && tracks.find(
     (t) => t.streamUrl === streamUrl && String(t.id) !== String(editingId)
   );
   if (duplicate) {
@@ -560,7 +564,7 @@ els.form.addEventListener("submit", async (event) => {
     source: fields.source.value.trim(),
     sourceUrl: fields.sourceUrl.value.trim(),
     streamUrl: streamUrl,
-    status: fields.status.value === "published" ? "published" : "draft",
+    status,
     updatedAt: now,
   };
 
@@ -658,8 +662,14 @@ function ensureBulkBar() {
     if (!release) { showNotice("error", "اول تاریخ انتشار را بنویس."); return; }
     applyBulk((t) => { t.releaseDate = release; }, "Bulk set release date: " + release, "تاریخ انتشار انتخاب‌شده‌ها به‌روز شد.");
   });
-  document.getElementById("bulkPublishBtn").addEventListener("click", () =>
-    applyBulk((t) => { t.status = "published"; }, "Bulk publish", "انتخاب‌شده‌ها منتشر شدند."));
+  document.getElementById("bulkPublishBtn").addEventListener("click", () => {
+    const missing = tracks.filter((t) => selectedIds.has(String(t.id)) && !String(t.streamUrl || "").trim()).length;
+    if (missing) {
+      showNotice("error", missing.toLocaleString("fa-IR") + " مورد از انتخاب‌شده‌ها برای انتشار به لینک پخش نیاز دارند.");
+      return;
+    }
+    applyBulk((t) => { t.status = "published"; }, "Bulk publish", "انتخاب‌شده‌ها منتشر شدند.");
+  });
   document.getElementById("bulkDraftBtn").addEventListener("click", () =>
     applyBulk((t) => { t.status = "draft"; }, "Bulk draft", "انتخاب‌شده‌ها پیش‌نویس شدند."));
   document.getElementById("bulkDeleteBtn").addEventListener("click", async () => {
@@ -835,7 +845,7 @@ function renderList() {
         artistCount + " خواننده، " + genreCount + " ژانر، مجموع مدت حدود " +
         Math.round(totalSec / 60) + " دقیقه" +
         (incomplete.length
-          ? "؛ " + incomplete.length + " آهنگ منتشرشده اطلاعات ناقص دارد (خواننده/ژانر/کاور/منبع)."
+          ? "؛ " + incomplete.length + " آهنگ منتشرشده اطلاعات ناقص دارد."
           : "؛ اطلاعات همه منتشرشده‌ها کامل است.");
 
   if (sortMode === "new") visible.sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
@@ -854,6 +864,8 @@ function renderList() {
 
   els.trackList.innerHTML = visible.map((t) => {
     const published = t.status === "published";
+    const ready = Boolean(String(t.streamUrl || "").trim());
+    const sourceUrl = String(t.sourceUrl || "").trim();
     return (
       '<div class="admin-row" data-id="' + escapeHtml(t.id) + '">' +
       '<input class="row-check" type="checkbox" data-select="' + escapeHtml(t.id) + '"' +
@@ -878,8 +890,11 @@ function renderList() {
           '<button class="small-btn" type="button" data-action="down" aria-label="بردن پایین‌تر در کاتالوگ"' +
           (tracks.indexOf(t) === tracks.length - 1 ? " disabled" : "") + ">" + ICONS.down + "</button>"
         : "") +
-      '<button class="small-btn" type="button" data-action="preview">' + ICONS.play + "پیش‌نمایش</button>" +
-      '<button class="small-btn" type="button" data-action="toggle">' +
+      (/^https?:\/\/[^\s]+$/.test(sourceUrl)
+        ? '<a class="small-btn" href="' + escapeHtml(sourceUrl) + '" target="_blank" rel="noopener noreferrer">صفحهٔ منبع</a>'
+        : "") +
+      '<button class="small-btn" type="button" data-action="preview"' + (ready ? "" : " disabled") + ">" + ICONS.play + "پیش‌نمایش</button>" +
+      '<button class="small-btn" type="button" data-action="toggle"' + (published || ready ? "" : " disabled") + ">" +
       (published ? ICONS.eyeOff + "پیش‌نویس کن" : ICONS.eye + "منتشر کن") +
       "</button>" +
       '<button class="small-btn" type="button" data-action="edit">' + ICONS.edit + "ویرایش</button>" +
@@ -1334,8 +1349,9 @@ if ("serviceWorker" in navigator) {
       showNotice("error", "در فایل پشتیبان آهنگی پیدا نشد."); return;
     }
     var invalid = imported.filter(function (t) {
-      return !t || typeof t !== "object" || !String(t.title || "").trim() ||
-        !/^https?:\/\//.test(String(t.streamUrl || ""));
+      if (!t || typeof t !== "object" || !String(t.title || "").trim()) return true;
+      var streamUrl = String(t.streamUrl || "").trim();
+      return (t.status !== "draft" || streamUrl) && !/^https?:\/\//.test(streamUrl);
     });
     if (invalid.length) {
       showNotice("error", invalid.length.toLocaleString("fa-IR") +
@@ -1352,13 +1368,20 @@ if ("serviceWorker" in navigator) {
     if (mergeMode) {
       var existingIds = new Set(tracks.map(function (t) { return String(t.id); }));
       var existingUrls = new Set(tracks.map(function (t) { return String(t.streamUrl || ""); }));
+      var catalogKey = function (t) {
+        return JSON.stringify([String(t.artist || "").trim().toLowerCase(), String(t.title || "").trim().toLowerCase()]);
+      };
+      var existingTitles = new Set(tracks.map(catalogKey));
       var fresh = [];
       var skipped = 0;
       imported.forEach(function (t, i) {
-        if (existingUrls.has(String(t.streamUrl || ""))) { skipped += 1; return; }
+        var streamUrl = String(t.streamUrl || "").trim();
+        var key = catalogKey(t);
+        if (streamUrl ? existingUrls.has(streamUrl) : existingTitles.has(key)) { skipped += 1; return; }
         if (!t.id || existingIds.has(String(t.id))) t.id = "merged-" + Date.now() + "-" + i;
         existingIds.add(String(t.id));
-        existingUrls.add(String(t.streamUrl || ""));
+        if (streamUrl) existingUrls.add(streamUrl);
+        existingTitles.add(key);
         fresh.push(t);
       });
       if (!fresh.length) {
