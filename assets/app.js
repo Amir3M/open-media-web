@@ -487,6 +487,12 @@ if (els.repeatBtn) {
 }
 renderModeButtons();
 updateSkipButtons();
+if (els.playerFavBtn) {
+  els.playerFavBtn.addEventListener("click", () => {
+    if (currentTrack) toggleFavorite(currentTrack.id);
+  });
+}
+renderPlayerFav();
 
 els.retryBtn.addEventListener("click", () => {
   if (currentTrack) playTrack(currentTrack);

@@ -1205,6 +1205,11 @@ input[type="range"]::-moz-range-thumb {
 }
 .hero, .hero #themeToggle, .hero .brand { pointer-events: auto; }
 
+/* ---------- player favorite heart (v22) ---------- */
+.player-fav-btn svg { width: 20px; height: 20px; }
+.player-fav-btn.is-fav { color: var(--accent); }
+.player.mini .player-fav-btn { display: grid; width: 34px; height: 34px; min-height: 34px; }
+
 /* ---------- redesign: topbar + featured (Spotify/Apple Music pattern) ---------- */
 .topbar {
   position: sticky; top: 0; z-index: 60;
