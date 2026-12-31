@@ -802,3 +802,20 @@ if ("serviceWorker" in navigator) {
       .catch(() => {});
   });
 }
+
+/* ---------- catalog backup download ---------- */
+(function () {
+  var btn = document.getElementById("catalogBackupBtn");
+  if (!btn) return;
+  btn.addEventListener("click", function () {
+    var payload = JSON.stringify({ exportedAt: new Date().toISOString(), tracks: tracks }, null, 2);
+    var blob = new Blob([payload], { type: "application/json" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "open-media-catalog-" + new Date().toISOString().slice(0, 10) + ".json";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+  });
+})();
