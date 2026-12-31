@@ -1311,9 +1311,12 @@ if ("serviceWorker" in navigator) {
 /* ---------- catalog restore from JSON backup ---------- */
 (function () {
   var btn = document.getElementById("catalogRestoreBtn");
+  var mergeBtn = document.getElementById("catalogMergeBtn");
   var input = document.getElementById("catalogRestoreFile");
   if (!btn || !input) return;
-  btn.addEventListener("click", function () { input.click(); });
+  var mergeMode = false;
+  btn.addEventListener("click", function () { mergeMode = false; input.click(); });
+  if (mergeBtn) mergeBtn.addEventListener("click", function () { mergeMode = true; input.click(); });
   input.addEventListener("change", async function () {
     var file = input.files && input.files[0];
     input.value = "";
@@ -1341,10 +1344,48 @@ if ("serviceWorker" in navigator) {
       ids.add(String(t.id));
       if (t.status !== "draft") t.status = "published";
     });
+    var previous = tracks;
+    if (mergeMode) {
+      var existingIds = new Set(tracks.map(function (t) { return String(t.id); }));
+      var existingUrls = new Set(tracks.map(function (t) { return String(t.streamUrl || ""); }));
+      var fresh = [];
+      var skipped = 0;
+      imported.forEach(function (t, i) {
+        if (existingUrls.has(String(t.streamUrl || ""))) { skipped += 1; return; }
+        if (!t.id || existingIds.has(String(t.id))) t.id = "merged-" + Date.now() + "-" + i;
+        existingIds.add(String(t.id));
+        existingUrls.add(String(t.streamUrl || ""));
+        fresh.push(t);
+      });
+      if (!fresh.length) {
+        showNotice("info", "آهنگ تازه‌ای برای ادغام نبود؛ همه " +
+          skipped.toLocaleString("fa-IR") + " آهنگ از قبل در کاتالوگ بودند.");
+        return;
+      }
+      if (!window.confirm(fresh.length.toLocaleString("fa-IR") +
+        " آهنگ تازه از پشتیبان به کاتالوگ اضافه شود؟ (" +
+        skipped.toLocaleString("fa-IR") + " تکراری رد می‌شود)")) return;
+      tracks = fresh.concat(tracks);
+      btn.disabled = true;
+      if (mergeBtn) mergeBtn.disabled = true;
+      try {
+        await saveTracks("Merge catalog backup (+" + fresh.length + " tracks)");
+        renderList();
+        showNotice("success", fresh.length.toLocaleString("fa-IR") +
+          " آهنگ تازه ادغام شد؛ " + skipped.toLocaleString("fa-IR") + " تکراری رد شد.");
+      } catch (err) {
+        tracks = previous;
+        renderList();
+        showNotice("error", "ادغام ذخیره نشد؛ کاتالوگ قبلی سر جایش ماند.");
+      } finally {
+        btn.disabled = false;
+        if (mergeBtn) mergeBtn.disabled = false;
+      }
+      return;
+    }
     if (!window.confirm("کاتالوگ فعلی (" + tracks.length.toLocaleString("fa-IR") +
       " آهنگ) با پشتیبان (" + imported.length.toLocaleString("fa-IR") +
       " آهنگ) جایگزین شود؟")) return;
-    var previous = tracks;
     tracks = imported;
     btn.disabled = true;
     try {
