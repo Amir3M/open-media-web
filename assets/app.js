@@ -250,6 +250,7 @@ function openModal(html) {
   else { const firstBtn = modalCard.querySelector("button"); if (firstBtn) firstBtn.focus(); }
 }
 function closeModal() {
+  window.__omSuppressCardClick = 0;
   modal.classList.add("hidden");
   modalCard.innerHTML = "";
   if (typeof sheet !== "undefined" && sheet.classList.contains("hidden")) lockScroll(false);
@@ -1612,7 +1613,31 @@ function renderTracks() {
         if (track) openSheet(track);
       }
     });
+    let pressTimer = null;
+    let pressStart = null;
+    card.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "mouse") return;
+      if (e.target.closest("button")) return;
+      pressStart = { x: e.clientX, y: e.clientY };
+      clearTimeout(pressTimer);
+      pressTimer = setTimeout(() => {
+        pressTimer = null;
+        window.__omSuppressCardClick = Date.now();
+        const track = allTracks.find((t) => String(t.id) === card.getAttribute("data-id"));
+        if (track) openTrackMenu(track);
+        if (navigator.vibrate) { try { navigator.vibrate(12); } catch (err) { /* ignore */ } }
+      }, 550);
+    });
+    card.addEventListener("pointermove", (e) => {
+      if (pressTimer && pressStart && Math.hypot(e.clientX - pressStart.x, e.clientY - pressStart.y) > 12) {
+        clearTimeout(pressTimer); pressTimer = null;
+      }
+    });
+    ["pointerup", "pointercancel", "pointerleave"].forEach((ev) =>
+      card.addEventListener(ev, () => { clearTimeout(pressTimer); pressTimer = null; }));
+    card.addEventListener("contextmenu", (e) => e.preventDefault());
     card.addEventListener("click", (e) => {
+      if (window.__omSuppressCardClick && Date.now() - window.__omSuppressCardClick < 700) return;
       if (e.target.closest("[data-play]") || e.target.closest("[data-fav]") || e.target.closest("[data-menu-btn]") || e.target.closest("[data-pl-remove]") || e.target.closest("[data-pl-move]")) return;
       const track = allTracks.find((t) => String(t.id) === card.getAttribute("data-id"));
       if (track) openSheet(track);
@@ -2591,6 +2616,34 @@ window.addEventListener("popstate", () => {
   if (!sheet.classList.contains("hidden")) closeSheet();
 });
 document.getElementById("sheetClose").addEventListener("click", closeSheet);
+/* swipe down (from the top, sheet not scrolled) closes the now-playing sheet */
+(function initSheetSwipe() {
+  const card = sheet.querySelector(".sheet-card");
+  if (!card) return;
+  let startY = null;
+  let dy = 0;
+  card.addEventListener("touchstart", (e) => {
+    startY = card.scrollTop <= 0 && e.touches.length === 1 ? e.touches[0].clientY : null;
+    dy = 0;
+  }, { passive: true });
+  card.addEventListener("touchmove", (e) => {
+    if (startY === null || e.touches.length !== 1) return;
+    dy = e.touches[0].clientY - startY;
+    if (dy > 0 && card.scrollTop <= 0) {
+      card.style.transform = "translateY(" + Math.min(dy * 0.65, 220) + "px)";
+    } else {
+      card.style.transform = "";
+    }
+  }, { passive: true });
+  const endSwipe = () => {
+    const shouldClose = startY !== null && dy > 95;
+    startY = null; dy = 0;
+    card.style.transform = "";
+    if (shouldClose) closeSheet();
+  };
+  card.addEventListener("touchend", endSwipe);
+  card.addEventListener("touchcancel", endSwipe);
+})();
 sheet.addEventListener("keydown", (e) => trapTab(sheet, e));
 sheet.addEventListener("click", (e) => { if (e.target === sheet) closeSheet(); });
 
