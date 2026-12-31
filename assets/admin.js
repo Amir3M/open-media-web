@@ -539,6 +539,8 @@ function ensureBulkBar() {
   bar.className = "bulk-bar hidden";
   bar.innerHTML =
     '<span class="bulk-count" id="bulkCount"></span>' +
+    '<input class="bulk-genre" id="bulkArtist" type="text" placeholder="خواننده برای انتخاب‌شده‌ها" aria-label="خواننده گروهی">' +
+    '<button class="small-btn" type="button" id="bulkArtistBtn">اعمال خواننده</button>' +
     '<input class="bulk-genre" id="bulkGenre" type="text" placeholder="ژانر برای انتخاب‌شده‌ها" aria-label="ژانر گروهی">' +
     '<button class="small-btn" type="button" id="bulkGenreBtn">اعمال ژانر</button>' +
     '<input class="bulk-genre" id="bulkAlbum" type="text" placeholder="آلبوم برای انتخاب‌شده‌ها" aria-label="آلبوم گروهی">' +
@@ -555,6 +557,11 @@ function ensureBulkBar() {
   document.getElementById("bulkClearBtn").addEventListener("click", () => {
     selectedIds.clear();
     renderList();
+  });
+  document.getElementById("bulkArtistBtn").addEventListener("click", () => {
+    const artist = document.getElementById("bulkArtist").value.trim();
+    if (!artist) { showNotice("error", "اول نام خواننده را بنویس."); return; }
+    applyBulk((t) => { t.artist = artist; }, "Bulk set artist: " + artist, "خواننده انتخاب‌شده‌ها به‌روز شد.");
   });
   document.getElementById("bulkGenreBtn").addEventListener("click", () => {
     const genre = document.getElementById("bulkGenre").value.trim();
