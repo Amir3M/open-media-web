@@ -13,7 +13,7 @@
   <meta name="robots" content="noindex, nofollow">
   <title>داشبورد OPEN MEDIA</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
-  <link rel="stylesheet" href="../assets/style.css">
+  <link rel="stylesheet" href="../assets/style.css?v=41">
   <script>
     (function () {
       var saved = null;
@@ -89,7 +89,12 @@
             </div>
             <div class="field">
               <label for="fGenre">سبک</label>
-              <input type="text" id="fGenre">
+              <input type="text" id="fGenre" list="genreList">
+              <datalist id="genreList">
+                <option value="پاپ"></option><option value="سنتی"></option><option value="راک"></option>
+                <option value="رپ"></option><option value="الکترونیک"></option><option value="محلی"></option>
+                <option value="بی‌کلام"></option><option value="کلاسیک"></option>
+              </datalist>
             </div>
             <div class="field">
               <label for="fLanguage">زبان</label>
@@ -195,6 +200,6 @@
   </div>
 
   <audio id="previewAudio" preload="metadata"></audio>
-  <script src="../assets/admin.js"></script>
+  <script src="../assets/admin.js?v=41"></script>
 </body>
 </html>

@@ -1579,3 +1579,8 @@ input[type="range"]::-moz-range-thumb {
 
 .sheet-chips { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 #installBtn { margin-inline-end: 4px; color: var(--accent); border-color: var(--accent); }
+
+/* ---------- v41: compact admin header ---------- */
+.site-header .header-bar { min-height: 0; padding: 14px 18px; }
+.site-header .logo { font-size: 1.05rem; }
+.site-header .logo-mark { width: 40px; height: 40px; }

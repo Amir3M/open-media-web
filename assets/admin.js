@@ -285,6 +285,19 @@ function convertDriveLink(url) {
 }
 
 fields.streamUrl.addEventListener("change", () => {
+  const url = fields.streamUrl.value.trim();
+  if (url && !fields.duration.value.trim()) {
+    const probe = new Audio();
+    probe.preload = "metadata";
+    probe.addEventListener("loadedmetadata", () => {
+      if (Number.isFinite(probe.duration) && probe.duration > 0 && !fields.duration.value.trim()) {
+        fields.duration.value = formatTime(probe.duration);
+      }
+    });
+    probe.src = url;
+  }
+});
+fields.streamUrl.addEventListener("change", () => {
   const original = fields.streamUrl.value.trim();
   const converted = convertDriveLink(original);
   if (!converted || converted === original) return;
@@ -388,6 +401,15 @@ els.form.addEventListener("submit", async (event) => {
       "این لینک پخش قبلاً برای آهنگ «" + (duplicate.title || "") + "» ثبت شده. باز هم ذخیره شود؟"
     );
     if (!ok) return;
+  }
+
+  // guard: source name and source URL entered swapped
+  const sourceVal = fields.source.value.trim();
+  const sourceUrlVal = fields.sourceUrl.value.trim();
+  if (/^https?:\/\//.test(sourceVal) && !/^https?:\/\//.test(sourceUrlVal)) {
+    fields.source.value = sourceUrlVal;
+    fields.sourceUrl.value = sourceVal;
+    showNotice("info", "نام منبع و لینک منبع جابه‌جا وارد شده بودند؛ خودکار درستشان کردم.");
   }
 
   const now = new Date().toISOString();
