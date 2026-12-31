@@ -521,6 +521,7 @@ function ensureBulkBar() {
     '<button class="small-btn" type="button" id="bulkGenreBtn">اعمال ژانر</button>' +
     '<button class="small-btn" type="button" id="bulkPublishBtn">منتشر کن</button>' +
     '<button class="small-btn" type="button" id="bulkDraftBtn">پیش‌نویس کن</button>' +
+    '<button class="small-btn danger" type="button" id="bulkDeleteBtn">حذف انتخاب‌شده‌ها</button>' +
     '<button class="small-btn" type="button" id="bulkClearBtn">لغو انتخاب</button>';
   els.trackList.parentNode.insertBefore(bar, els.trackList);
   document.getElementById("bulkClearBtn").addEventListener("click", () => {
@@ -536,6 +537,24 @@ function ensureBulkBar() {
     applyBulk((t) => { t.status = "published"; }, "Bulk publish", "انتخاب‌شده‌ها منتشر شدند."));
   document.getElementById("bulkDraftBtn").addEventListener("click", () =>
     applyBulk((t) => { t.status = "draft"; }, "Bulk draft", "انتخاب‌شده‌ها پیش‌نویس شدند."));
+  document.getElementById("bulkDeleteBtn").addEventListener("click", async () => {
+    if (!selectedIds.size) return;
+    const ok = window.confirm(selectedIds.size + " آهنگ انتخاب‌شده حذف شود؟ این کار برگشت ندارد.");
+    if (!ok) return;
+    const previous = JSON.parse(JSON.stringify(tracks));
+    const count = selectedIds.size;
+    tracks = tracks.filter((t) => !selectedIds.has(String(t.id)));
+    if (editingId && selectedIds.has(String(editingId))) resetForm();
+    try {
+      await saveTracks("Bulk delete (" + count + " tracks)");
+      showNotice("success", count + " آهنگ حذف شد. انتشار سایت حدود یک دقیقه طول می‌کشد.");
+      selectedIds.clear();
+    } catch (err) {
+      tracks = previous;
+      showNotice("error", "حذف گروهی ناموفق بود: " + err.message);
+    }
+    renderList();
+  });
   return bar;
 }
 async function applyBulk(mutator, message, successText) {
