@@ -27,6 +27,7 @@ const ICONS = {
   radio: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/><path d="M7.5 7.5a6.4 6.4 0 0 0 0 9M16.5 7.5a6.4 6.4 0 0 1 0 9M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></svg>',
   dots: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg>',
   bookmark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>',
+  eyeOff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A9.8 9.8 0 0 1 12 5c5 0 8.5 4.6 9.5 7a12.6 12.6 0 0 1-2.7 3.4M6.6 6.9A12.4 12.4 0 0 0 2.5 12c1 2.4 4.5 7 9.5 7 1.5 0 2.9-.4 4.1-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>',
   heartFilled: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>',
 };
 
@@ -122,6 +123,21 @@ let trackRatings = {};
 try { const rv = JSON.parse(localStorage.getItem("om-ratings") || "{}"); if (rv && typeof rv === "object") trackRatings = rv; } catch (e) {}
 function ratingOf(id) { const n = Number(trackRatings[String(id)]); return n >= 1 && n <= 5 ? n : 0; }
 function setRating(id, n) { const k = String(id); if (ratingOf(k) === n) delete trackRatings[k]; else trackRatings[k] = n; try { localStorage.setItem("om-ratings", JSON.stringify(trackRatings)); } catch (e) {} showToast(ratingOf(k) ? "امتیاز تو: " + faNum(ratingOf(k)) + " از ۵" : "امتیاز پاک شد"); }
+const HIDDEN_FILTER = "__hidden";
+let hiddenTracks = new Set();
+try { const hv = JSON.parse(localStorage.getItem("om-hidden") || "[]"); if (Array.isArray(hv)) hiddenTracks = new Set(hv.map(String)); } catch (e) {}
+function saveHidden() { try { localStorage.setItem("om-hidden", JSON.stringify(Array.from(hiddenTracks))); } catch (e) {} }
+function hiddenCount() { return allTracks.filter((t) => hiddenTracks.has(String(t.id))).length; }
+function toggleHide(id) {
+  const k = String(id);
+  const on = !hiddenTracks.has(k);
+  if (on) hiddenTracks.add(k); else hiddenTracks.delete(k);
+  saveHidden();
+  if (!on && activeGenre === HIDDEN_FILTER && hiddenCount() === 0) activeGenre = "";
+  renderGenreFilter(); renderTracks();
+  showToast(on ? "آهنگ مخفی شد؛ از چیپ «مخفی‌ها» پیداست" : "آهنگ دوباره نمایان شد",
+    { label: "برگردان", fn: () => toggleHide(k) });
+}
 let favorites = new Set();
 try {
   const saved = JSON.parse(localStorage.getItem("om-favorites") || "[]");
@@ -636,6 +652,7 @@ function openTrackMenu(track) {
     item("queue", "افزودن به صف") +
     item("fav", isFav ? "حذف از علاقه‌مندی‌ها" : "افزودن به علاقه‌مندی‌ها") +
     item("later", laterTracks.has(String(track.id)) ? "حذف از «بعداً گوش بده»" : "بعداً گوش بده") +
+    item("hide", hiddenTracks.has(String(track.id)) ? "نمایان‌کردن آهنگ" : "مخفی‌کردن آهنگ") +
     (track.artist ? item("artist", "همه آهنگ‌های " + escapeHtml(track.artist)) : "") +
     (track.genre ? item("genre", "آهنگ‌های ژانر " + escapeHtml(track.genre)) : "") +
     (track.genre ? item("radio-genre", "رادیو ژانر " + escapeHtml(track.genre)) : "") +
@@ -668,6 +685,7 @@ function openTrackMenu(track) {
       else if (action === "queue") addToQueueEnd(track);
       else if (action === "fav") toggleFavorite(track.id);
       else if (action === "later") toggleLater(track.id);
+      else if (action === "hide") toggleHide(track.id);
       else if (action === "share") shareTrack(track);
       else if (action === "radio-genre") {
         const g = String(track.genre || "").trim();
@@ -2031,6 +2049,7 @@ function renderGenreFilter() {
   if (!els.genreFilter) return;
   const counts = new Map();
   allTracks.forEach((t) => {
+    if (hiddenTracks.has(String(t.id))) return;
     const genre = String(t.genre || "").trim();
     if (genre) counts.set(genre, (counts.get(genre) || 0) + 1);
   });
@@ -2040,7 +2059,8 @@ function renderGenreFilter() {
     activeGenre = "";
     return;
   }
-  if (activeGenre && activeGenre !== FAV_FILTER && activeGenre !== FOLLOW_FILTER && activeGenre !== LATER_FILTER && !activeGenre.startsWith(PLAYLIST_PREFIX) && !counts.has(activeGenre)) activeGenre = "";
+  if (activeGenre === HIDDEN_FILTER && hiddenCount() === 0) activeGenre = "";
+  if (activeGenre && activeGenre !== FAV_FILTER && activeGenre !== FOLLOW_FILTER && activeGenre !== LATER_FILTER && activeGenre !== HIDDEN_FILTER && !activeGenre.startsWith(PLAYLIST_PREFIX) && !counts.has(activeGenre)) activeGenre = "";
   const chip = (value, label, count) =>
     '<button class="genre-chip' + (activeGenre === value ? " is-active" : "") +
     '" type="button" data-genre="' + escapeHtml(value) + '" aria-pressed="' +
@@ -2065,11 +2085,18 @@ function renderGenreFilter() {
     '" type="button" data-genre="' + LATER_FILTER + '" aria-pressed="' +
     (activeGenre === LATER_FILTER) + '">' + ICONS.bookmark + "بعداً گوش بده" +
     ' <span class="genre-count">' + faNum(laterCount()) + "</span></button>";
+  const hiddenChip = hiddenCount() > 0
+    ? '<button class="genre-chip hidden-chip' + (activeGenre === HIDDEN_FILTER ? " is-active" : "") +
+      '" type="button" data-genre="' + HIDDEN_FILTER + '" aria-pressed="' +
+      (activeGenre === HIDDEN_FILTER) + '">' + ICONS.eyeOff + "مخفی‌ها" +
+      ' <span class="genre-count">' + faNum(hiddenCount()) + "</span></button>"
+    : "";
   els.genreFilter.innerHTML =
-    chip("", "همه", allTracks.length) +
+    chip("", "همه", allTracks.length - hiddenCount()) +
     favChip +
     laterChip +
     followChip +
+    hiddenChip +
     Array.from(counts.entries())
       .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
       .map(([genre, count]) => chip(genre, genre, count))
@@ -2155,6 +2182,12 @@ function visibleTracks() {
   const playlist = activePlaylist();
   const base = playlist ? playlistTracks(playlist) : allTracks;
   const filtered = base.filter((t) => {
+    const isHidden = hiddenTracks.has(String(t.id));
+    if (activeGenre === HIDDEN_FILTER) {
+      if (!isHidden) return false;
+      return !query || matchesQuery(t, query);
+    }
+    if (isHidden) return false;
     if (searchFavOnly && !favorites.has(String(t.id))) return false;
     if (playlist) {
       if (!query) return true;
@@ -2165,7 +2198,7 @@ function visibleTracks() {
     if (activeGenre === FAV_FILTER && !favorites.has(String(t.id))) return false;
     if (activeGenre === FOLLOW_FILTER && !isFollowedArtist(t.artist)) return false;
     if (activeGenre === LATER_FILTER && !laterTracks.has(String(t.id))) return false;
-    if (activeGenre && activeGenre !== FAV_FILTER && activeGenre !== FOLLOW_FILTER && activeGenre !== LATER_FILTER && String(t.genre || "").trim() !== activeGenre) return false;
+    if (activeGenre && activeGenre !== FAV_FILTER && activeGenre !== FOLLOW_FILTER && activeGenre !== LATER_FILTER && activeGenre !== HIDDEN_FILTER && String(t.genre || "").trim() !== activeGenre) return false;
     if (!query) return true;
     return matchesQuery(t, query);
   });
@@ -2356,6 +2389,8 @@ function renderTracks() {
           ? "خواننده‌های من"
           : activeGenre === LATER_FILTER
             ? "بعداً گوش بده"
+            : activeGenre === HIDDEN_FILTER
+              ? "مخفی‌ها"
           : activePlaylist()
             ? activePlaylist().name
             : activeGenre || "همه آهنگ‌ها";
@@ -2371,6 +2406,8 @@ function renderTracks() {
       showState("empty", "این پلی‌لیست خالی است", "روی هر آهنگ بزن و از صفحه پخش «افزودن به پلی‌لیست» را انتخاب کن.", false, { label: "نمایش همه آهنگ‌ها", fn: clearAllFilters });
     } else if (activeGenre === LATER_FILTER) {
       showState("empty", "هنوز چیزی برای بعد نگه نداشتی", "از منوی سه‌نقطه هر آهنگ «بعداً گوش بده» را بزن تا اینجا جمع شوند؛ روی همین دستگاه ذخیره می‌شوند.", false, { label: "نمایش همه آهنگ‌ها", fn: clearAllFilters });
+    } else if (activeGenre === HIDDEN_FILTER) {
+      showState("empty", "آهنگ مخفی‌ای نیست", "از منوی سه‌نقطه هر آهنگ می‌توانی آن را مخفی کنی تا در فهرست‌ها دیده نشود.", false, { label: "نمایش همه آهنگ‌ها", fn: clearAllFilters });
     } else if (activeGenre === FOLLOW_FILTER) {
       showState("empty", "هنوز خواننده‌ای را دنبال نکردی", "از ردیف خواننده‌ها روی «دنبال کن» بزن تا آهنگ‌هایش اینجا جمع شوند؛ روی همین دستگاه ذخیره می‌شود.", false, { label: "نمایش همه آهنگ‌ها", fn: clearAllFilters });
     } else {
