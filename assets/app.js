@@ -13,6 +13,8 @@ const ICONS = {
   next: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17 5.14v13.72c0 .8-.87 1.3-1.56.88L4.94 12.88a1.04 1.04 0 0 1 0-1.76l10.5-6.86A1.03 1.03 0 0 1 17 5.14z"/><rect x="18.5" y="5" width="2.6" height="14" rx="1"/></svg>',
   prev: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5.14v13.72c0 .8.87 1.3 1.56.88l10.5-6.86a1.04 1.04 0 0 0 0-1.76L8.56 4.26A1.03 1.03 0 0 0 7 5.14z"/><rect x="2.9" y="5" width="2.6" height="14" rx="1"/></svg>',
   alert: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2.5 20h19z"/><path d="M12 10v4M12 17.2v.3"/></svg>',
+  heart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>',
+  heartFilled: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>',
 };
 
 const els = {
@@ -45,6 +47,38 @@ let activeGenre = "";
 let currentTrack = null;
 let seeking = false;
 let queueIds = [];
+
+/* ---------- favorites (on-device) ---------- */
+
+const FAV_FILTER = "__fav";
+let favorites = new Set();
+try {
+  const saved = JSON.parse(localStorage.getItem("om-favorites") || "[]");
+  if (Array.isArray(saved)) favorites = new Set(saved.map(String));
+} catch (e) { /* ignore */ }
+
+function saveFavorites() {
+  try { localStorage.setItem("om-favorites", JSON.stringify(Array.from(favorites))); } catch (e) { /* ignore */ }
+}
+
+function toggleFavorite(id) {
+  const key = String(id);
+  if (favorites.has(key)) {
+    favorites.delete(key);
+  } else {
+    favorites.add(key);
+    if (navigator.storage && navigator.storage.persist) {
+      navigator.storage.persist().catch(() => {});
+    }
+  }
+  saveFavorites();
+  renderGenreFilter();
+  renderTracks();
+}
+
+function favoriteCount() {
+  return allTracks.filter((t) => favorites.has(String(t.id))).length;
+}
 
 /* ---------- theme ---------- */
 
@@ -114,20 +148,28 @@ function renderGenreFilter() {
     const genre = String(t.genre || "").trim();
     if (genre) counts.set(genre, (counts.get(genre) || 0) + 1);
   });
-  if (counts.size === 0) {
+  if (allTracks.length === 0) {
     els.genreFilter.classList.add("hidden");
     els.genreFilter.innerHTML = "";
     activeGenre = "";
     return;
   }
-  if (activeGenre && !counts.has(activeGenre)) activeGenre = "";
+  if (activeGenre && activeGenre !== FAV_FILTER && !counts.has(activeGenre)) activeGenre = "";
   const chip = (value, label, count) =>
     '<button class="genre-chip' + (activeGenre === value ? " is-active" : "") +
     '" type="button" data-genre="' + escapeHtml(value) + '" aria-pressed="' +
     (activeGenre === value) + '">' + escapeHtml(label) +
     ' <span class="genre-count">' + count + "</span></button>";
+  const favChip =
+    '<button class="genre-chip fav-chip' + (activeGenre === FAV_FILTER ? " is-active" : "") +
+    '" type="button" data-genre="' + FAV_FILTER + '" aria-pressed="' +
+    (activeGenre === FAV_FILTER) + '">' +
+    (activeGenre === FAV_FILTER ? ICONS.heartFilled : ICONS.heart) +
+    "علاقه‌مندی‌ها" +
+    ' <span class="genre-count">' + favoriteCount() + "</span></button>";
   els.genreFilter.innerHTML =
     chip("", "همه", allTracks.length) +
+    favChip +
     Array.from(counts.entries())
       .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
       .map(([genre, count]) => chip(genre, genre, count))
@@ -145,7 +187,8 @@ function renderGenreFilter() {
 function visibleTracks() {
   const query = els.search ? els.search.value.trim().toLowerCase() : "";
   return allTracks.filter((t) => {
-    if (activeGenre && String(t.genre || "").trim() !== activeGenre) return false;
+    if (activeGenre === FAV_FILTER && !favorites.has(String(t.id))) return false;
+    if (activeGenre && activeGenre !== FAV_FILTER && String(t.genre || "").trim() !== activeGenre) return false;
     if (!query) return true;
     return (
       String(t.title || "").toLowerCase().includes(query) ||
@@ -162,7 +205,11 @@ function renderTracks() {
     return;
   }
   if (visible.length === 0) {
-    showState("empty", "چیزی پیدا نشد", "برای این جست‌وجو آهنگی نیست؛ عبارت دیگری امتحان کن.", false);
+    if (activeGenre === FAV_FILTER) {
+      showState("empty", "هنوز علاقه‌مندی نداری", "روی قلب هر آهنگ بزن تا اینجا جمع شوند؛ روی همین دستگاه ذخیره می‌شوند.", false);
+    } else {
+      showState("empty", "چیزی پیدا نشد", "برای این جست‌وجو آهنگی نیست؛ عبارت دیگری امتحان کن.", false);
+    }
     return;
   }
 
@@ -170,9 +217,14 @@ function renderTracks() {
   els.grid.innerHTML = visible.map((t) => {
     const isCurrent = currentTrack && currentTrack.id === t.id;
     const isPlaying = isCurrent && !els.audio.paused;
+    const isFav = favorites.has(String(t.id));
     return (
       '<article class="track-card' + (isCurrent ? " is-playing" : "") + '" data-id="' + escapeHtml(t.id) + '">' +
       coverHtml(t, "cover") +
+      '<button class="fav-btn' + (isFav ? " is-fav" : "") + '" type="button" data-fav="' + escapeHtml(t.id) +
+      '" aria-pressed="' + isFav + '" aria-label="' + (isFav ? "حذف از علاقه‌مندی‌ها" : "افزودن به علاقه‌مندی‌ها") + '">' +
+      (isFav ? ICONS.heartFilled : ICONS.heart) +
+      "</button>" +
       "<div>" +
       '<div class="track-title">' + escapeHtml(t.title) + "</div>" +
       '<div class="track-artist">' + escapeHtml(t.artist || "") + "</div>" +
@@ -195,6 +247,9 @@ function renderTracks() {
       const track = allTracks.find((t) => String(t.id) === btn.getAttribute("data-play"));
       if (track) toggleTrack(track);
     });
+  });
+  els.grid.querySelectorAll("[data-fav]").forEach((btn) => {
+    btn.addEventListener("click", () => toggleFavorite(btn.getAttribute("data-fav")));
   });
 }
 

@@ -275,6 +275,7 @@ button {
 }
 
 .track-card {
+  position: relative;
   background: var(--surface);
   border: 1px solid var(--glass-border);
   border-radius: var(--radius);
@@ -371,6 +372,39 @@ button {
 }
 
 .card-play svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* ---------- favorites ---------- */
+
+.fav-btn {
+  position: absolute;
+  top: 24px;
+  inset-inline-end: 24px;
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #ffffff;
+  background: rgba(6, 35, 31, 0.45);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.fav-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+.fav-btn.is-fav {
+  color: var(--accent);
+  background: rgba(6, 35, 31, 0.65);
+}
+
+.fav-chip svg {
   width: 16px;
   height: 16px;
 }
@@ -938,36 +972,6 @@ input[type="range"]::-moz-range-thumb {
 .site-footer p { margin: 0 0 6px; }
 .site-footer a { color: inherit; font-weight: 700; text-decoration: none; }
 
-/* ---------- turquoise glitter ---------- */
-:root {
-  --accent-glitter:
-    radial-gradient(circle at 18% 28%, rgba(255,255,255,.95) 0 1.2px, transparent 2.2px),
-    radial-gradient(circle at 72% 18%, rgba(255,255,255,.85) 0 1px, transparent 2px),
-    radial-gradient(circle at 42% 68%, rgba(255,255,255,.9) 0 1.1px, transparent 2.1px),
-    radial-gradient(circle at 86% 62%, rgba(204,251,241,.95) 0 1.3px, transparent 2.3px),
-    radial-gradient(circle at 28% 88%, rgba(255,255,255,.8) 0 1px, transparent 2px),
-    radial-gradient(circle at 58% 38%, rgba(153,246,228,.9) 0 1px, transparent 2px),
-    linear-gradient(135deg, #99f6e4 0%, #5eead4 45%, #2dd4bf 100%);
-  --accent-glitter-size: 46px 46px, 58px 58px, 52px 52px, 64px 64px, 50px 50px, 70px 70px, 100% 100%;
-}
-[data-theme="light"] {
-  --accent-glitter:
-    radial-gradient(circle at 18% 28%, rgba(255,255,255,.95) 0 1.2px, transparent 2.2px),
-    radial-gradient(circle at 72% 18%, rgba(255,255,255,.85) 0 1px, transparent 2px),
-    radial-gradient(circle at 42% 68%, rgba(255,255,255,.9) 0 1.1px, transparent 2.1px),
-    radial-gradient(circle at 86% 62%, rgba(204,251,241,.95) 0 1.3px, transparent 2.3px),
-    radial-gradient(circle at 28% 88%, rgba(255,255,255,.8) 0 1px, transparent 2px),
-    radial-gradient(circle at 58% 38%, rgba(153,246,228,.9) 0 1px, transparent 2px),
-    linear-gradient(135deg, #5eead4 0%, #2dd4bf 45%, #14b8a6 100%);
-}
-.logo-mark,
-.card-play,
-.pill-btn:not(.secondary):not(.danger),
-.play-btn {
-  background: var(--accent-glitter);
-  background-size: var(--accent-glitter-size);
-}
-
 /* ---------- player visibility, mini mode, progress fill ---------- */
 .player-wrap.hidden { display: none; }
 .mini-btn {
@@ -1044,15 +1048,6 @@ input[type="range"]::-moz-range-thumb {
 }
 #themeToggle svg { width: 20px; height: 20px; }
 
-/* glitter without dots: shiny gradient only */
-:root, [data-theme="light"] {
-  --accent-glitter: linear-gradient(135deg, #99f6e4 0%, #5eead4 35%, #2dd4bf 70%, #14b8a6 100%);
-  --accent-glitter-size: 100% 100%;
-}
-.logo-mark, .card-play, .pill-btn:not(.secondary):not(.danger), .play-btn {
-  background: var(--accent-glitter);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.65), inset 0 -6px 12px rgba(13,148,136,.35);
-}
 /* header fits phone width */
 .header-bar { gap: 8px; padding-inline: 14px; overflow: hidden; }
 .logo { font-size: 1.15rem; gap: 8px; }
