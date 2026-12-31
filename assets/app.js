@@ -2074,6 +2074,20 @@ async function loadCatalog() {
       renderAlbums(); renderGenreFilter(); renderPlaylists(); renderTracks();
       document.getElementById("sectionTitle").scrollIntoView({ block: "start" });
     }
+    const sharedQuery = (params.get("q") || params.get("text") || params.get("title") || "")
+      .replace(/https?:\/\/\S+/g, " ").replace(/\s+/g, " ").trim().slice(0, 80);
+    if (sharedQuery && els.search) {
+      els.search.value = sharedQuery;
+      const row = document.getElementById("searchRow");
+      if (row) row.classList.remove("hidden");
+      const toggle = document.getElementById("searchToggle");
+      if (toggle) toggle.setAttribute("aria-expanded", "true");
+      const bar = document.querySelector(".topbar");
+      if (bar) bar.classList.add("search-open");
+      if (els.searchClear) els.searchClear.classList.remove("hidden");
+      renderTracks();
+      document.getElementById("sectionTitle").scrollIntoView({ block: "start" });
+    }
     const wanted = params.get("track");
     if (wanted) {
       const track = allTracks.find((t) => String(t.id) === wanted);
