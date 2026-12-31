@@ -2487,6 +2487,16 @@ document.addEventListener("keydown", (e) => {
     if (currentTrack) stepTrack(-1);
   } else if (key === "f") {
     if (currentTrack) toggleFavorite(currentTrack.id);
+  } else if (key === "s") {
+    els.shuffleBtn.click();
+    showToast(shuffleOn ? "پخش تصادفی روشن شد" : "پخش تصادفی خاموش شد");
+    if (!sheet.classList.contains("hidden") && sheetTrack) openSheet(sheetTrack);
+  } else if (key === "r") {
+    els.repeatBtn.click();
+    showToast(repeatMode === "one" ? "تکرار همین آهنگ" : repeatMode === "all" ? "تکرار همه" : "تکرار خاموش شد");
+    if (!sheet.classList.contains("hidden") && sheetTrack) openSheet(sheetTrack);
+  } else if (key === "q") {
+    openQueue();
   } else if (key === "m") {
     els.audio.muted = !els.audio.muted;
     showToast(els.audio.muted ? "صدا قطع شد" : "صدا وصل شد");
@@ -2502,7 +2512,8 @@ function openShortcutsHelp() {
   const rows = [
     ["Space", "پخش / مکث"], ["← / →", "۱۰ ثانیه جلو / عقب"],
     ["N / P", "آهنگ بعدی / قبلی"], ["F", "علاقه‌مندی آهنگ جاری"],
-    ["M", "قطع / وصل صدا"], ["/", "جست‌وجو"], ["?", "همین راهنما"], ["Esc", "بستن"]
+    ["M", "قطع / وصل صدا"], ["S", "پخش تصادفی"], ["R", "تکرار"],
+    ["Q", "صف پخش"], ["/", "جست‌وجو"], ["?", "همین راهنما"], ["Esc", "بستن"]
   ].map((r) => '<div class="shortcut-row"><span>' + r[1] + '</span><kbd dir="ltr">' + r[0] + "</kbd></div>").join("");
   openModal('<h3 class="modal-title">میان‌برهای کیبورد</h3>' + rows +
     '<div class="modal-actions"><button class="pill-btn" id="modalCancel" type="button">بستن</button></div>');
