@@ -543,6 +543,8 @@ function ensureBulkBar() {
     '<button class="small-btn" type="button" id="bulkGenreBtn">اعمال ژانر</button>' +
     '<input class="bulk-genre" id="bulkAlbum" type="text" placeholder="آلبوم برای انتخاب‌شده‌ها" aria-label="آلبوم گروهی">' +
     '<button class="small-btn" type="button" id="bulkAlbumBtn">اعمال آلبوم</button>' +
+    '<input class="bulk-genre" id="bulkLanguage" type="text" placeholder="زبان برای انتخاب‌شده‌ها" aria-label="زبان گروهی">' +
+    '<button class="small-btn" type="button" id="bulkLanguageBtn">اعمال زبان</button>' +
     '<button class="small-btn" type="button" id="bulkPublishBtn">منتشر کن</button>' +
     '<button class="small-btn" type="button" id="bulkDraftBtn">پیش‌نویس کن</button>' +
     '<button class="small-btn danger" type="button" id="bulkDeleteBtn">حذف انتخاب‌شده‌ها</button>' +
@@ -561,6 +563,11 @@ function ensureBulkBar() {
     const album = document.getElementById("bulkAlbum").value.trim();
     if (!album) { showNotice("error", "اول نام آلبوم را بنویس."); return; }
     applyBulk((t) => { t.album = album; }, "Bulk set album: " + album, "آلبوم انتخاب‌شده‌ها به‌روز شد.");
+  });
+  document.getElementById("bulkLanguageBtn").addEventListener("click", () => {
+    const language = document.getElementById("bulkLanguage").value.trim();
+    if (!language) { showNotice("error", "اول زبان را بنویس."); return; }
+    applyBulk((t) => { t.language = language; }, "Bulk set language: " + language, "زبان انتخاب‌شده‌ها به‌روز شد.");
   });
   document.getElementById("bulkPublishBtn").addEventListener("click", () =>
     applyBulk((t) => { t.status = "published"; }, "Bulk publish", "انتخاب‌شده‌ها منتشر شدند."));
