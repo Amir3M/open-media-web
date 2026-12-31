@@ -989,6 +989,61 @@ if ("serviceWorker" in navigator) {
   });
 })();
 
+/* ---------- bulk-fill missing durations from stream metadata ---------- */
+(function () {
+  var btn = document.getElementById("fillDurationsBtn");
+  var box = document.getElementById("healthResult");
+  if (!btn || !box) return;
+  function probeDuration(url) {
+    return new Promise(function (resolve) {
+      var audio = new Audio();
+      var done = false;
+      var finish = function (sec) {
+        if (done) return; done = true;
+        audio.removeAttribute("src");
+        resolve(sec);
+      };
+      audio.preload = "metadata";
+      audio.addEventListener("loadedmetadata", function () {
+        finish(Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : null);
+      });
+      audio.addEventListener("error", function () { finish(null); });
+      setTimeout(function () { finish(null); }, 9000);
+      audio.src = url;
+    });
+  }
+  btn.addEventListener("click", async function () {
+    var missing = tracks.filter(function (t) {
+      return !String(t.duration || "").trim() && String(t.streamUrl || "").trim();
+    });
+    if (!missing.length) { box.textContent = "مدت خالی‌ای نیست؛ همه آهنگ‌ها مدت دارند."; return; }
+    btn.disabled = true;
+    var filled = [];
+    var failed = [];
+    for (var i = 0; i < missing.length; i += 1) {
+      box.textContent = "در حال خواندن مدت " + (i + 1).toLocaleString("fa-IR") +
+        " از " + missing.length.toLocaleString("fa-IR") + "…";
+      var sec = await probeDuration(missing[i].streamUrl);
+      if (sec) { missing[i].duration = formatTime(sec); filled.push(missing[i]); }
+      else failed.push(missing[i].title || missing[i].id);
+    }
+    if (!filled.length) {
+      btn.disabled = false;
+      box.textContent = "مدت هیچ‌کدام خوانده نشد؛ چیزی ذخیره نشد.";
+      return;
+    }
+    try {
+      await saveTracks("Fill missing durations (" + filled.length + " tracks)");
+      renderList();
+      box.textContent = "مدت " + filled.length.toLocaleString("fa-IR") + " آهنگ پر و ذخیره شد." +
+        (failed.length ? " خوانده نشد: " + failed.join("، ") : "");
+    } catch (err) {
+      filled.forEach(function (t) { t.duration = ""; });
+      box.textContent = "ذخیره مدت‌ها ناموفق بود؛ تغییرها برگشتند.";
+    } finally { btn.disabled = false; }
+  });
+})();
+
 /* ---------- catalog CSV export ---------- */
 (function () {
   var btn = document.getElementById("catalogCsvBtn");
