@@ -4024,6 +4024,16 @@ document.addEventListener("keydown", (e) => {
     if (sleepPreFadeVolume !== null) sleepPreFadeVolume = els.audio.volume;
     try { localStorage.setItem("om-volume", String(els.audio.volume)); } catch (err) { /* ignore */ }
     showToast("صدا: " + faNum(Math.round(els.audio.volume * 100)) + "٪");
+  } else if (key === "[" || key === "]") {
+    const rates = [0.75, 1, 1.25, 1.5, 2];
+    const i = rates.indexOf(playbackRate);
+    playbackRate = rates[Math.min(rates.length - 1, Math.max(0, (i === -1 ? 1 : i) + (key === "]" ? 1 : -1)))];
+    els.audio.playbackRate = playbackRate;
+    try { localStorage.setItem("om-rate", String(playbackRate)); } catch (err) { /* ignore */ }
+    showToast("سرعت پخش: " + faNum(playbackRate) + "×");
+    if (!sheet.classList.contains("hidden") && sheetTrack) openSheet(sheetTrack);
+  } else if (key === "b") {
+    if (currentTrack) toggleLater(currentTrack.id);
   } else if (key === "m") {
     toggleMute();
   } else if (key === "escape" && !sheet.classList.contains("hidden")) {
@@ -4046,7 +4056,7 @@ function openShortcutsHelp() {
     ["N / P", "آهنگ بعدی / قبلی"], ["F / L", "علاقه‌مندی آهنگ جاری"],
     ["C", "اشتراک‌گذاری آهنگ جاری"], ["H", "پروفایل من"],
     ["M", "قطع / وصل صدا"], ["↑ / ↓", "کم و زیاد کردن صدا"], ["S", "پخش تصادفی"], ["R", "تکرار"],
-    ["Q", "صف پخش"], ["T", "تایمر خواب"], ["0 تا 9", "پرش به درصد آهنگ"], ["/", "جست‌وجو"], ["?", "همین راهنما"], ["Esc", "بستن"]
+    ["Q", "صف پخش"], ["T", "تایمر خواب"], ["[ / ]", "کم و زیاد کردن سرعت پخش"], ["B", "بعداً گوش بده"], ["0 تا 9", "پرش به درصد آهنگ"], ["/", "جست‌وجو"], ["?", "همین راهنما"], ["Esc", "بستن"]
   ].map((r) => '<div class="shortcut-row"><span>' + r[1] + '</span><kbd dir="ltr">' + r[0] + "</kbd></div>").join("");
   openModal('<h3 class="modal-title">میان‌برهای کیبورد</h3>' + rows +
     '<div class="modal-actions"><button class="pill-btn" id="modalCancel" type="button">بستن</button></div>');
