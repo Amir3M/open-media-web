@@ -3784,8 +3784,13 @@ document.addEventListener("keydown", (e) => {
     if (currentTrack) stepTrack(1);
   } else if (key === "p") {
     if (currentTrack) stepTrack(-1);
-  } else if (key === "f") {
+  } else if (key === "f" || key === "l") {
     if (currentTrack) toggleFavorite(currentTrack.id);
+  } else if (key === "c") {
+    if (currentTrack) shareTrack(currentTrack);
+  } else if (key === "h") {
+    const pb = document.getElementById("profileBtn");
+    if (pb) pb.click();
   } else if (key === "s") {
     els.shuffleBtn.click();
     showToast(shuffleOn ? "پخش تصادفی روشن شد" : "پخش تصادفی خاموش شد");
@@ -3829,7 +3834,8 @@ document.addEventListener("keydown", (e) => {
 function openShortcutsHelp() {
   const rows = [
     ["Space", "پخش / مکث"], ["← / →", "۱۰ ثانیه جلو / عقب"],
-    ["N / P", "آهنگ بعدی / قبلی"], ["F", "علاقه‌مندی آهنگ جاری"],
+    ["N / P", "آهنگ بعدی / قبلی"], ["F / L", "علاقه‌مندی آهنگ جاری"],
+    ["C", "اشتراک‌گذاری آهنگ جاری"], ["H", "پروفایل من"],
     ["M", "قطع / وصل صدا"], ["↑ / ↓", "کم و زیاد کردن صدا"], ["S", "پخش تصادفی"], ["R", "تکرار"],
     ["Q", "صف پخش"], ["T", "تایمر خواب"], ["0 تا 9", "پرش به درصد آهنگ"], ["/", "جست‌وجو"], ["?", "همین راهنما"], ["Esc", "بستن"]
   ].map((r) => '<div class="shortcut-row"><span>' + r[1] + '</span><kbd dir="ltr">' + r[0] + "</kbd></div>").join("");
