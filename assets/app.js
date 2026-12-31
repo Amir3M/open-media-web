@@ -81,6 +81,12 @@ try {
   const savedRepeat = localStorage.getItem("om-repeat");
   if (savedRepeat === "all" || savedRepeat === "one") repeatMode = savedRepeat;
 } catch (e) { /* ignore */ }
+const omSettings = { autoplayNext: true, resume: true, dataSaver: false };
+try {
+  omSettings.autoplayNext = localStorage.getItem("om-autoplay-next") !== "0";
+  omSettings.resume = localStorage.getItem("om-resume") !== "0";
+  omSettings.dataSaver = localStorage.getItem("om-data-saver") === "1";
+} catch (e) { /* ignore */ }
 
 /* ---------- favorites (on-device) ---------- */
 
@@ -1576,7 +1582,7 @@ function playTrack(track, opts) {
   els.audio.src = track.streamUrl;
   els.audio.load();
   els.audio.playbackRate = playbackRate;
-  const resumeAt = opts && opts.restart ? 0 : savedPosition(track.id);
+  const resumeAt = opts && opts.restart ? 0 : (omSettings.resume ? savedPosition(track.id) : 0);
   if (resumeAt > 0) {
     els.audio.addEventListener("loadedmetadata", function onMeta() {
       els.audio.removeEventListener("loadedmetadata", onMeta);
@@ -1601,6 +1607,7 @@ function playTrack(track, opts) {
 let preloadAudio = null;
 function preloadNextTrack() {
   try {
+    if (omSettings.dataSaver) return;
     const conn = navigator.connection;
     if (conn && (conn.saveData || /2g/.test(conn.effectiveType || ""))) return;
     const q = queueTracks();
@@ -1817,6 +1824,7 @@ els.audio.addEventListener("ended", () => {
     if (promise && promise.catch) promise.catch(() => { setPlayIcon(); renderTracks(); });
     return;
   }
+  if (!omSettings.autoplayNext) { setPlayIcon(); renderTracks(); return; }
   const q = queueTracks();
   if (q.length > 1) {
     if (shuffleOn || repeatMode === "all") { stepTrack(1); return; }
@@ -2614,6 +2622,52 @@ function openShortcutsHelp() {
 }
 const shortcutsBtn = document.getElementById("shortcutsBtn");
 if (shortcutsBtn) shortcutsBtn.addEventListener("click", openShortcutsHelp);
+
+/* ---------- settings (on-device) ---------- */
+function openSettings() {
+  const row = (key, label, desc) =>
+    '<button class="modal-item setting-row" type="button" data-setting="' + key +
+    '" aria-pressed="' + omSettings[key] + '"><span>' + label +
+    '<span class="setting-desc">' + desc + '</span></span>' +
+    '<span class="setting-state' + (omSettings[key] ? " is-on" : "") + '">' +
+    (omSettings[key] ? "روشن" : "خاموش") + "</span></button>";
+  openModal(
+    '<h3 class="modal-title">تنظیمات</h3>' +
+    row("autoplayNext", "پخش خودکار آهنگ بعدی", "بعد از پایان هر آهنگ، بعدی شروع شود") +
+    row("resume", "ادامه از جای قبلی", "هر آهنگ از جایی که رها شد ادامه پیدا کند") +
+    row("dataSaver", "صرفه‌جویی در داده", "پیش‌بارگذاری آهنگ بعدی خاموش شود") +
+    '<button class="modal-item setting-danger" type="button" id="clearDataBtn"><span>پاک کردن داده‌های این دستگاه</span></button>' +
+    '<p class="modal-text">علاقه‌مندی‌ها، پلی‌لیست‌ها، آمار و سابقه روی همین دستگاه پاک می‌شوند؛ تم می‌ماند.</p>' +
+    '<div class="modal-actions"><button class="pill-btn secondary" id="modalCancel" type="button">بستن</button></div>'
+  );
+  const keys = { autoplayNext: "om-autoplay-next", resume: "om-resume", dataSaver: "om-data-saver" };
+  modalCard.querySelectorAll("[data-setting]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const key = btn.getAttribute("data-setting");
+      omSettings[key] = !omSettings[key];
+      try { localStorage.setItem(keys[key], omSettings[key] ? "1" : "0"); } catch (e) { /* ignore */ }
+      openSettings();
+    });
+  });
+  document.getElementById("clearDataBtn").addEventListener("click", () => {
+    openModal(
+      '<h3 class="modal-title">داده‌های این دستگاه پاک شود؟</h3>' +
+      '<p class="modal-text">این کار برگشت ندارد. اگر پشتیبان می‌خواهی، اول از «خروجی پشتیبان» فایل بگیر.</p>' +
+      '<div class="modal-actions"><button class="pill-btn secondary" id="modalCancel" type="button">نه، بمانند</button>' +
+      '<button class="pill-btn" id="modalClear" type="button">پاک کن</button></div>'
+    );
+    document.getElementById("modalCancel").addEventListener("click", openSettings);
+    document.getElementById("modalClear").addEventListener("click", () => {
+      ["om-favorites","om-followed-artists","om-last","om-playlists","om-positions",
+       "om-rate","om-recent","om-repeat","om-searches","om-shuffle","om-sort","om-stats"]
+        .forEach((k) => { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } });
+      location.reload();
+    });
+  });
+  document.getElementById("modalCancel").addEventListener("click", closeModal);
+}
+const settingsBtn = document.getElementById("settingsBtn");
+if (settingsBtn) settingsBtn.addEventListener("click", openSettings);
 
 /* ---------- PWA install prompt ---------- */
 let installPromptEvent = null;

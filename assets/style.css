@@ -1785,3 +1785,9 @@ body.no-scroll { overflow: hidden; }
 }
 .mini-progress > span { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 999px; }
 .player-open-sheet { cursor: pointer; }
+
+.setting-row { align-items: center; }
+.setting-desc { display: block; color: var(--muted); font-size: 0.82rem; font-weight: 500; margin-top: 2px; }
+.setting-state { flex: none; padding: 4px 14px; border-radius: 999px; background: var(--surface); color: var(--muted); font-size: 0.85rem; }
+.setting-state.is-on { background: var(--accent); color: #fff; }
+.setting-danger { color: #e11d48; }
