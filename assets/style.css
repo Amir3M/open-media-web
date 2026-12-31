@@ -2011,3 +2011,7 @@ body.no-scroll { overflow: hidden; }
 .recent-wrap { position: relative; flex: none; }
 .recent-remove { position: absolute; top: 6px; inset-inline-end: 6px; width: 26px; height: 26px; min-height: 0; min-width: 0; aspect-ratio: 1; border-radius: 50%; border: 0; display: grid; place-items: center; background: rgba(0,0,0,.55); color: #fff; cursor: pointer; padding: 0; }
 .recent-remove svg { width: 13px; height: 13px; }
+
+.genre-rename { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 10px 0 14px; }
+.genre-rename select, .genre-rename input { background: var(--surface-2); border: 1px solid var(--glass-border); border-radius: 12px; padding: 10px 12px; color: var(--text); font: inherit; }
+.genre-rename input { flex: 1; min-width: 140px; }

@@ -604,7 +604,43 @@ function renderBulkBar() {
   if (count) count.textContent = selectedIds.size + " آهنگ انتخاب شده";
 }
 
+function renderGenreRename() {
+  const select = document.getElementById("genreRenameFrom");
+  if (!select) return;
+  const counts = {};
+  tracks.forEach((t) => {
+    const g = String(t.genre || "").trim();
+    if (g) counts[g] = (counts[g] || 0) + 1;
+  });
+  const current = select.value;
+  select.innerHTML = Object.keys(counts).sort().map((g) =>
+    '<option value="' + escapeHtml(g) + '">' + escapeHtml(g) + " (" + counts[g] + ")</option>").join("");
+  if (counts[current]) select.value = current;
+}
+const genreRenameBtn = document.getElementById("genreRenameBtn");
+if (genreRenameBtn) genreRenameBtn.addEventListener("click", async () => {
+  const from = document.getElementById("genreRenameFrom").value;
+  const to = document.getElementById("genreRenameTo").value.trim();
+  if (!from) { showNotice("error", "ژانری برای تغییر نام نیست."); return; }
+  if (!to || to === from) { showNotice("error", "نام تازه ژانر را بنویس."); return; }
+  const affected = tracks.filter((t) => String(t.genre || "").trim() === from);
+  if (!window.confirm("ژانر «" + from + "» در " + affected.length + " آهنگ به «" + to + "» تغییر کند؟")) return;
+  const previous = JSON.parse(JSON.stringify(tracks));
+  const now = new Date().toISOString();
+  affected.forEach((t) => { t.genre = to; t.updatedAt = now; });
+  try {
+    await saveTracks("Rename genre " + from + " -> " + to + " (" + affected.length + " tracks)");
+    showNotice("success", "نام ژانر در " + affected.length + " آهنگ عوض شد. انتشار سایت حدود یک دقیقه طول می‌کشد.");
+    document.getElementById("genreRenameTo").value = "";
+  } catch (err) {
+    tracks = previous;
+    showNotice("error", "تغییر نام ژانر ناموفق بود: " + err.message);
+  }
+  renderList();
+});
+
 function renderList() {
+  renderGenreRename();
   const query = els.listSearch.value.trim().toLowerCase();
   const status = els.statusFilter.value;
   const sortMode = els.listSort ? els.listSort.value : "catalog";
