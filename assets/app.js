@@ -278,7 +278,6 @@ function renderTracks() {
       '<div class="track-artist">' + escapeHtml(t.artist || "") + "</div>" +
       "</div>" +
       '<div class="track-meta">' +
-      (t.genre ? '<span class="chip" dir="ltr">' + escapeHtml(t.genre) + "</span>" : "") +
       (t.quality ? '<span class="chip">' + escapeHtml(t.quality) + "</span>" : "") +
       "</div>" +
       '<button class="card-play" type="button" data-play="' + escapeHtml(t.id) + '">' +
@@ -714,13 +713,58 @@ function openSheet(track) {
       (track.sourceUrl && /^https?:\/\//.test(track.sourceUrl)
         ? '<a href="' + escapeHtml(track.sourceUrl) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(track.source) + "</a>"
         : escapeHtml(track.source)) + "</p>" : "") +
-    '<button class="sheet-play" id="sheetPlay" type="button">' +
-      (isPlaying ? ICONS.pause + "مکث" : ICONS.play + "پخش") + "</button>";
+    '<div class="sheet-progress" dir="ltr"><span id="sheetElapsed">0:00</span>' +
+      '<input type="range" id="sheetSeek" min="0" max="100" step="0.1" value="0" aria-label="پیشرفت پخش">' +
+      '<span id="sheetRemaining">-0:00</span></div>' +
+    '<div class="sheet-controls" dir="ltr">' +
+      '<button class="mode-btn" id="sheetShuffle" type="button" aria-label="پخش تصادفی"></button>' +
+      '<button class="skip-btn" id="sheetPrev" type="button" aria-label="آهنگ قبلی"></button>' +
+      '<button class="sheet-play-main" id="sheetPlay" type="button" aria-label="پخش یا مکث">' +
+        (isPlaying ? ICONS.pause : ICONS.play) + "</button>" +
+      '<button class="skip-btn" id="sheetNext" type="button" aria-label="آهنگ بعدی"></button>' +
+      '<button class="mode-btn" id="sheetRepeat" type="button" aria-label="تکرار"></button>' +
+    "</div>";
   sheet.classList.remove("hidden");
+  const proxy = (id, targetId) => {
+    const el = document.getElementById(id);
+    const target = document.getElementById(targetId);
+    if (el && target) {
+      el.innerHTML = target.innerHTML;
+      el.classList.toggle("is-on", target.classList.contains("is-on"));
+      el.addEventListener("click", () => {
+        if (!currentTrack || currentTrack.id !== track.id) toggleTrack(track);
+        target.click();
+        setTimeout(() => { if (sheetTrack) openSheet(sheetTrack); }, 80);
+      });
+    }
+  };
+  proxy("sheetShuffle", "shuffleBtn");
+  proxy("sheetPrev", "prevBtn");
+  proxy("sheetNext", "nextBtn");
+  proxy("sheetRepeat", "repeatBtn");
   document.getElementById("sheetPlay").addEventListener("click", () => {
     toggleTrack(track);
     setTimeout(() => { if (sheetTrack) openSheet(sheetTrack); }, 60);
   });
+  const seek = document.getElementById("sheetSeek");
+  const syncSheet = () => {
+    if (!sheetTrack || sheet.classList.contains("hidden")) return;
+    const d = els.audio.duration;
+    if (Number.isFinite(d) && d > 0 && currentTrack && currentTrack.id === sheetTrack.id) {
+      seek.value = (els.audio.currentTime / d) * 100;
+      seek.style.setProperty("--fill", seek.value + "%");
+      document.getElementById("sheetElapsed").textContent = formatTime(els.audio.currentTime);
+      document.getElementById("sheetRemaining").textContent = "-" + formatTime(d - els.audio.currentTime);
+    }
+  };
+  syncSheet();
+  seek.addEventListener("input", () => {
+    const d = els.audio.duration;
+    if (Number.isFinite(d) && d > 0) els.audio.currentTime = (seek.value / 100) * d;
+    seek.style.setProperty("--fill", seek.value + "%");
+  });
+  clearInterval(window.__sheetTimer);
+  window.__sheetTimer = setInterval(syncSheet, 500);
 }
 function closeSheet() { sheet.classList.add("hidden"); sheetTrack = null; }
 document.getElementById("sheetClose").addEventListener("click", closeSheet);

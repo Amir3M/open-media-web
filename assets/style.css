@@ -1350,3 +1350,24 @@ input[type="range"]::-moz-range-thumb {
   display: flex; align-items: center; justify-content: center; gap: 8px;
 }
 .sheet-play svg { width: 20px; height: 20px; }
+
+/* sheet = full page player */
+.sheet { align-items: stretch; }
+.sheet-card {
+  max-width: 640px; max-height: none; height: 100dvh;
+  border-radius: 0; padding: 26px 24px 40px;
+}
+.sheet-progress { display: flex; align-items: center; gap: 12px; margin-top: 22px; }
+.sheet-progress span { font-size: 0.82rem; color: var(--muted); min-width: 40px; text-align: center; font-variant-numeric: tabular-nums; }
+#sheetSeek { --fill: 0%; }
+#sheetSeek::-webkit-slider-runnable-track { background: linear-gradient(to right, var(--accent) var(--fill), var(--surface-2) var(--fill)); }
+#sheetSeek::-moz-range-track { background: linear-gradient(to right, var(--accent) var(--fill), var(--surface-2) var(--fill)); }
+.sheet-controls { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 16px; }
+.sheet-play-main {
+  width: 72px; height: 72px; min-height: 72px; border-radius: 50%;
+  background: var(--accent); color: var(--accent-text);
+  display: grid; place-items: center;
+}
+.sheet-play-main svg { width: 30px; height: 30px; }
+.sheet-controls .skip-btn { width: 48px; height: 48px; min-height: 48px; }
+.sheet-controls .mode-btn { width: 44px; height: 44px; min-height: 44px; }
