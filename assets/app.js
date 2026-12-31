@@ -480,6 +480,8 @@ function renderPlaylistTools() {
     );
     document.getElementById("modalCancel").addEventListener("click", closeModal);
     document.getElementById("modalDelete").addEventListener("click", () => {
+      const deletedAt = playlists.findIndex((p) => p.id === playlist.id);
+      const deleted = playlist;
       playlists = playlists.filter((p) => p.id !== playlist.id);
       activeGenre = "";
       savePlaylists();
@@ -487,7 +489,15 @@ function renderPlaylistTools() {
       renderGenreFilter();
       renderPlaylists();
       renderTracks();
-      showToast("پلی‌لیست حذف شد");
+      showToast("پلی‌لیست «" + deleted.name + "» حذف شد", { label: "برگردان", fn: () => {
+        if (!playlists.some((p) => p.id === deleted.id)) {
+          playlists.splice(Math.min(Math.max(deletedAt, 0), playlists.length), 0, deleted);
+          savePlaylists();
+          renderGenreFilter();
+          renderPlaylists();
+          renderTracks();
+        }
+      } });
     });
   });
 }
