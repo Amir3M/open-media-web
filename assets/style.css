@@ -2368,3 +2368,9 @@ body:not(.has-player) .to-top { bottom: calc(24px + env(safe-area-inset-bottom, 
 body.profile-open::after { display: none !important; }
 html, body, .profile-page { scrollbar-width: none; }
 html::-webkit-scrollbar, body::-webkit-scrollbar, .profile-page::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
+/* profile back button beside the title, on the left */
+.profile-head { display: flex; align-items: center; justify-content: space-between; }
+.profile-head .section-title { margin: 0; }
+.profile-head .profile-back { margin: 0; flex: none; }
+.profile-page { padding-top: calc(20px + env(safe-area-inset-top, 0px)) !important; }
