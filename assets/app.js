@@ -3830,8 +3830,7 @@ document.addEventListener("keydown", (e) => {
     try { localStorage.setItem("om-volume", String(els.audio.volume)); } catch (err) { /* ignore */ }
     showToast("صدا: " + faNum(Math.round(els.audio.volume * 100)) + "٪");
   } else if (key === "m") {
-    els.audio.muted = !els.audio.muted;
-    showToast(els.audio.muted ? "صدا قطع شد" : "صدا وصل شد");
+    toggleMute();
   } else if (key === "escape" && !sheet.classList.contains("hidden")) {
     closeSheet();
   } else if (/^[0-9]$/.test(key)) {
@@ -4133,4 +4132,21 @@ function renderProfile() {
   const onScroll=()=>{btn.classList.toggle("hidden",window.scrollY<900);document.body.classList.toggle("has-player",!els.playerWrap.classList.contains("hidden"));};
   window.addEventListener("scroll",onScroll,{passive:true}); onScroll();
   btn.addEventListener("click",()=>window.scrollTo({top:0,behavior:omSettings.reduceMotion?"auto":"smooth"}));
+})();
+
+/* v194 mute button */
+function renderMute(){
+  const btn=document.getElementById("muteBtn"); if(!btn) return;
+  btn.classList.toggle("is-muted",!!els.audio.muted);
+  btn.setAttribute("aria-pressed",String(!!els.audio.muted));
+  btn.setAttribute("aria-label",els.audio.muted?"وصل کردن صدا":"قطع صدا");
+}
+function toggleMute(){
+  els.audio.muted=!els.audio.muted; renderMute();
+  showToast(els.audio.muted?"صدا قطع شد":"صدا وصل شد");
+}
+(function muteInit(){
+  const btn=document.getElementById("muteBtn");
+  if(btn) btn.addEventListener("click",toggleMute);
+  els.audio.addEventListener("volumechange",renderMute); renderMute();
 })();
