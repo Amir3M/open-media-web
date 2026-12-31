@@ -3014,9 +3014,10 @@ function stopSleepTimer(pausePlayback) {
 function sleepTick() {
   const remaining = sleepEndsAt - Date.now();
   if (remaining <= 0) { stopSleepTimer(true); return; }
-  if (remaining <= 5000) {
+  if (remaining <= 30000) {
+    /* gentle 30-second fade-out before the sleep timer stops playback */
     if (sleepPreFadeVolume === null) sleepPreFadeVolume = els.audio.volume;
-    els.audio.volume = sleepPreFadeVolume * (remaining / 5000);
+    els.audio.volume = sleepPreFadeVolume * (remaining / 30000);
   } else {
     restoreSleepVolume();
   }
