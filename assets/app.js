@@ -234,6 +234,14 @@ function showToast(message, action) {
   toastTimer = setTimeout(() => toast.classList.add("hidden"), action && action.fn ? 5500 : 2600);
 }
 
+function shareLink(title, url) {
+  if (navigator.share) {
+    navigator.share({ title, text: title + " در OPEN MEDIA", url }).catch(() => {});
+  } else if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(() => showToast("لینک کپی شد")).catch(() => showToast(url));
+  } else showToast(url);
+}
+
 /* ---------- focus management (sheet + modal) ---------- */
 let lastFocusedEl = null;
 function lockScroll(on) { document.body.classList.toggle("no-scroll", !!on); }
@@ -1214,6 +1222,7 @@ function renderArtistTools() {
     '<button class="pill-btn secondary" id="artistRadio" type="button">' + ICONS.radio + "رادیو خواننده</button>" +
     '<button class="artist-follow' + (followed ? " is-on" : "") + '" id="artistFollow" type="button" aria-pressed="' + followed + '">' +
     (followed ? ICONS.check + "دنبال می‌کنی" : "دنبال کن") + "</button>" +
+    '<button class="pill-btn secondary" id="artistShare" type="button">' + ICONS.share + "اشتراک‌گذاری</button>" +
     '<button class="pill-btn secondary" id="artistClear" type="button">همه آهنگ‌ها</button></span>' +
     (similarArtists.length
       ? '<span class="similar-artists"><span class="similar-artists-label">خواننده‌های مشابه:</span>' +
@@ -1242,6 +1251,10 @@ function renderArtistTools() {
     showToast("رادیو " + activeArtist + " شروع شد");
   });
   document.getElementById("artistFollow").addEventListener("click", () => toggleFollowArtist(activeArtist));
+  document.getElementById("artistShare").addEventListener("click", () => {
+    shareLink(activeArtist, location.origin + location.pathname +
+      "?artist=" + encodeURIComponent(activeArtist));
+  });
   box.querySelectorAll("[data-similar-artist]").forEach((btn) => {
     btn.addEventListener("click", () => {
       activeArtist = btn.getAttribute("data-similar-artist");
@@ -1307,8 +1320,13 @@ function renderGenreTools() {
     tools.innerHTML =
       '<button class="pill-btn" id="genreRadioBtn" type="button">' + ICONS.shuffle +
       "رادیو " + escapeHtml(activeGenre) + "</button>" +
-      '<button class="pill-btn secondary" id="bulkAddBtn" type="button">افزودن همه به پلی‌لیست</button>';
+      '<button class="pill-btn secondary" id="bulkAddBtn" type="button">افزودن همه به پلی‌لیست</button>' +
+      '<button class="pill-btn secondary" id="genreShareBtn" type="button">' + ICONS.share + "اشتراک‌گذاری</button>";
     document.getElementById("bulkAddBtn").addEventListener("click", addVisibleToPlaylist);
+    document.getElementById("genreShareBtn").addEventListener("click", () => {
+      shareLink(activeGenre, location.origin + location.pathname +
+        "?genre=" + encodeURIComponent(activeGenre));
+    });
     document.getElementById("genreRadioBtn").addEventListener("click", () => {
       const tracks = visibleTracks();
       if (!tracks.length) return;
@@ -1884,6 +1902,20 @@ async function loadCatalog() {
           showToast("پلی‌لیست «" + name + "» اضافه شد");
         });
       }
+    }
+    const wantedArtist = params.get("artist");
+    if (wantedArtist && allTracks.some((t) => String(t.artist || "").trim() === wantedArtist)) {
+      activeArtist = wantedArtist;
+      activeGenre = "";
+      renderGenreFilter(); renderPlaylists(); renderTracks();
+      document.getElementById("sectionTitle").scrollIntoView({ block: "start" });
+    }
+    const wantedGenre = params.get("genre");
+    if (wantedGenre && allTracks.some((t) => String(t.genre || "").trim() === wantedGenre)) {
+      activeGenre = wantedGenre;
+      activeArtist = "";
+      renderGenreFilter(); renderPlaylists(); renderTracks();
+      document.getElementById("sectionTitle").scrollIntoView({ block: "start" });
     }
     const wanted = params.get("track");
     if (wanted) {
