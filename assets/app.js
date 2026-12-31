@@ -3724,9 +3724,29 @@ window.addEventListener("beforeinstallprompt", (e) => {
   if (btn) btn.classList.remove("hidden");
 });
 const installBtn = document.getElementById("installBtn");
+/* iOS Safari has no install prompt: show the button with manual steps */
+const isIosDevice = /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+  (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const isStandaloneApp = window.matchMedia("(display-mode: standalone)").matches ||
+  navigator.standalone === true;
+if (installBtn && isIosDevice && !isStandaloneApp) {
+  installBtn.classList.remove("hidden");
+}
 if (installBtn) {
   installBtn.addEventListener("click", async () => {
-    if (!installPromptEvent) return;
+    if (!installPromptEvent) {
+      if (isIosDevice && !isStandaloneApp) {
+        openModal(
+          '<h3 class="modal-title">نصب OPEN MEDIA روی آیفون</h3>' +
+          '<p class="modal-text">۱. دکمه اشتراک‌گذاری سافاری (مربع با فلش رو به بالا) را بزن.</p>' +
+          '<p class="modal-text">۲. گزینه «Add to Home Screen» را انتخاب کن.</p>' +
+          '<p class="modal-text">۳. «Add» را بزن؛ آیکون OPEN MEDIA روی صفحه اصلی می‌آید و تمام‌صفحه باز می‌شود.</p>' +
+          '<div class="modal-actions"><button class="pill-btn" id="modalCancel" type="button">فهمیدم</button></div>'
+        );
+        document.getElementById("modalCancel").addEventListener("click", closeModal);
+      }
+      return;
+    }
     installPromptEvent.prompt();
     try { await installPromptEvent.userChoice; } catch (e) { /* ignore */ }
     installPromptEvent = null;
