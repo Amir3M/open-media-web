@@ -1791,3 +1791,16 @@ body.no-scroll { overflow: hidden; }
 .setting-state { flex: none; padding: 4px 14px; border-radius: 999px; background: var(--surface); color: var(--muted); font-size: 0.85rem; }
 .setting-state.is-on { background: var(--accent); color: #fff; }
 .setting-danger { color: #e11d48; }
+
+.top-list { margin-top: 14px; }
+.top-row {
+  width: 100%; display: flex; align-items: center; gap: 12px; text-align: start;
+  padding: 10px 14px; border-radius: 16px; background: var(--surface-2); color: var(--text);
+  margin-bottom: 8px; min-height: 52px;
+}
+.top-rank { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--accent); color: #fff; font-weight: 800; font-size: 0.85rem; }
+.top-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.top-title { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.top-artist { color: var(--muted); font-size: 0.85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.top-count { flex: none; color: var(--muted); font-size: 0.85rem; font-weight: 600; }

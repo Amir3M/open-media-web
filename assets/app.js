@@ -763,6 +763,27 @@ function renderStats() {
   }
   const topBtn = document.getElementById("statTopBtn");
   if (topBtn && topTrack) topBtn.addEventListener("click", () => playTrack(topTrack));
+  const topList = Object.entries(listenStats.plays)
+    .map(([id, n]) => ({ track: byId.get(id), n: Number(n) || 0 }))
+    .filter((x) => x.track && x.n > 0)
+    .sort((a, b) => b.n - a.n).slice(0, 5);
+  if (topList.length >= 2) {
+    box.innerHTML += '<div class="top-list"><div class="week-title">پُرپخش‌ترین‌های تو</div>' +
+      topList.map((x, i) =>
+        '<button class="top-row" type="button" data-top-id="' + escapeHtml(x.track.id) + '">' +
+        '<span class="top-rank">' + faNum(i + 1) + "</span>" +
+        '<span class="top-text"><span class="top-title">' + escapeHtml(x.track.title) + "</span>" +
+        '<span class="top-artist">' + escapeHtml(x.track.artist || "") + "</span></span>" +
+        '<span class="top-count">' + faNum(x.n) + " بار</span></button>").join("") + "</div>";
+    box.querySelectorAll("[data-top-id]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const track = byId.get(btn.getAttribute("data-top-id"));
+        if (!track) return;
+        queueIds = topList.map((x) => x.track.id);
+        playTrack(track, { keepQueue: true });
+      });
+    });
+  }
 }
 
 /* ---------- for you: personal mix + discovery (on-device signals) ---------- */
