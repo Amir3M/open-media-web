@@ -2325,3 +2325,9 @@ body::after {
 .to-top { transition: bottom .25s ease; }
 body:has(.player.mini) .to-top { bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important; }
 body:not(.has-player) .to-top { bottom: calc(24px + env(safe-area-inset-bottom, 0px)) !important; }
+
+.menu-rate {
+  display: flex; align-items: center; gap: 2px;
+  padding: 4px 6px 10px;
+}
+.menu-rate-label { color: var(--muted); font-size: 0.88rem; font-weight: 700; margin-inline-end: 8px; }

@@ -602,6 +602,9 @@ function openTrackMenu(track) {
   openModal(
     '<h3 class="modal-title">' + escapeHtml(track.title) + "</h3>" +
     (track.artist ? '<p class="modal-text">' + escapeHtml(track.artist) + "</p>" : "") +
+    '<div class="menu-rate" role="group" aria-label="امتیاز تو به این آهنگ"><span class="menu-rate-label">امتیاز تو</span>' +
+    [1,2,3,4,5].map((n) => '<button class="star-btn' + (n <= ratingOf(track.id) ? " is-on" : "") + '" type="button" data-menu-rate="' + n + '" aria-pressed="' + (n <= ratingOf(track.id)) + '" aria-label="امتیاز ' + n + ' از ۵"><svg viewBox="0 0 24 24" fill="' + (n <= ratingOf(track.id) ? "currentColor" : "none") + '" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9l-5.4 2.9 1.1-6.1L3.2 9.4l6.1-.8z"/></svg></button>').join("") +
+    "</div>" +
     item("play", isCurrent && !els.audio.paused ? "مکث" : "پخش") +
     item("sheet", "صفحه پخش") +
     item("playlist", "افزودن به پلی‌لیست") +
@@ -617,6 +620,19 @@ function openTrackMenu(track) {
     item("share", "اشتراک‌گذاری") +
     '<div class="modal-actions"><button class="pill-btn secondary" id="modalCancel" type="button">بستن</button></div>'
   );
+  modalCard.querySelectorAll("[data-menu-rate]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      setRating(track.id, Number(btn.getAttribute("data-menu-rate")));
+      const r = ratingOf(track.id);
+      modalCard.querySelectorAll("[data-menu-rate]").forEach((b) => {
+        const n = Number(b.getAttribute("data-menu-rate"));
+        b.classList.toggle("is-on", n <= r);
+        b.setAttribute("aria-pressed", String(n <= r));
+        const svg = b.querySelector("svg");
+        if (svg) svg.setAttribute("fill", n <= r ? "currentColor" : "none");
+      });
+    });
+  });
   modalCard.querySelectorAll("[data-menu]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const action = btn.getAttribute("data-menu");
