@@ -2305,6 +2305,7 @@ function renderTracks() {
       '" tabindex="0" role="button" aria-label="صفحه پخش ' + escapeHtml(t.title) + '">' +
       coverHtml(t, "cover") +
       (isNew ? '<span class="new-badge">جدید</span>' : "") +
+
       '<button class="fav-btn' + (isFav ? " is-fav" : "") + '" type="button" data-fav="' + escapeHtml(t.id) +
       '" aria-pressed="' + isFav + '" aria-label="' + (isFav ? "حذف از علاقه‌مندی‌ها" : "افزودن به علاقه‌مندی‌ها") + '">' +
       (isFav ? ICONS.heartFilled : ICONS.heart) +
@@ -2321,7 +2322,12 @@ function renderTracks() {
         : "") +
       "<div>" +
       '<div class="track-title">' + highlightText(t.title, els.search ? els.search.value : "") + "</div>" +
-      '<div class="track-artist">' + highlightText(t.artist || "", els.search ? els.search.value : "") + "</div>" +
+      '<div class="track-artist">' + highlightText(t.artist || "", els.search ? els.search.value : "") +
+      (ratingOf(t.id)
+        ? ' <span class="rate-inline" aria-label="امتیاز تو ' + faNum(ratingOf(t.id)) + ' از ۵">' +
+          '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9l-5.4 2.9 1.1-6.1L3.2 9.4l6.1-.8z"/></svg>' +
+          faNum(ratingOf(t.id)) + "</span>"
+        : "") + "</div>" +
       "</div>" +
       '<button class="card-play" type="button" data-play="' + escapeHtml(t.id) + '">' +
       (isPlaying ? ICONS.pause + "مکث" : ICONS.play + "پخش") +
