@@ -1923,3 +1923,5 @@ body.no-scroll { overflow: hidden; }
 
 .fav-genres { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 14px; }
 .fav-genres-label { color: var(--muted); font-size: 0.85rem; }
+
+.smart-save-row { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }

@@ -1021,6 +1021,43 @@ function renderForYou() {
         '<span class="foryou-sub">' + faNum(becauseListened().tracks.length) +
         ' آهنگ مشابه از همان حال‌وهوا</span></button>'
       : "");
+  const smartLists = [];
+  if (hasSignals && allTracks.length >= 3) {
+    smartLists.push(["mix", "میکس تو"], ["discover", "کشف کن"]);
+  }
+  if (topPlayedTracks().length >= 2) smartLists.push(["top", "پرپخش‌ترین‌ها"]);
+  if (totalPlays() > 0 && unheardTracks().length) smartLists.push(["unheard", "نشنیده‌ها"]);
+  if (becauseListened()) smartLists.push(["because", "چون گوش دادی"]);
+  if (smartLists.length) {
+    box.innerHTML += '<div class="smart-save-row"><span class="fav-genres-label">ذخیره به‌صورت پلی‌لیست:</span>' +
+      smartLists.map(([key, label]) =>
+        '<button class="similar-artist-chip" type="button" data-smart-save="' + key + '">' +
+        escapeHtml(label) + "</button>").join("") + "</div>";
+    box.querySelectorAll("[data-smart-save]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const key = btn.getAttribute("data-smart-save");
+        const names = { mix: "میکس تو", discover: "کشف کن", top: "پرپخش‌ترین‌ها",
+          unheard: "نشنیده‌ها", because: "چون گوش دادی" };
+        const tracks = key === "mix" ? mixTracks()
+          : key === "discover" ? discoverTracks()
+          : key === "top" ? topPlayedTracks()
+          : key === "unheard" ? unheardTracks()
+          : (becauseListened() ? becauseListened().tracks : []);
+        if (!tracks.length) { showToast("اینجا هنوز آهنگی نیست"); return; }
+        let name = names[key] || "پلی‌لیست هوشمند";
+        if (playlists.some((p) => p.name === name)) {
+          let n = 2;
+          while (playlists.some((p) => p.name === name + " " + faNum(n))) n += 1;
+          name = name + " " + faNum(n);
+        }
+        const playlist = createPlaylist(name);
+        playlist.trackIds = tracks.map((t) => String(t.id));
+        savePlaylists();
+        renderPlaylists();
+        showToast("پلی‌لیست «" + name + "» با " + faNum(tracks.length) + " آهنگ ذخیره شد");
+      });
+    });
+  }
   document.getElementById("dailyBtn").addEventListener("click", () => playTrack(daily));
   const mixBtn = document.getElementById("mixBtn");
   if (mixBtn) mixBtn.addEventListener("click", () => {
