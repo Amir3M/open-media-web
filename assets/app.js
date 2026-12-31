@@ -1969,7 +1969,11 @@ function renderArtists() {
     return '<div class="artist-item' + (followed ? " is-followed" : "") + '">' +
       '<button class="artist-main" type="button" data-artist="' + escapeHtml(name) +
       '" aria-label="آهنگ‌های ' + escapeHtml(name) + '">' +
-      '<span class="artist-avatar">' + img + "</span>" +
+      '<span class="artist-avatar">' + img + "</span></button>" +
+      '<button class="artist-play" type="button" data-artist-play="' + escapeHtml(name) +
+      '" aria-label="پخش آهنگ‌های ' + escapeHtml(name) + '">' + ICONS.play + "</button>" +
+      '<button class="artist-main artist-main-text" type="button" data-artist="' + escapeHtml(name) +
+      '" aria-label="آهنگ‌های ' + escapeHtml(name) + '">' +
       '<span class="artist-name">' + escapeHtml(name) + "</span>" +
       '<span class="artist-count">' + faNum(count) + " آهنگ</span></button>" +
       '<button class="artist-follow' + (followed ? " is-on" : "") + '" type="button" data-follow="' +
@@ -1989,6 +1993,13 @@ function renderArtists() {
       renderPlaylists();
       renderTracks();
       document.getElementById("sectionTitle").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  });
+  row.querySelectorAll("[data-artist-play]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const name = btn.getAttribute("data-artist-play") || "";
+      const list = allTracks.filter((t) => String(t.artist || "").trim() === name);
+      if (list.length) { playList(list, false); showToast("پخش آهنگ‌های " + name); }
     });
   });
   row.querySelectorAll("[data-follow]").forEach((btn) => {
