@@ -689,6 +689,7 @@ function exportBackup() {
     textSize,
     recent: recentIds.slice(),
     searches: recentSearches.slice(),
+    weeklyGoal: (() => { try { const g = Number(localStorage.getItem("om-weekly-goal")); return [30,60,90,120,180].includes(g) ? g : 60; } catch (e) { return 60; } })(),
   };
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
@@ -763,6 +764,16 @@ function importBackup(file) {
       });
       recentIds = recentIds.slice(0, 20);
       try { localStorage.setItem("om-recent", JSON.stringify(recentIds)); } catch (e) { /* ignore */ }
+    }
+    if ([30,60,90,120,180].includes(Number(data.weeklyGoal))) {
+      try { localStorage.setItem("om-weekly-goal", String(Number(data.weeklyGoal))); } catch (e) { /* ignore */ }
+    }
+    if (Array.isArray(data.searches)) {
+      data.searches.map(String).reverse().forEach((q) => {
+        if (q && !recentSearches.includes(q)) recentSearches.unshift(q);
+      });
+      recentSearches = recentSearches.slice(0, 8);
+      try { localStorage.setItem("om-searches", JSON.stringify(recentSearches)); } catch (e) { /* ignore */ }
     }
     savePlaylists();
     saveFavorites();

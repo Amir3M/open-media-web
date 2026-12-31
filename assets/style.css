@@ -2193,3 +2193,11 @@ body::after {
     color-mix(in srgb, var(--bg) 72%, transparent) calc(92px + env(safe-area-inset-top, 0px)),
     color-mix(in srgb, var(--bg) 0%, transparent) 100%);
 }
+
+/* nav container itself invisible: no rounded box, no shift */
+.topbar {
+  border-radius: 0 !important; border: 0 !important; box-shadow: none !important;
+  background: transparent !important; margin: 0 !important;
+  left: 0 !important; right: 0 !important; width: 100% !important;
+  transform: none !important;
+}
