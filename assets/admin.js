@@ -921,3 +921,28 @@ if ("serviceWorker" in navigator) {
       : "همه " + okCount.toLocaleString("fa-IR") + " آهنگ سالم‌اند؛ لینک پخش و کاورها در دسترس‌اند.";
   });
 })();
+
+/* ---------- catalog CSV export ---------- */
+(function () {
+  var btn = document.getElementById("catalogCsvBtn");
+  if (!btn) return;
+  btn.addEventListener("click", function () {
+    var cols = ["id","title","artist","album","genre","language","duration","quality",
+      "releaseDate","status","source","sourceUrl","cover","streamUrl","createdAt"];
+    var cell = function (v) {
+      var text = String(v == null ? "" : v);
+      return /[",\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+    };
+    var lines = [cols.join(",")].concat(tracks.map(function (t) {
+      return cols.map(function (c) { return cell(t[c]); }).join(",");
+    }));
+    var blob = new Blob(["\ufeff" + lines.join("\n") + "\n"], { type: "text/csv;charset=utf-8" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "open-media-catalog-" + new Date().toISOString().slice(0, 10) + ".csv";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+  });
+})();
