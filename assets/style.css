@@ -1267,3 +1267,20 @@ input[type="range"]::-moz-range-thumb {
 }
 .search-clear svg { width: 16px; height: 16px; }
 .search-clear:hover { color: var(--text); background: var(--surface-2); }
+
+/* player: two rows on phone so nothing falls off-screen */
+@media (max-width: 640px) {
+  .player-main { flex-wrap: wrap; gap: 6px 8px; }
+  .volume-box { display: none; }
+  #playerCoverSlot { order: 1; }
+  .player-info { order: 2; flex: 1 1 40%; }
+  .player-fav-btn { order: 3; }
+  .mini-btn { order: 4; }
+  #shuffleBtn { order: 5; margin-inline-start: auto; }
+  #prevBtn { order: 6; }
+  .play-btn { order: 7; width: 52px; height: 52px; min-height: 52px; }
+  #nextBtn { order: 8; }
+  #repeatBtn { order: 9; margin-inline-end: auto; }
+  .player.mini .player-main { flex-wrap: nowrap; }
+  .player.mini #shuffleBtn, .player.mini #repeatBtn { display: none; }
+}
