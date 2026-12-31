@@ -1626,6 +1626,7 @@ function renderArtistTools() {
     '<button class="pill-btn secondary" id="artistRadio" type="button">' + ICONS.radio + "رادیو خواننده</button>" +
     '<button class="artist-follow' + (followed ? " is-on" : "") + '" id="artistFollow" type="button" aria-pressed="' + followed + '">' +
     (followed ? ICONS.check + "دنبال می‌کنی" : "دنبال کن") + "</button>" +
+    '<button class="pill-btn secondary" id="artistAddPlaylist" type="button">افزودن همه به پلی‌لیست</button>' +
     '<button class="pill-btn secondary" id="artistShare" type="button">' + ICONS.share + "اشتراک‌گذاری</button>" +
     '<button class="pill-btn secondary" id="artistClear" type="button">همه آهنگ‌ها</button></span>' +
     (similarArtists.length
@@ -1655,6 +1656,7 @@ function renderArtistTools() {
     showToast("رادیو " + activeArtist + " شروع شد");
   });
   document.getElementById("artistFollow").addEventListener("click", () => toggleFollowArtist(activeArtist));
+  document.getElementById("artistAddPlaylist").addEventListener("click", addVisibleToPlaylist);
   document.getElementById("artistShare").addEventListener("click", () => {
     shareLink(activeArtist, location.origin + location.pathname +
       "?artist=" + encodeURIComponent(activeArtist));

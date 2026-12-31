@@ -2292,3 +2292,6 @@ body::after {
     color-mix(in srgb, var(--bg) 40%, transparent) calc(84px + env(safe-area-inset-top, 0px)),
     color-mix(in srgb, var(--bg) 0%, transparent) 100%);
 }
+
+/* back-to-top sits above the bottom player */
+.to-top { bottom: calc(210px + env(safe-area-inset-bottom, 0px)) !important; }
