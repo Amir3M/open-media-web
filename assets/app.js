@@ -2019,6 +2019,29 @@ async function loadCatalog() {
     renderTracks();
     restoreLastTrack();
     const params = new URLSearchParams(location.search);
+    /* new tracks since the last visit (on-device seen list) */
+    try {
+      const seenRaw = localStorage.getItem("om-seen-ids");
+      const seen = seenRaw ? new Set(JSON.parse(seenRaw).map(String)) : null;
+      const fresh = seen ? allTracks.filter((t) => !seen.has(String(t.id))) : [];
+      localStorage.setItem("om-seen-ids", JSON.stringify(allTracks.map((t) => String(t.id))));
+      if (fresh.length && !params.get("track") && !params.get("shared")) {
+        const label = fresh.length === 1
+          ? "آهنگ تازه: «" + (fresh[0].title || "") + "»" +
+            (fresh[0].artist ? " از " + fresh[0].artist : "")
+          : faNum(fresh.length) + " آهنگ تازه از آخرین بازدیدت اضافه شده";
+        showToast(label, { label: "ببین", fn: () => {
+          activeGenre = ""; activeArtist = ""; activeAlbum = "";
+          if (els.search) els.search.value = "";
+          sortMode = "new";
+          const sel = document.getElementById("sortSelect");
+          if (sel) sel.value = "new";
+          try { localStorage.setItem("om-sort", "new"); } catch (e) { /* ignore */ }
+          renderGenreFilter(); renderPlaylists(); renderTracks();
+          document.getElementById("sectionTitle").scrollIntoView({ behavior: "smooth", block: "start" });
+        } });
+      }
+    } catch (e) { /* seen list is best-effort */ }
     const view = params.get("view");
     if (view === "favorites") {
       activeGenre = FAV_FILTER;
