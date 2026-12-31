@@ -721,9 +721,11 @@ function renderList() {
   const sortMode = els.listSort ? els.listSort.value : "catalog";
   const visible = tracks.filter((t) => {
     if (status === "incomplete") { if (!missingFields(t).length) return false; }
+    else if (status === "nocover") { if (String(t.cover || "").trim()) return false; }
+    else if (status === "nogenre") { if (String(t.genre || "").trim()) return false; }
     else if (status !== "all" && t.status !== status) return false;
     if (!query) return true;
-    return [t.title, t.artist, t.genre, t.source, t.album]
+    return [t.title, t.artist, t.genre, t.source, t.album, t.language]
       .some((v) => String(v || "").toLowerCase().includes(query));
   });
 
