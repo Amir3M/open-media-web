@@ -1437,6 +1437,8 @@ function renderArtistTools() {
     '<span class="artist-hero-avatar">' + avatar + "</span>" +
     '<span class="artist-hero-text"><span class="artist-hero-name">' + escapeHtml(activeArtist) + "</span>" +
     '<span class="artist-hero-sub">' + faNum(tracks.length) + " آهنگ" +
+    (tracks.reduce((sum, t) => sum + durationSecOf(t), 0)
+      ? " · " + faDuration(tracks.reduce((sum, t) => sum + durationSecOf(t), 0)) : "") +
     (genres.length ? " · " + escapeHtml(genres.slice(0, 3).join("، ")) : "") + "</span></span>" +
     '<span class="artist-hero-actions">' +
     '<button class="pill-btn" id="artistPlayAll" type="button">' + ICONS.play + "پخش همه</button>" +
