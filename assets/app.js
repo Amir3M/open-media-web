@@ -2703,6 +2703,33 @@ function updatePlayerInfo(track) {
   renderPlayerFav();
 }
 
+/* remaining-time label toggles to total duration (tap it), remembered on device */
+let showTotalTime = false;
+try { showTotalTime = localStorage.getItem("om-time-mode") === "total"; } catch (e) { /* ignore */ }
+function timeEndLabel(duration, current) {
+  if (!Number.isFinite(duration) || duration <= 0) return showTotalTime ? "0:00" : "-0:00";
+  return showTotalTime ? formatTime(duration) : "-" + formatTime(Math.max(0, duration - current));
+}
+function toggleTimeMode() {
+  showTotalTime = !showTotalTime;
+  try { localStorage.setItem("om-time-mode", showTotalTime ? "total" : "remaining"); } catch (e) { /* ignore */ }
+  els.remaining.textContent = timeEndLabel(els.audio.duration, els.audio.currentTime);
+  const sr = document.getElementById("sheetRemaining");
+  if (sr) sr.textContent = timeEndLabel(els.audio.duration, els.audio.currentTime);
+  showToast(showTotalTime ? "نمایش مدت کل آهنگ" : "نمایش زمان باقی‌مانده");
+}
+if (els.remaining) {
+  els.remaining.setAttribute("role", "button");
+  els.remaining.setAttribute("tabindex", "0");
+  els.remaining.setAttribute("aria-label", "تغییر نمایش زمان باقی‌مانده و مدت کل");
+  els.remaining.title = "زمان باقی‌مانده / مدت کل";
+  els.remaining.style.cursor = "pointer";
+  els.remaining.addEventListener("click", toggleTimeMode);
+  els.remaining.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleTimeMode(); }
+  });
+}
+
 function paintProgress() {
   const pct = Number(els.progress.value) || 0;
   els.progress.style.setProperty("--fill", pct + "%");
@@ -2748,7 +2775,7 @@ function playTrack(track, opts) {
   els.progress.value = 0;
   paintProgress();
   els.elapsed.textContent = "0:00";
-  els.remaining.textContent = "-0:00";
+  els.remaining.textContent = timeEndLabel(NaN, 0);
   els.audio.src = track.streamUrl;
   els.audio.load();
   els.audio.playbackRate = playbackRate;
@@ -3123,7 +3150,7 @@ els.audio.addEventListener("error", () => {
 });
 
 els.audio.addEventListener("loadedmetadata", () => {
-  els.remaining.textContent = "-" + formatTime(els.audio.duration);
+  els.remaining.textContent = timeEndLabel(els.audio.duration, els.audio.currentTime);
   updatePositionState(true);
 });
 els.audio.addEventListener("ratechange", () => updatePositionState(true));
@@ -3149,7 +3176,7 @@ els.audio.addEventListener("timeupdate", () => {
   if (Number.isFinite(duration) && duration > 0) {
     els.progress.value = (els.audio.currentTime / duration) * 100;
     paintProgress();
-    els.remaining.textContent = "-" + formatTime(duration - els.audio.currentTime);
+    els.remaining.textContent = timeEndLabel(duration, els.audio.currentTime);
   }
   els.elapsed.textContent = formatTime(els.audio.currentTime);
   if (abLoop && abLoop.b && currentTrack && String(abLoop.id) === String(currentTrack.id) &&
@@ -3420,7 +3447,7 @@ function openSheet(track) {
     '<button class="artist-follow sheet-follow" type="button" id="sheetFwd10" aria-label="۱۰ ثانیه جلو" dir="ltr">+10s</button></div>' +
     '<div class="sheet-progress" dir="ltr"><span id="sheetElapsed">0:00</span>' +
       '<input type="range" id="sheetSeek" min="0" max="100" step="0.1" value="0" aria-label="پیشرفت پخش">' +
-      '<span id="sheetRemaining">-0:00</span></div>' +
+      '<span id="sheetRemaining" role="button" tabindex="0" title="زمان باقی‌مانده / مدت کل" aria-label="تغییر نمایش زمان باقی‌مانده و مدت کل" style="cursor:pointer">-0:00</span></div>' +
     '<div class="sheet-controls" dir="ltr">' +
       '<button class="mode-btn' + (shuffleOn ? " is-on" : "") + '" id="sheetShuffle" type="button" aria-label="پخش تصادفی" aria-pressed="' + shuffleOn + '">' + ICONS.shuffle + "</button>" +
       '<button class="skip-btn" id="sheetNext" type="button" aria-label="آهنگ بعدی">' + ICONS.next + "</button>" +
@@ -3652,10 +3679,17 @@ function openSheet(track) {
       seek.value = (els.audio.currentTime / d) * 100;
       seek.style.setProperty("--fill", seek.value + "%");
       document.getElementById("sheetElapsed").textContent = formatTime(els.audio.currentTime);
-      document.getElementById("sheetRemaining").textContent = "-" + formatTime(d - els.audio.currentTime);
+      document.getElementById("sheetRemaining").textContent = timeEndLabel(d, els.audio.currentTime);
     }
   };
   syncSheet();
+  const sheetRem = document.getElementById("sheetRemaining");
+  if (sheetRem) {
+    sheetRem.addEventListener("click", toggleTimeMode);
+    sheetRem.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleTimeMode(); }
+    });
+  }
   seek.addEventListener("input", () => {
     seek.style.setProperty("--fill", seek.value + "%");
     const d = els.audio.duration;
