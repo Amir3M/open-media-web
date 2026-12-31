@@ -15,6 +15,8 @@ const ICONS = {
   edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg>',
   trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m3 0-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>',
   eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>',
+  up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>',
+  down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>',
   eyeOff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A9.8 9.8 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.2 3.9M6.6 6.9A16.9 16.9 0 0 0 2 12s3.5 7 10 7c1.5 0 2.9-.4 4.1-1"/></svg>',
 };
 
@@ -625,6 +627,12 @@ function renderList() {
       (published ? "منتشرشده" : "پیش‌نویس") +
       "</span>" +
       '<div class="row-actions">' +
+      (sortMode === "catalog" && !query && status === "all"
+        ? '<button class="small-btn" type="button" data-action="up" aria-label="بردن بالاتر در کاتالوگ"' +
+          (tracks.indexOf(t) === 0 ? " disabled" : "") + ">" + ICONS.up + "</button>" +
+          '<button class="small-btn" type="button" data-action="down" aria-label="بردن پایین‌تر در کاتالوگ"' +
+          (tracks.indexOf(t) === tracks.length - 1 ? " disabled" : "") + ">" + ICONS.down + "</button>"
+        : "") +
       '<button class="small-btn" type="button" data-action="preview">' + ICONS.play + "پیش‌نمایش</button>" +
       '<button class="small-btn" type="button" data-action="toggle">' +
       (published ? ICONS.eyeOff + "پیش‌نویس کن" : ICONS.eye + "منتشر کن") +
@@ -676,6 +684,11 @@ async function handleRowAction(id, action, btn) {
   } else if (action === "toggle") {
     track.status = track.status === "published" ? "draft" : "published";
     track.updatedAt = new Date().toISOString();
+  } else if (action === "up" || action === "down") {
+    const i = tracks.indexOf(track);
+    const j = i + (action === "up" ? -1 : 1);
+    if (j < 0 || j >= tracks.length) return;
+    tracks[i] = tracks[j]; tracks[j] = track;
   } else if (action === "duplicate") {
     const copy = JSON.parse(JSON.stringify(track));
     copy.id = "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -693,9 +706,11 @@ async function handleRowAction(id, action, btn) {
         ? "Delete track: " + (track.title || "")
         : action === "duplicate"
           ? "Duplicate track as draft: " + (track.title || "")
+          : action === "up" || action === "down"
+            ? "Reorder catalog: " + (track.title || "")
           : "Set status " + track.status + ": " + (track.title || "")
     );
-    showNotice("success", action === "delete" ? "آهنگ حذف شد." : action === "duplicate" ? "کپی پیش‌نویس ساخته شد؛ ویرایشش کن و منتشر کن." : "وضعیت انتشار به‌روز شد.");
+    showNotice("success", action === "delete" ? "آهنگ حذف شد." : action === "duplicate" ? "کپی پیش‌نویس ساخته شد؛ ویرایشش کن و منتشر کن." : action === "up" || action === "down" ? "ترتیب کاتالوگ به‌روز شد." : "وضعیت انتشار به‌روز شد.");
     renderList();
   } catch (err) {
     tracks = previous;
