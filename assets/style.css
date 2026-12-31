@@ -2080,3 +2080,9 @@ body::before {
   inset: -30px -22px -46px;
   background: linear-gradient(to bottom, var(--bg) 62%, transparent);
 }
+
+.goal-box { background: var(--surface); border: 1px solid var(--glass-border); border-radius: 20px; padding: 14px 16px; margin-bottom: 12px; }
+.goal-head { display: flex; justify-content: space-between; gap: 10px; color: var(--muted); font-size: 0.85rem; margin-bottom: 10px; }
+.goal-track { height: 10px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.goal-fill { display: block; height: 100%; border-radius: 999px; background: var(--accent); }
+.goal-streak { margin: 10px 0 0; font-size: 0.85rem; color: var(--text); }

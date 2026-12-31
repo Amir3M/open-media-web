@@ -878,12 +878,38 @@ function renderStats() {
           (t.artist ? " — " + escapeHtml(t.artist) : "") + " (" + faNum(n) + " بار)</li>"; }).join("") +
       "</ol></div>";
   }).join("");
+  /* listening streak + weekly goal (from on-device daily seconds) */
+  const dailySec = listenStats.daily || {};
+  let streak = 0;
+  for (let i = 0; i < 35; i += 1) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    if ((Number(dailySec[dayKey(d)]) || 0) >= 60) streak += 1;
+    else if (i === 0) continue; /* today not counted yet, streak can end yesterday */
+    else break;
+  }
+  let weekSec = 0;
+  for (let i = 0; i < 7; i += 1) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    weekSec += Number(dailySec[dayKey(d)]) || 0;
+  }
+  const weekMins = Math.floor(weekSec / 60);
+  const goalMins = 60;
+  const goalPct = Math.min(100, Math.round((weekMins / goalMins) * 100));
+  const goalHtml = weekSec >= 30
+    ? '<div class="goal-box"><div class="goal-head"><span>هدف هفته: ' + faNum(goalMins) +
+      ' دقیقه</span><span>' + faNum(weekMins) + ' از ' + faNum(goalMins) + ' دقیقه</span></div>' +
+      '<div class="goal-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' +
+      goalPct + '" aria-label="پیشرفت هدف هفتگی"><span class="goal-fill" style="width:' + goalPct + '%"></span></div>' +
+      (streak >= 2 ? '<p class="goal-streak">' + faNum(streak) + ' روز پشت سر هم گوش دادی</p>' : "") +
+      (goalPct >= 100 ? '<p class="goal-streak">هدف این هفته کامل شد</p>' : "") +
+      "</div>"
+    : "";
   box.innerHTML =
     '<div class="stats-grid">' +
     '<div class="stat-tile"><span class="stat-value">' + faNum(plays) + '</span><span class="stat-label">بار پخش</span></div>' +
     '<div class="stat-tile"><span class="stat-value">' + timeLabel + '</span><span class="stat-label">گوش دادن</span></div>' +
     '<div class="stat-tile"><span class="stat-value">' + faNum(favorites.size ? favoriteCount() : 0) + '</span><span class="stat-label">علاقه‌مندی</span></div>' +
-    "</div>" + weeklyChartHtml() +
+    "</div>" + weeklyChartHtml() + goalHtml +
     (topGenres.length
       ? '<div class="fav-genres"><span class="fav-genres-label">ژانرهای محبوب تو:</span>' +
         topGenres.map(([g, n]) =>
