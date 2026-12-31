@@ -966,3 +966,20 @@ input[type="range"]::-moz-range-thumb {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
+
+/* ---------- branding hero: top third ---------- */
+.site-header { position: static; }
+.header-bar {
+  min-height: 33vh;
+  align-items: center;
+  padding: 12px 20px;
+}
+.logo { font-size: 1.6rem; }
+.logo-mark { width: 52px; height: 52px; }
+.logo-mark svg { width: 26px; height: 26px; }
+.pili-hello {
+  width: min(42vw, 220px);
+  height: min(42vw, 220px);
+  margin-inline-start: 10px;
+}
+.page { padding-top: 8px; }

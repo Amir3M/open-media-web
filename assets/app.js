@@ -101,7 +101,7 @@ function showState(kind, title, text, withRetry) {
 }
 
 function renderTracks() {
-  const query = els.search.value.trim().toLowerCase();
+  const query = els.search ? els.search.value.trim().toLowerCase() : "";
   const visible = allTracks.filter((t) => {
     if (!query) return true;
     return (
@@ -313,7 +313,7 @@ els.volume.addEventListener("input", () => {
 
 /* ---------- init ---------- */
 
-els.search.addEventListener("input", renderTracks);
+if (els.search) els.search.addEventListener("input", renderTracks);
 els.playerCoverSlot.innerHTML = window.__omCoverFallback("player-cover");
 setPlayIcon();
 renderThemeIcon();
