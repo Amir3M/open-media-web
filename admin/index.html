@@ -13,7 +13,7 @@
   <meta name="robots" content="noindex, nofollow">
   <title>داشبورد OPEN MEDIA</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
-  <link rel="stylesheet" href="../assets/style.css?v=79">
+  <link rel="stylesheet" href="../assets/style.css?v=80">
   <script>
     (function () {
       var saved = null;
@@ -172,6 +172,14 @@
             <option value="draft">پیش‌نویس</option>
             <option value="incomplete">اطلاعات ناقص</option>
           </select>
+          <select id="listSort" aria-label="مرتب‌سازی فهرست">
+            <option value="catalog">ترتیب کاتالوگ</option>
+            <option value="new">جدیدترین</option>
+            <option value="old">قدیمی‌ترین</option>
+            <option value="title">اسم آهنگ</option>
+            <option value="artist">اسم خواننده</option>
+            <option value="draft">پیش‌نویس‌ها اول</option>
+          </select>
           <button class="small-btn" id="selectVisibleBtn" type="button">انتخاب همه نمایان</button>
           <button class="small-btn" id="catalogBackupBtn" type="button">دانلود پشتیبان کاتالوگ</button>
         </div>
@@ -204,6 +212,6 @@
   </div>
 
   <audio id="previewAudio" preload="metadata"></audio>
-  <script src="../assets/admin.js?v=79"></script>
+  <script src="../assets/admin.js?v=80"></script>
 </body>
 </html>

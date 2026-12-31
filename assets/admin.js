@@ -37,6 +37,7 @@ const els = {
   listHint: document.getElementById("listHint"),
   listSearch: document.getElementById("listSearch"),
   statusFilter: document.getElementById("statusFilter"),
+  listSort: document.getElementById("listSort"),
   trackList: document.getElementById("trackList"),
   previewWrap: document.getElementById("previewWrap"),
   previewAudio: document.getElementById("previewAudio"),
@@ -564,6 +565,7 @@ function renderBulkBar() {
 function renderList() {
   const query = els.listSearch.value.trim().toLowerCase();
   const status = els.statusFilter.value;
+  const sortMode = els.listSort ? els.listSort.value : "catalog";
   const visible = tracks.filter((t) => {
     if (status === "incomplete") { if (!missingFields(t).length) return false; }
     else if (status !== "all" && t.status !== status) return false;
@@ -581,6 +583,12 @@ function renderList() {
         (incomplete.length
           ? "؛ " + incomplete.length + " آهنگ منتشرشده اطلاعات ناقص دارد (خواننده/ژانر/کاور/منبع)."
           : "؛ اطلاعات همه منتشرشده‌ها کامل است.");
+
+  if (sortMode === "new") visible.sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+  else if (sortMode === "old") visible.sort((a, b) => String(a.createdAt || "").localeCompare(String(b.createdAt || "")));
+  else if (sortMode === "title") visible.sort((a, b) => String(a.title || "").localeCompare(String(b.title || ""), "fa"));
+  else if (sortMode === "artist") visible.sort((a, b) => String(a.artist || "").localeCompare(String(b.artist || ""), "fa"));
+  else if (sortMode === "draft") visible.sort((a, b) => (a.status === "draft" ? 0 : 1) - (b.status === "draft" ? 0 : 1));
 
   renderBulkBar();
   if (visible.length === 0) {
@@ -694,6 +702,16 @@ if (selectVisibleBtn) selectVisibleBtn.addEventListener("click", () => {
 });
 els.listSearch.addEventListener("input", renderList);
 els.statusFilter.addEventListener("change", renderList);
+if (els.listSort) {
+  try {
+    const savedSort = localStorage.getItem("om-admin-sort");
+    if (savedSort) els.listSort.value = savedSort;
+  } catch (e) { /* ignore */ }
+  els.listSort.addEventListener("change", () => {
+    try { localStorage.setItem("om-admin-sort", els.listSort.value); } catch (e) { /* ignore */ }
+    renderList();
+  });
+}
 
 /* ---------- preview player ---------- */
 
