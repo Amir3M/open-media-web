@@ -1846,3 +1846,9 @@ body.no-scroll { overflow: hidden; }
 .admin-page .field select:focus,
 .admin-page .field textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 .admin-page .pill-btn { border-radius: 999px; font-weight: 700; }
+
+@media (min-width: 1100px) {
+  .page { max-width: 1080px; }
+  .player { max-width: 1080px; }
+  .topbar-row, .search-row { max-width: 1044px; }
+}
