@@ -70,7 +70,7 @@ let sortMode = "catalog";
 let searchFavOnly = false;
 let displayLimit = 60;
 let displaySignature = "";
-try { const sm = localStorage.getItem("om-sort"); if (["catalog","new","old","title","artist","short","long","played","recent","release"].includes(sm)) sortMode = sm; } catch (e) {}
+try { const sm = localStorage.getItem("om-sort"); if (["catalog","new","old","title","artist","short","long","played","recent","release","rating"].includes(sm)) sortMode = sm; } catch (e) {}
 let currentTrack = null;
 let seeking = false;
 let queueIds = [];
@@ -118,6 +118,10 @@ try { const sv = JSON.parse(localStorage.getItem("om-later") || "[]"); if (Array
 function saveLater() { try { localStorage.setItem("om-later", JSON.stringify(Array.from(laterTracks))); } catch (e) {} }
 function laterCount() { return allTracks.filter((t) => laterTracks.has(String(t.id))).length; }
 function toggleLater(id) { const k = String(id); const on = !laterTracks.has(k); if (on) laterTracks.add(k); else laterTracks.delete(k); saveLater(); showToast(on ? "به «بعداً گوش بده» اضافه شد" : "از «بعداً گوش بده» حذف شد"); renderGenreFilter(); renderTracks(); }
+let trackRatings = {};
+try { const rv = JSON.parse(localStorage.getItem("om-ratings") || "{}"); if (rv && typeof rv === "object") trackRatings = rv; } catch (e) {}
+function ratingOf(id) { const n = Number(trackRatings[String(id)]); return n >= 1 && n <= 5 ? n : 0; }
+function setRating(id, n) { const k = String(id); if (ratingOf(k) === n) delete trackRatings[k]; else trackRatings[k] = n; try { localStorage.setItem("om-ratings", JSON.stringify(trackRatings)); } catch (e) {} showToast(ratingOf(k) ? "امتیاز تو: " + faNum(ratingOf(k)) + " از ۵" : "امتیاز پاک شد"); }
 let favorites = new Set();
 try {
   const saved = JSON.parse(localStorage.getItem("om-favorites") || "[]");
@@ -2013,6 +2017,7 @@ function visibleTracks() {
   if (sortMode === "new") return filtered.slice().sort((a, b) => byDate(b, a));
   if (sortMode === "release") return filtered.slice().sort((a, b) =>
     String(b.releaseDate || b.createdAt || "").localeCompare(String(a.releaseDate || a.createdAt || "")));
+  if (sortMode === "rating") return filtered.slice().sort((a, b) => ratingOf(b.id) - ratingOf(a.id));
   if (sortMode === "played") return filtered.slice().sort((a, b) =>
     (Number(listenStats.plays[String(b.id)]) || 0) - (Number(listenStats.plays[String(a.id)]) || 0));
   if (sortMode === "recent") return filtered.slice().sort((a, b) => {
@@ -3249,6 +3254,8 @@ function openSheet(track) {
     '<button class="mode-btn sheet-fav' + (isFav ? " is-fav" : "") + '" type="button" id="sheetFav" aria-pressed="' + isFav +
     '" aria-label="' + (isFav ? "حذف از علاقه‌مندی‌ها" : "افزودن به علاقه‌مندی‌ها") + '">' +
     (isFav ? ICONS.heartFilled : ICONS.heart) + "</button></div>" +
+    '<div class="sheet-rating" role="group" aria-label="امتیاز من به این آهنگ"><span class="sheet-rating-label">امتیاز من</span>' +
+    [1,2,3,4,5].map((n) => '<button class="star-btn' + (n <= ratingOf(track.id) ? " is-on" : "") + '" type="button" data-rate="' + n + '" aria-pressed="' + (n <= ratingOf(track.id)) + '" aria-label="امتیاز ' + n + ' از ۵"><svg viewBox="0 0 24 24" fill="' + (n <= ratingOf(track.id) ? "currentColor" : "none") + '" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9l-5.4 2.9 1.1-6.1L3.2 9.4l6.1-.8z"/></svg></button>').join("") + "</div>" +
     '<div class="sheet-chips">' +
     (savedPosition(track.id) > 0 || (isCurrent && els.audio.currentTime > 10)
       ? '<button class="artist-follow sheet-follow" type="button" id="sheetRestart">از ابتدا</button>'
@@ -3351,6 +3358,9 @@ function openSheet(track) {
   if (sheetFollowBtn) sheetFollowBtn.addEventListener("click", () => {
     toggleFollowArtist(track.artist);
     if (sheetTrack) openSheet(sheetTrack);
+  });
+  sheetBody.querySelectorAll("[data-rate]").forEach((btn) => {
+    btn.addEventListener("click", () => { setRating(track.id, Number(btn.getAttribute("data-rate"))); if (sheetTrack) openSheet(sheetTrack); });
   });
   const sheetArtistBtn = document.getElementById("sheetArtist");
   if (sheetArtistBtn) sheetArtistBtn.addEventListener("click", () => {
