@@ -1786,6 +1786,24 @@ function renderGenreTools() {
       playList(tracks, true);
       showToast("رادیو " + activeGenre + " شروع شد");
     });
+    const similarGenres = Array.from(new Set(allTracks.map((t) => String(t.genre || "").trim()).filter(Boolean)))
+      .filter((g) => g !== activeGenre && genreFamily(g) === genreFamily(activeGenre));
+    if (similarGenres.length) {
+      const wrap = document.createElement("div");
+      wrap.className = "similar-genres";
+      wrap.innerHTML = '<span class="similar-genres-label">ژانرهای مشابه:</span>' +
+        similarGenres.map((g) => '<button class="similar-artist-chip" type="button" data-similar-genre="' +
+          escapeHtml(g) + '">' + escapeHtml(g) + "</button>").join("");
+      tools.appendChild(wrap);
+      wrap.querySelectorAll("[data-similar-genre]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeGenre = btn.getAttribute("data-similar-genre");
+          activeArtist = ""; activeAlbum = "";
+          renderGenreFilter(); renderPlaylists(); renderTracks();
+          document.getElementById("sectionTitle").scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+      });
+    }
     return;
   }
   const label = isFav ? "علاقه‌مندی‌ها" : isLater ? "بعداً گوش بده" : "خواننده‌های من";
