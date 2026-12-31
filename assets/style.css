@@ -2150,3 +2150,9 @@ body:has(.profile-page:not(.hidden)) .topbar { visibility: hidden; pointer-event
 /* no horizontal drift / zoom pan */
 html, body { overflow-x: hidden; max-width: 100%; }
 body { position: relative; }
+
+.select-all-bar{display:flex;align-items:center;gap:.5rem;padding:.45rem .2rem;font-size:.88rem;cursor:pointer;color:var(--muted)}
+.select-all-bar input{width:1.05rem;height:1.05rem;accent-color:var(--accent,#0d9488)}
+
+/* overflow clip keeps sticky working */
+html, body { overflow-x: clip; }

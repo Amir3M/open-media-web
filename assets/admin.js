@@ -79,6 +79,7 @@ let editingId = null;
 let previewTrack = null;
 let previewSeeking = false;
 const selectedIds = new Set();
+let visibleIds = [];
 
 /* ---------- theme ---------- */
 
@@ -604,6 +605,30 @@ function renderBulkBar() {
   if (count) count.textContent = selectedIds.size + " آهنگ انتخاب شده";
 }
 
+function renderSelectAll() {
+  let bar = document.getElementById("selectAllBar");
+  if (!bar) {
+    bar = document.createElement("label");
+    bar.id = "selectAllBar";
+    bar.className = "select-all-bar";
+    bar.innerHTML = '<input type="checkbox" id="selectAllBox"> <span id="selectAllLabel"></span>';
+    const bulk = ensureBulkBar();
+    bulk.parentNode.insertBefore(bar, bulk);
+    document.getElementById("selectAllBox").addEventListener("change", (e) => {
+      if (e.target.checked) visibleIds.forEach((id) => selectedIds.add(id));
+      else visibleIds.forEach((id) => selectedIds.delete(id));
+      renderList();
+    });
+  }
+  const box = document.getElementById("selectAllBox");
+  const label = document.getElementById("selectAllLabel");
+  const selectedVisible = visibleIds.filter((id) => selectedIds.has(id)).length;
+  box.checked = visibleIds.length > 0 && selectedVisible === visibleIds.length;
+  box.indeterminate = selectedVisible > 0 && selectedVisible < visibleIds.length;
+  box.disabled = visibleIds.length === 0;
+  if (label) label.textContent = "انتخاب همهٔ آهنگ‌های نمایان (" + visibleIds.length + ")";
+}
+
 function renderGenreRename() {
   const select = document.getElementById("genreRenameFrom");
   if (!select) return;
@@ -714,7 +739,9 @@ function renderList() {
   else if (sortMode === "artist") visible.sort((a, b) => String(a.artist || "").localeCompare(String(b.artist || ""), "fa"));
   else if (sortMode === "draft") visible.sort((a, b) => (a.status === "draft" ? 0 : 1) - (b.status === "draft" ? 0 : 1));
 
+  visibleIds = visible.map((t) => String(t.id));
   renderBulkBar();
+  renderSelectAll();
   if (visible.length === 0) {
     els.trackList.innerHTML = '<div class="state-box"><div>آهنگی با این فیلتر نیست.</div></div>';
     return;
@@ -762,6 +789,7 @@ function renderList() {
       if (box.checked) selectedIds.add(String(box.getAttribute("data-select")));
       else selectedIds.delete(String(box.getAttribute("data-select")));
       renderBulkBar();
+      renderSelectAll();
     });
   });
   els.trackList.querySelectorAll(".admin-row").forEach((row) => {
