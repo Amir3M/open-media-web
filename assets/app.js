@@ -15,6 +15,7 @@ const ICONS = {
 
 const els = {
   grid: document.getElementById("trackGrid"),
+  genreFilter: document.getElementById("genreFilter"),
   stateBox: document.getElementById("stateBox"),
   search: document.getElementById("searchInput"),
   themeToggle: document.getElementById("themeToggle"),
@@ -36,6 +37,7 @@ const els = {
 };
 
 let allTracks = [];
+let activeGenre = "";
 let currentTrack = null;
 let seeking = false;
 
@@ -100,13 +102,50 @@ function showState(kind, title, text, withRetry) {
   }
 }
 
+function renderGenreFilter() {
+  if (!els.genreFilter) return;
+  const counts = new Map();
+  allTracks.forEach((t) => {
+    const genre = String(t.genre || "").trim();
+    if (genre) counts.set(genre, (counts.get(genre) || 0) + 1);
+  });
+  if (counts.size === 0) {
+    els.genreFilter.classList.add("hidden");
+    els.genreFilter.innerHTML = "";
+    activeGenre = "";
+    return;
+  }
+  if (activeGenre && !counts.has(activeGenre)) activeGenre = "";
+  const chip = (value, label, count) =>
+    '<button class="genre-chip' + (activeGenre === value ? " is-active" : "") +
+    '" type="button" data-genre="' + escapeHtml(value) + '" aria-pressed="' +
+    (activeGenre === value) + '">' + escapeHtml(label) +
+    ' <span class="genre-count">' + count + "</span></button>";
+  els.genreFilter.innerHTML =
+    chip("", "همه", allTracks.length) +
+    Array.from(counts.entries())
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .map(([genre, count]) => chip(genre, genre, count))
+      .join("");
+  els.genreFilter.classList.remove("hidden");
+  els.genreFilter.querySelectorAll("[data-genre]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activeGenre = btn.getAttribute("data-genre") || "";
+      renderGenreFilter();
+      renderTracks();
+    });
+  });
+}
+
 function renderTracks() {
   const query = els.search ? els.search.value.trim().toLowerCase() : "";
   const visible = allTracks.filter((t) => {
+    if (activeGenre && String(t.genre || "").trim() !== activeGenre) return false;
     if (!query) return true;
     return (
       String(t.title || "").toLowerCase().includes(query) ||
-      String(t.artist || "").toLowerCase().includes(query)
+      String(t.artist || "").toLowerCase().includes(query) ||
+      String(t.genre || "").toLowerCase().includes(query)
     );
   });
 
@@ -132,6 +171,7 @@ function renderTracks() {
       "</div>" +
       '<div class="track-meta">' +
       (t.source ? '<span class="chip source-chip">' + ICONS.source + "منبع: " + escapeHtml(t.source) + "</span>" : "") +
+      (t.genre ? '<span class="chip" dir="ltr">' + escapeHtml(t.genre) + "</span>" : "") +
       (t.duration ? '<span class="chip" dir="ltr">' + escapeHtml(t.duration) + "</span>" : "") +
       (t.quality ? '<span class="chip">' + escapeHtml(t.quality) + "</span>" : "") +
       "</div>" +
@@ -159,6 +199,7 @@ async function loadCatalog() {
     const data = await res.json();
     const tracks = Array.isArray(data.tracks) ? data.tracks : [];
     allTracks = tracks.filter((t) => t && t.status === "published" && t.streamUrl);
+    renderGenreFilter();
     renderTracks();
   } catch (err) {
     showState("error", "کاتالوگ بارگذاری نشد", "اتصال اینترنت را بررسی کن و دوباره تلاش کن.", true);
