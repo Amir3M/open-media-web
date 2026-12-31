@@ -776,6 +776,8 @@ function exportBackup() {
     exportedAt: new Date().toISOString(),
     playlists,
     favorites: Array.from(favorites),
+    later: Array.from(laterTracks),
+    ratings: Object.assign({}, trackRatings),
     followedArtists: Array.from(followedArtists),
     stats: listenStats,
     profile: loadProfile(),
@@ -820,6 +822,8 @@ function importBackup(file) {
       });
     }
     if (Array.isArray(data.favorites)) data.favorites.forEach((id) => favorites.add(String(id)));
+    if (Array.isArray(data.later)) data.later.forEach((id) => laterTracks.add(String(id)));
+    if (data.ratings && typeof data.ratings === "object") Object.entries(data.ratings).forEach(([id, n]) => { const v = Number(n); if (v >= 1 && v <= 5) trackRatings[String(id)] = Math.max(ratingOf(id), v); });
     if (Array.isArray(data.followedArtists)) data.followedArtists.forEach((n) => followedArtists.add(String(n)));
     if (data.stats && typeof data.stats === "object") {
       if (data.stats.plays && typeof data.stats.plays === "object") {
@@ -872,6 +876,8 @@ function importBackup(file) {
     }
     savePlaylists();
     saveFavorites();
+    saveLater();
+    try { localStorage.setItem("om-ratings", JSON.stringify(trackRatings)); } catch (e) { /* ignore */ }
     try { localStorage.setItem("om-followed-artists", JSON.stringify(Array.from(followedArtists))); } catch (e) { /* ignore */ }
     renderGenreFilter();
     renderArtists();
@@ -4102,7 +4108,7 @@ function openSettings() {
     );
     document.getElementById("modalCancel").addEventListener("click", openSettings);
     document.getElementById("modalClear").addEventListener("click", () => {
-      ["om-favorites","om-followed-artists","om-last","om-playlists","om-positions",
+      ["om-favorites","om-followed-artists","om-last","om-playlists","om-positions","om-later","om-ratings",
        "om-rate","om-recent","om-volume","om-repeat","om-searches","om-shuffle","om-sort","om-stats"]
         .forEach((k) => { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } });
       location.reload();
