@@ -1638,3 +1638,13 @@ body.no-scroll { overflow: hidden; }
 .queue-tool svg { width: 18px; height: 18px; }
 .queue-tool:disabled { opacity: 0.3; }
 .queue-tool:not(:disabled):hover { color: var(--accent); }
+
+/* ---------- v49: buffering + sleep end-of-track ---------- */
+.player.is-buffering .play-btn { position: relative; }
+.player.is-buffering .play-btn::after {
+  content: ""; position: absolute; inset: -5px; border-radius: 50%;
+  border: 3px solid transparent; border-top-color: var(--accent);
+  animation: om-spin 0.8s linear infinite;
+}
+@keyframes om-spin { to { transform: rotate(360deg); } }
+.sleep-badge { font-size: 0.68rem; }

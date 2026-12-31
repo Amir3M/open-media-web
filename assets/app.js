@@ -686,6 +686,7 @@ function restoreLastTrack() {
   currentTrack = track;
   queueIds = allTracks.map((t) => t.id);
   updateSkipButtons();
+  preloadNextTrack();
   updateMediaSession(track);
   els.playerWrap.classList.remove("hidden");
   updatePlayerInfo(track);
@@ -1171,6 +1172,22 @@ function playTrack(track, opts) {
   renderTracks();
 }
 
+let preloadAudio = null;
+function preloadNextTrack() {
+  try {
+    const conn = navigator.connection;
+    if (conn && (conn.saveData || /2g/.test(conn.effectiveType || ""))) return;
+    const q = queueTracks();
+    if (!currentTrack || q.length < 2 || shuffleOn) return;
+    const i = q.findIndex((t) => String(t.id) === String(currentTrack.id));
+    const next = q[(i + 1) % q.length];
+    if (!next || !next.streamUrl || String(next.id) === String(currentTrack.id)) return;
+    if (!preloadAudio) { preloadAudio = new Audio(); preloadAudio.preload = "metadata"; }
+    if (preloadAudio.src !== next.streamUrl) preloadAudio.src = next.streamUrl;
+    if (next.cover) { const img = new Image(); img.src = next.cover; }
+  } catch (e) { /* preload is best-effort */ }
+}
+
 function queueTracks() {
   const byId = new Map(allTracks.map((t) => [String(t.id), t]));
   const q = queueIds.map((id) => byId.get(String(id))).filter(Boolean);
@@ -1306,9 +1323,21 @@ els.retryBtn.addEventListener("click", () => {
 });
 
 els.audio.addEventListener("play", () => { hidePlayerError(); setPlayIcon(); renderTracks(); });
+["waiting", "stalled", "loadstart"].forEach((ev) =>
+  els.audio.addEventListener(ev, () => {
+    if (currentTrack && !els.audio.paused) els.player.classList.add("is-buffering");
+  }));
+["playing", "canplay", "pause", "ended", "error"].forEach((ev) =>
+  els.audio.addEventListener(ev, () => els.player.classList.remove("is-buffering")));
 els.audio.addEventListener("pause", () => { lastSaveAt = 0; lastTickAt = 0; saveStats(true); renderStats(); saveLastPosition(); setPlayIcon(); renderTracks(); });
 els.audio.addEventListener("ended", () => {
   if (!currentTrack) { setPlayIcon(); renderTracks(); return; }
+  if (sleepMinutes === -1) {
+    stopSleepTimer(false);
+    showToast("تایمر خواب: پخش متوقف شد");
+    setPlayIcon(); renderTracks();
+    return;
+  }
   if (repeatMode === "one") {
     els.audio.currentTime = 0;
     const promise = els.audio.play();
@@ -1395,7 +1424,7 @@ els.volume.addEventListener("input", () => {
 
 /* ---------- sleep timer (v26) ---------- */
 
-const SLEEP_OPTIONS = [0, 15, 30, 45, 60]; // minutes; 0 = off
+const SLEEP_OPTIONS = [0, 15, 30, 45, 60, -1]; // minutes; 0 = off, -1 = end of track
 let sleepMinutes = 0;
 let sleepEndsAt = 0;
 let sleepInterval = null;
@@ -1407,15 +1436,18 @@ function faNum(n) {
 
 function renderSleepBtn() {
   if (!els.sleepBtn) return;
-  const on = sleepMinutes > 0;
-  const remainMin = on ? Math.max(1, Math.ceil((sleepEndsAt - Date.now()) / 60000)) : 0;
+  const on = sleepMinutes !== 0;
+  const endOfTrack = sleepMinutes === -1;
+  const remainMin = sleepMinutes > 0 ? Math.max(1, Math.ceil((sleepEndsAt - Date.now()) / 60000)) : 0;
   els.sleepBtn.innerHTML = ICONS.sleep +
-    (on ? '<span class="sleep-badge" aria-hidden="true">' + faNum(remainMin) + "</span>" : "");
+    (on ? '<span class="sleep-badge" aria-hidden="true">' + (endOfTrack ? "پایان" : faNum(remainMin)) + "</span>" : "");
   els.sleepBtn.classList.toggle("is-on", on);
   els.sleepBtn.setAttribute("aria-pressed", String(on));
-  els.sleepBtn.setAttribute("aria-label", on
-    ? "تایمر خواب روشن است؛ " + faNum(remainMin) + " دقیقه مانده. برای تغییر بزن"
-    : "تایمر خواب");
+  els.sleepBtn.setAttribute("aria-label", endOfTrack
+    ? "تایمر خواب: توقف در پایان این آهنگ. برای تغییر بزن"
+    : on
+      ? "تایمر خواب روشن است؛ " + faNum(remainMin) + " دقیقه مانده. برای تغییر بزن"
+      : "تایمر خواب");
 }
 
 function restoreSleepVolume() {
@@ -1450,7 +1482,10 @@ function setSleepTimer(minutes) {
   if (sleepInterval) { clearInterval(sleepInterval); sleepInterval = null; }
   restoreSleepVolume();
   sleepMinutes = minutes;
-  if (minutes > 0) {
+  if (minutes === -1) {
+    sleepEndsAt = 0;
+    showToast("در پایان این آهنگ پخش متوقف می‌شود");
+  } else if (minutes > 0) {
     sleepEndsAt = Date.now() + minutes * 60000;
     sleepInterval = setInterval(sleepTick, 500);
   } else {
@@ -1528,8 +1563,8 @@ function openSheet(track) {
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>' +
       "پلی‌لیست</button>" +
     '<button class="sheet-sleep" type="button" id="sheetPlayNext">' + ICONS.queue + "بعدی پخش شود</button>" +
-    '<button class="sheet-sleep' + (sleepMinutes > 0 ? " is-on" : "") + '" type="button" id="sheetSleep" aria-pressed="' + (sleepMinutes > 0) + '">' +
-      ICONS.sleep + (sleepMinutes > 0 ? "خواب: " + faNum(Math.max(1, Math.ceil((sleepEndsAt - Date.now()) / 60000))) + " دقیقه" : "تایمر خواب") +
+    '<button class="sheet-sleep' + (sleepMinutes !== 0 ? " is-on" : "") + '" type="button" id="sheetSleep" aria-pressed="' + (sleepMinutes !== 0) + '">' +
+      ICONS.sleep + (sleepMinutes === -1 ? "خواب: پایان آهنگ" : sleepMinutes > 0 ? "خواب: " + faNum(Math.max(1, Math.ceil((sleepEndsAt - Date.now()) / 60000))) + " دقیقه" : "تایمر خواب") +
       "</button></div>" +
     (track.description ? '<p class="sheet-desc">' + escapeHtml(track.description) + "</p>" : "") +
     (rows.length ? '<dl class="sheet-rows">' + rows.map(([k, v]) =>
