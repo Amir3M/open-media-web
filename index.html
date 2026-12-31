@@ -52,7 +52,7 @@
     <div id="stateBox" class="state-box hidden"></div>
   </main>
 
-  <div class="player-wrap">
+  <div class="player-wrap hidden" id="playerWrap">
     <div class="player island" id="player">
       <div class="player-main">
         <div id="playerCoverSlot"></div>
@@ -65,6 +65,7 @@
           <input type="range" id="volumeRange" min="0" max="1" step="0.01" value="1" aria-label="صدا">
         </div>
         <button class="play-btn" id="playBtn" type="button" aria-label="پخش" disabled></button>
+        <button class="mini-btn" id="miniBtn" type="button" aria-label="کوچک کردن پلیر"></button>
       </div>
       <div class="player-progress" dir="ltr">
         <span class="time-label" id="elapsedLabel">0:00</span>

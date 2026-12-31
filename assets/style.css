@@ -919,3 +919,30 @@ input[type="range"]::-moz-range-thumb {
   background: var(--accent-glitter);
   background-size: var(--accent-glitter-size);
 }
+
+/* ---------- player visibility, mini mode, progress fill ---------- */
+.player-wrap.hidden { display: none; }
+.mini-btn {
+  width: 40px; height: 40px; min-height: 40px;
+  border-radius: 50%;
+  display: grid; place-items: center;
+  color: var(--muted);
+  background: var(--surface-2);
+  flex: none;
+}
+.mini-btn svg { width: 20px; height: 20px; }
+.player.mini { padding: 8px 12px; border-radius: 999px; }
+.player.mini .player-progress,
+.player.mini .volume-box,
+.player.mini .player-sub,
+.player.mini .player-error { display: none; }
+.player.mini .player-cover,
+.player.mini .player-cover-fallback { width: 40px; height: 40px; border-radius: 50%; }
+.player.mini .play-btn { width: 44px; height: 44px; min-height: 44px; }
+#progressRange { --fill: 0%; }
+#progressRange::-webkit-slider-runnable-track {
+  background: linear-gradient(to right, var(--accent) var(--fill), var(--surface-2) var(--fill));
+}
+#progressRange::-moz-range-track {
+  background: linear-gradient(to right, var(--accent) var(--fill), var(--surface-2) var(--fill));
+}

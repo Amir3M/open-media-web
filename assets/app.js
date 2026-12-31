@@ -29,6 +29,9 @@ const els = {
   playerCoverSlot: document.getElementById("playerCoverSlot"),
   playerError: document.getElementById("playerError"),
   playerErrorText: document.getElementById("playerErrorText"),
+  playerWrap: document.getElementById("playerWrap"),
+  player: document.getElementById("player"),
+  miniBtn: document.getElementById("miniBtn"),
   retryBtn: document.getElementById("retryBtn"),
 };
 
@@ -196,11 +199,18 @@ function updatePlayerInfo(track) {
   els.playBtn.disabled = false;
 }
 
+function paintProgress() {
+  const pct = Number(els.progress.value) || 0;
+  els.progress.style.setProperty("--fill", pct + "%");
+}
+
 function playTrack(track) {
   currentTrack = track;
+  els.playerWrap.classList.remove("hidden");
   hidePlayerError();
   updatePlayerInfo(track);
   els.progress.value = 0;
+  paintProgress();
   els.elapsed.textContent = "0:00";
   els.remaining.textContent = "-0:00";
   els.audio.src = track.streamUrl;
@@ -260,6 +270,7 @@ els.audio.addEventListener("timeupdate", () => {
   const duration = els.audio.duration;
   if (Number.isFinite(duration) && duration > 0) {
     els.progress.value = (els.audio.currentTime / duration) * 100;
+    paintProgress();
     els.remaining.textContent = "-" + formatTime(duration - els.audio.currentTime);
   }
   els.elapsed.textContent = formatTime(els.audio.currentTime);
@@ -267,6 +278,7 @@ els.audio.addEventListener("timeupdate", () => {
 
 els.progress.addEventListener("input", () => {
   seeking = true;
+  paintProgress();
   const duration = els.audio.duration;
   if (Number.isFinite(duration) && duration > 0) {
     els.elapsed.textContent = formatTime((els.progress.value / 100) * duration);
@@ -280,6 +292,20 @@ els.progress.addEventListener("change", () => {
   }
   seeking = false;
 });
+
+const CHEVRON_DOWN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+const CHEVRON_UP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>';
+function setMiniIcon() {
+  const mini = els.player.classList.contains("mini");
+  els.miniBtn.innerHTML = mini ? CHEVRON_UP : CHEVRON_DOWN;
+  els.miniBtn.setAttribute("aria-label", mini ? "بزرگ کردن پلیر" : "کوچک کردن پلیر");
+}
+els.miniBtn.addEventListener("click", () => {
+  els.player.classList.toggle("mini");
+  setMiniIcon();
+});
+setMiniIcon();
+paintProgress();
 
 els.volume.addEventListener("input", () => {
   els.audio.volume = Number(els.volume.value);
