@@ -958,6 +958,18 @@ if ("serviceWorker" in navigator) {
     btn.disabled = true;
     var problems = [];
     var okCount = 0;
+    var byStream = {};
+    tracks.forEach(function (t) {
+      var url = String(t.streamUrl || "").trim();
+      if (!url) return;
+      if (!byStream[url]) byStream[url] = [];
+      byStream[url].push(t.title || t.id);
+    });
+    Object.keys(byStream).forEach(function (url) {
+      if (byStream[url].length > 1) {
+        problems.push("لینک پخش تکراری برای: " + byStream[url].join("، "));
+      }
+    });
     for (var i = 0; i < tracks.length; i += 1) {
       var t = tracks[i];
       box.textContent = "در حال بررسی " + (i + 1).toLocaleString("fa-IR") +
