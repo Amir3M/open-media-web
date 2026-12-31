@@ -1873,3 +1873,8 @@ body.no-scroll { overflow: hidden; }
 .track-card { -webkit-touch-callout: none; }
 
 .show-more-wrap { grid-column: 1 / -1; display: flex; justify-content: center; padding: 6px 0 2px; }
+
+.search-mic { flex: none; width: 34px; height: 34px; min-height: 34px; border-radius: 50%; display: grid; place-items: center; color: var(--muted); }
+.search-mic svg { width: 18px; height: 18px; }
+.search-mic:hover { color: var(--text); background: var(--surface-2); }
+.search-mic.is-listening { color: var(--accent); background: var(--surface-2); }

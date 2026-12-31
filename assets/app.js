@@ -2689,6 +2689,36 @@ sheet.addEventListener("click", (e) => { if (e.target === sheet) closeSheet(); }
 
 /* ---------- search (always visible) ---------- */
 
+/* voice search (only where the browser supports it) */
+(function initVoiceSearch() {
+  const micBtn = document.getElementById("searchMic");
+  const Ctor = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!micBtn || !Ctor) return;
+  micBtn.classList.remove("hidden");
+  let recognition = null;
+  micBtn.addEventListener("click", () => {
+    if (recognition) { try { recognition.stop(); } catch (e) { /* ignore */ } return; }
+    recognition = new Ctor();
+    recognition.lang = "fa-IR";
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+    micBtn.classList.add("is-listening");
+    micBtn.setAttribute("aria-label", "در حال گوش دادن؛ برای توقف بزن");
+    showToast("بگو… اسم آهنگ یا خواننده را بگو");
+    recognition.onresult = (event) => {
+      const text = event.results && event.results[0] && event.results[0][0]
+        ? String(event.results[0][0].transcript || "").trim() : "";
+      if (text) { saveRecentSearch(text); applySearch(text); }
+    };
+    recognition.onerror = () => showToast("جست‌وجوی صوتی انجام نشد؛ دوباره امتحان کن");
+    recognition.onend = () => {
+      recognition = null;
+      micBtn.classList.remove("is-listening");
+      micBtn.setAttribute("aria-label", "جست‌وجوی صوتی");
+    };
+    try { recognition.start(); } catch (e) { recognition = null; micBtn.classList.remove("is-listening"); }
+  });
+})();
 function focusSearch() {
   if (els.search) { els.search.focus(); els.search.select(); }
 }
