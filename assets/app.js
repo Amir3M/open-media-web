@@ -18,6 +18,7 @@ const ICONS = {
   repeat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>',
   search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>',
   sleep: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5"/><path d="M9 2.5h6"/></svg>',
+  queue: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h13M4 12h13M4 18h8"/><path d="m17 15 5 3-5 3z" fill="currentColor" stroke="none"/></svg>',
   share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>',
   check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.5 5 5 10-11"/></svg>',
   heartFilled: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>',
@@ -908,8 +909,10 @@ function playTrack(track, opts) {
   }
   currentTrack = track;
   noteRecent(track);
-  const vis = visibleTracks();
-  queueIds = (vis.some((t) => t.id === track.id) ? vis : allTracks).map((t) => t.id);
+  if (!(opts && opts.keepQueue) || !queueIds.length) {
+    const vis = visibleTracks();
+    queueIds = (vis.some((t) => t.id === track.id) ? vis : allTracks).map((t) => t.id);
+  }
   updateSkipButtons();
   updateMediaSession(track);
   els.playerWrap.classList.remove("hidden");
@@ -1275,6 +1278,7 @@ function openSheet(track) {
     '<button class="sheet-sleep" type="button" id="sheetAddPlaylist">' +
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>' +
       "پلی‌لیست</button>" +
+    '<button class="sheet-sleep" type="button" id="sheetPlayNext">' + ICONS.queue + "بعدی پخش شود</button>" +
     '<button class="sheet-sleep' + (sleepMinutes > 0 ? " is-on" : "") + '" type="button" id="sheetSleep" aria-pressed="' + (sleepMinutes > 0) + '">' +
       ICONS.sleep + (sleepMinutes > 0 ? "خواب: " + faNum(Math.max(1, Math.ceil((sleepEndsAt - Date.now()) / 60000))) + " دقیقه" : "تایمر خواب") +
       "</button></div>" +
@@ -1320,6 +1324,7 @@ function openSheet(track) {
   });
   document.getElementById("sheetShare").addEventListener("click", () => shareTrack(track));
   document.getElementById("sheetAddPlaylist").addEventListener("click", () => addTrackToPlaylist(track));
+  document.getElementById("sheetPlayNext").addEventListener("click", () => playNextInQueue(track));
   document.getElementById("sheetSleep").addEventListener("click", () => {
     els.sleepBtn.click();
     if (sheetTrack) openSheet(sheetTrack);
@@ -1426,6 +1431,46 @@ els.playerCoverSlot.innerHTML = window.__omCoverFallback("player-cover");
 setPlayIcon();
 renderThemeIcon();
 loadCatalog();
+
+/* ---------- play queue ---------- */
+function openQueue() {
+  const q = queueTracks();
+  const items = q.map((t, i) => {
+    const isCurrent = currentTrack && String(currentTrack.id) === String(t.id);
+    return '<button class="modal-item queue-item' + (isCurrent ? " is-current" : "") +
+      '" type="button" data-queue-index="' + i + '">' +
+      '<span class="queue-text"><span class="queue-title">' + escapeHtml(t.title) + "</span>" +
+      '<span class="queue-artist">' + escapeHtml(t.artist || "") + "</span></span>" +
+      (isCurrent ? '<span class="modal-item-count">در حال پخش</span>' : "") + "</button>";
+  }).join("");
+  openModal('<h3 class="modal-title">صف پخش</h3>' +
+    (items || '<p class="modal-text">صف خالی است.</p>') +
+    '<div class="modal-actions"><button class="pill-btn secondary" id="modalCancel" type="button">بستن</button></div>');
+  modalCard.querySelectorAll("[data-queue-index]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const track = q[Number(btn.getAttribute("data-queue-index"))];
+      closeModal();
+      if (track) playTrack(track, { keepQueue: true });
+    });
+  });
+  document.getElementById("modalCancel").addEventListener("click", closeModal);
+}
+const queueBtn = document.getElementById("queueBtn");
+if (queueBtn) {
+  queueBtn.innerHTML = ICONS.queue;
+  queueBtn.addEventListener("click", openQueue);
+}
+function playNextInQueue(track) {
+  if (!currentTrack || String(currentTrack.id) === String(track.id)) {
+    playTrack(track);
+    return;
+  }
+  if (!queueIds.length) queueIds = allTracks.map((t) => t.id);
+  queueIds = queueIds.filter((id) => String(id) !== String(track.id));
+  const i = queueIds.findIndex((id) => String(id) === String(currentTrack.id));
+  queueIds.splice(i + 1, 0, track.id);
+  showToast("«" + track.title + "» بعدی پخش می‌شود");
+}
 
 /* ---------- sort + offline ---------- */
 const sortSelect = document.getElementById("sortSelect");
