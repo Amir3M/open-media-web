@@ -1576,3 +1576,6 @@ input[type="range"]::-moz-range-thumb {
   .player-controls { order: 6; }
   .player.mini .player-controls { order: 3; }
 }
+
+.sheet-chips { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+#installBtn { margin-inline-end: 4px; color: var(--accent); border-color: var(--accent); }

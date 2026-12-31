@@ -67,6 +67,8 @@ let shuffleOn = false;
 let repeatMode = "off"; // off | all | one
 let playHistory = [];
 let playAttempted = false;
+let playbackRate = 1;
+try { const r = Number(localStorage.getItem("om-rate")); if ([0.75,1,1.25,1.5,2].includes(r)) playbackRate = r; } catch (e) {}
 try {
   shuffleOn = localStorage.getItem("om-shuffle") === "1";
   const savedRepeat = localStorage.getItem("om-repeat");
@@ -924,6 +926,7 @@ function playTrack(track, opts) {
   els.remaining.textContent = "-0:00";
   els.audio.src = track.streamUrl;
   els.audio.load();
+  els.audio.playbackRate = playbackRate;
   const promise = els.audio.play();
   if (promise && promise.catch) {
     promise.catch(() => {
@@ -1257,9 +1260,12 @@ function openSheet(track) {
     '<button class="mode-btn sheet-fav' + (isFav ? " is-fav" : "") + '" type="button" id="sheetFav" aria-pressed="' + isFav +
     '" aria-label="' + (isFav ? "حذف از علاقه‌مندی‌ها" : "افزودن به علاقه‌مندی‌ها") + '">' +
     (isFav ? ICONS.heartFilled : ICONS.heart) + "</button></div>" +
+    '<div class="sheet-chips">' +
     (track.artist ? '<button class="artist-follow sheet-follow' + (isFollowedArtist(track.artist) ? " is-on" : "") +
       '" type="button" id="sheetFollow" aria-pressed="' + isFollowedArtist(track.artist) + '">' +
       (isFollowedArtist(track.artist) ? ICONS.check + "دنبال می‌کنی" : "دنبال کن") + "</button>" : "") +
+    '<button class="artist-follow sheet-follow" type="button" id="sheetSpeed" aria-label="سرعت پخش">سرعت ' +
+      faNum(playbackRate) + "×</button></div>" +
     '<div class="sheet-progress" dir="ltr"><span id="sheetElapsed">0:00</span>' +
       '<input type="range" id="sheetSeek" min="0" max="100" step="0.1" value="0" aria-label="پیشرفت پخش">' +
       '<span id="sheetRemaining">-0:00</span></div>' +
@@ -1324,6 +1330,13 @@ function openSheet(track) {
   });
   document.getElementById("sheetShare").addEventListener("click", () => shareTrack(track));
   document.getElementById("sheetAddPlaylist").addEventListener("click", () => addTrackToPlaylist(track));
+  document.getElementById("sheetSpeed").addEventListener("click", () => {
+    const rates = [1, 1.25, 1.5, 2, 0.75];
+    playbackRate = rates[(rates.indexOf(playbackRate) + 1) % rates.length];
+    els.audio.playbackRate = playbackRate;
+    try { localStorage.setItem("om-rate", String(playbackRate)); } catch (e) { /* ignore */ }
+    if (sheetTrack) openSheet(sheetTrack);
+  });
   document.getElementById("sheetPlayNext").addEventListener("click", () => playNextInQueue(track));
   document.getElementById("sheetSleep").addEventListener("click", () => {
     els.sleepBtn.click();
@@ -1509,6 +1522,30 @@ document.addEventListener("keydown", (e) => {
   } else if (key === "escape" && !sheet.classList.contains("hidden")) {
     closeSheet();
   }
+});
+
+/* ---------- PWA install prompt ---------- */
+let installPromptEvent = null;
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  installPromptEvent = e;
+  const btn = document.getElementById("installBtn");
+  if (btn) btn.classList.remove("hidden");
+});
+const installBtn = document.getElementById("installBtn");
+if (installBtn) {
+  installBtn.addEventListener("click", async () => {
+    if (!installPromptEvent) return;
+    installPromptEvent.prompt();
+    try { await installPromptEvent.userChoice; } catch (e) { /* ignore */ }
+    installPromptEvent = null;
+    installBtn.classList.add("hidden");
+  });
+}
+window.addEventListener("appinstalled", () => {
+  const btn = document.getElementById("installBtn");
+  if (btn) btn.classList.add("hidden");
+  showToast("OPEN MEDIA نصب شد");
 });
 
 /* ---------- auto update ---------- */

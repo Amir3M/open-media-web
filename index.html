@@ -13,8 +13,13 @@
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <title>OPEN MEDIA</title>
   <meta name="description" content="OPEN MEDIA — گوش دادن به موسیقی با منبع مشخص، بدون نیاز به حساب کاربری.">
+  <meta property="og:title" content="OPEN MEDIA">
+  <meta property="og:description" content="موسیقی، آزاد و باز — بدون حساب کاربری؛ فقط پخش کن و گوش بده.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="icons/icon-512.png">
+  <meta name="twitter:card" content="summary">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
-  <link rel="stylesheet" href="assets/style.css?v=39">
+  <link rel="stylesheet" href="assets/style.css?v=40">
   <script>
     (function () {
       var saved = null;
@@ -34,6 +39,7 @@
         <span class="topbar-name">OPEN MEDIA</span>
       </a>
       <div class="topbar-actions">
+        <button class="tool-btn hidden" id="installBtn" type="button">نصب اپ</button>
         <button class="topbar-theme" id="themeToggle" type="button" aria-label="تغییر تم"></button>
       </div>
     </div>
@@ -145,7 +151,7 @@
   <div class="toast hidden" id="toast" role="status"></div>
 
   <audio id="audio" preload="metadata"></audio>
-  <script src="assets/app.js?v=39"></script>
+  <script src="assets/app.js?v=40"></script>
   <script>
     document.addEventListener("click", function (e) {
       if (e.target.closest && e.target.closest("[data-play]")) {
