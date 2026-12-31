@@ -1136,7 +1136,16 @@ async function loadCatalog() {
     renderForYou();
     renderTracks();
     restoreLastTrack();
-    const wanted = new URLSearchParams(location.search).get("track");
+    const params = new URLSearchParams(location.search);
+    const view = params.get("view");
+    if (view === "favorites") {
+      activeGenre = FAV_FILTER;
+      renderGenreFilter();
+      renderTracks();
+    } else if (view === "shuffle" && allTracks.length) {
+      playList(allTracks, true);
+    }
+    const wanted = params.get("track");
     if (wanted) {
       const track = allTracks.find((t) => String(t.id) === wanted);
       if (track) openSheet(track);
