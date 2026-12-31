@@ -1234,6 +1234,14 @@ function renderGenreTools() {
   });
 }
 
+/* greeting by local time (Spotify-style home banner) */
+(function setGreeting() {
+  const el = document.getElementById("featuredGreeting");
+  if (!el) return;
+  const h = new Date().getHours();
+  el.textContent = h < 5 ? "شب بخیر" : h < 11 ? "صبح بخیر" : h < 14 ? "ظهر بخیر" : h < 19 ? "عصر بخیر" : "شب بخیر";
+})();
+
 /* ---------- theme ---------- */
 
 function renderThemeIcon() {
