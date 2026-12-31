@@ -1,4 +1,4 @@
-const CACHE = "open-media-v173";
+const CACHE = "open-media-v174";
 const IMAGE_CACHE = "open-media-images";
 const IMAGE_LIMIT = 90;
 const SHELL = [
