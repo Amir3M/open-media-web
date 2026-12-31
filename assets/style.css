@@ -2086,3 +2086,16 @@ body::before {
 .goal-track { height: 10px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
 .goal-fill { display: block; height: 100%; border-radius: 999px; background: var(--accent); }
 .goal-streak { margin: 10px 0 0; font-size: 0.85rem; color: var(--text); }
+
+/* islands sit higher, no gap while scrolling */
+.topbar {
+  margin-top: calc(env(safe-area-inset-top, 0px) + 6px);
+  top: calc(env(safe-area-inset-top, 0px) + 6px);
+}
+
+html.reduce-motion { scroll-behavior: auto; }
+html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}

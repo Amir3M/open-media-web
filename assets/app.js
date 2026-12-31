@@ -86,14 +86,16 @@ try {
   const savedRepeat = localStorage.getItem("om-repeat");
   if (savedRepeat === "all" || savedRepeat === "one") repeatMode = savedRepeat;
 } catch (e) { /* ignore */ }
-const omSettings = { autoplayNext: true, resume: true, dataSaver: false, endlessSimilar: false, crossfade: false };
+const omSettings = { autoplayNext: true, resume: true, dataSaver: false, endlessSimilar: false, crossfade: false, reduceMotion: false };
 try {
   omSettings.autoplayNext = localStorage.getItem("om-autoplay-next") !== "0";
   omSettings.resume = localStorage.getItem("om-resume") !== "0";
   omSettings.dataSaver = localStorage.getItem("om-data-saver") === "1";
   omSettings.endlessSimilar = localStorage.getItem("om-endless-similar") === "1";
   omSettings.crossfade = localStorage.getItem("om-crossfade") === "1";
+  omSettings.reduceMotion = localStorage.getItem("om-reduce-motion") === "1";
 } catch (e) { /* ignore */ }
+document.documentElement.classList.toggle("reduce-motion", !!omSettings.reduceMotion);
 
 /* ---------- favorites (on-device) ---------- */
 
@@ -3595,6 +3597,7 @@ function openSettings() {
     row("dataSaver", "صرفه‌جویی در داده", "پیش‌بارگذاری آهنگ بعدی خاموش شود") +
     row("endlessSimilar", "ادامه با آهنگ‌های مشابه", "وقتی صف تمام شد، آهنگ مشابه پخش شود") +
     row("crossfade", "محو شدن بین آهنگ‌ها", "پایان هر آهنگ آرام کم و بعدی آرام زیاد شود") +
+    row("reduceMotion", "کاهش حرکت", "انیمیشن‌ها و اسکرول نرم خاموش شوند") +
     '<button class="modal-item setting-danger" type="button" id="clearDataBtn"><span>پاک کردن داده‌های این دستگاه</span></button>' +
     '<p class="modal-text">علاقه‌مندی‌ها، پلی‌لیست‌ها، آمار و سابقه روی همین دستگاه پاک می‌شوند؛ تم می‌ماند.</p>' +
     '<div class="modal-actions"><button class="pill-btn secondary" id="modalCancel" type="button">بستن</button></div>'
@@ -3606,12 +3609,15 @@ function openSettings() {
     applyThemeChoice(order[(order.indexOf(current) + 1) % order.length]);
     openSettings();
   });
-  const keys = { autoplayNext: "om-autoplay-next", resume: "om-resume", dataSaver: "om-data-saver", endlessSimilar: "om-endless-similar", crossfade: "om-crossfade" };
+  const keys = { autoplayNext: "om-autoplay-next", resume: "om-resume", dataSaver: "om-data-saver", endlessSimilar: "om-endless-similar", crossfade: "om-crossfade", reduceMotion: "om-reduce-motion" };
   modalCard.querySelectorAll("[data-setting]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const key = btn.getAttribute("data-setting");
       omSettings[key] = !omSettings[key];
       try { localStorage.setItem(keys[key], omSettings[key] ? "1" : "0"); } catch (e) { /* ignore */ }
+      if (key === "reduceMotion") {
+        document.documentElement.classList.toggle("reduce-motion", omSettings.reduceMotion);
+      }
       openSettings();
     });
   });
