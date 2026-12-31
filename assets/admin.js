@@ -863,3 +863,61 @@ if ("serviceWorker" in navigator) {
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
   });
 })();
+
+/* ---------- catalog health check: stream + cover reachability ---------- */
+(function () {
+  var btn = document.getElementById("healthCheckBtn");
+  var box = document.getElementById("healthResult");
+  if (!btn || !box) return;
+  function checkAudio(url) {
+    return new Promise(function (resolve) {
+      if (!url) { resolve(false); return; }
+      var audio = new Audio();
+      var done = false;
+      var finish = function (ok) {
+        if (done) return; done = true;
+        audio.removeAttribute("src");
+        resolve(ok);
+      };
+      audio.preload = "metadata";
+      audio.addEventListener("loadedmetadata", function () { finish(true); });
+      audio.addEventListener("error", function () { finish(false); });
+      setTimeout(function () { finish(false); }, 9000);
+      audio.src = url;
+    });
+  }
+  function checkImage(url) {
+    return new Promise(function (resolve) {
+      if (!url) { resolve(null); return; }
+      var img = new Image();
+      var done = false;
+      var finish = function (ok) { if (!done) { done = true; resolve(ok); } };
+      img.addEventListener("load", function () { finish(true); });
+      img.addEventListener("error", function () { finish(false); });
+      setTimeout(function () { finish(false); }, 9000);
+      img.src = url;
+    });
+  }
+  btn.addEventListener("click", async function () {
+    if (!tracks.length) { box.textContent = "آهنگی برای بررسی نیست."; return; }
+    btn.disabled = true;
+    var problems = [];
+    var okCount = 0;
+    for (var i = 0; i < tracks.length; i += 1) {
+      var t = tracks[i];
+      box.textContent = "در حال بررسی " + (i + 1).toLocaleString("fa-IR") +
+        " از " + tracks.length.toLocaleString("fa-IR") + "…";
+      var streamOk = await checkAudio(t.streamUrl);
+      var coverOk = await checkImage(t.cover);
+      if (streamOk && coverOk !== false) okCount += 1;
+      if (!streamOk) problems.push("لینک پخش: " + (t.title || t.id));
+      if (coverOk === false) problems.push("کاور: " + (t.title || t.id));
+    }
+    btn.disabled = false;
+    box.innerHTML = problems.length
+      ? "<strong>" + okCount.toLocaleString("fa-IR") + " آهنگ سالم، " +
+        problems.length.toLocaleString("fa-IR") + " مشکل:</strong><br>" +
+        problems.map(escapeHtml).join("<br>")
+      : "همه " + okCount.toLocaleString("fa-IR") + " آهنگ سالم‌اند؛ لینک پخش و کاورها در دسترس‌اند.";
+  });
+})();
