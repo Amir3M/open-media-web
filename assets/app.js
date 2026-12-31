@@ -3425,7 +3425,9 @@ function saveRecentSearch(q) {
   recentSearches = [value].concat(recentSearches.filter((x) => normalizeText(x) !== normalizeText(value))).slice(0, 8);
   try { localStorage.setItem("om-searches", JSON.stringify(recentSearches)); } catch (e) { /* ignore */ }
 }
+let suggestActive = -1;
 function hideSuggest() {
+  suggestActive = -1;
   const box = document.getElementById("searchSuggest");
   if (box) { box.classList.add("hidden"); box.innerHTML = ""; }
   if (els.search) els.search.setAttribute("aria-expanded", "false");
@@ -3473,6 +3475,7 @@ function renderSuggest() {
     ICONS.search + '<span class="suggest-label">' + escapeHtml(it.label) + "</span>" +
     (it.sub ? '<span class="suggest-sub">' + escapeHtml(it.sub) + "</span>" : "") + "</button>"
   ).join("");
+  suggestActive = -1;
   box.classList.remove("hidden");
   els.search.setAttribute("aria-expanded", "true");
   box.querySelectorAll("[data-suggest]").forEach((btn) => {
@@ -3510,8 +3513,24 @@ if (els.search) {
   });
   els.search.addEventListener("focus", renderSuggest);
   els.search.addEventListener("keydown", (e) => {
+    const box = document.getElementById("searchSuggest");
+    const items = box ? box.querySelectorAll("[data-suggest]") : [];
+    if ((e.key === "ArrowDown" || e.key === "ArrowUp") && items.length) {
+      e.preventDefault();
+      suggestActive = e.key === "ArrowDown"
+        ? Math.min(items.length - 1, suggestActive + 1)
+        : Math.max(0, suggestActive - 1);
+      items.forEach((btn, i) => {
+        btn.classList.toggle("is-active", i === suggestActive);
+        btn.setAttribute("aria-selected", String(i === suggestActive));
+      });
+      return;
+    }
     if (e.key === "Escape") { hideSuggest(); clearSearch(); els.search.blur(); }
-    if (e.key === "Enter") { saveRecentSearch(els.search.value); hideSuggest(); els.search.blur(); }
+    if (e.key === "Enter") {
+      if (suggestActive >= 0 && items[suggestActive]) { items[suggestActive].click(); return; }
+      saveRecentSearch(els.search.value); hideSuggest(); els.search.blur();
+    }
   });
   document.addEventListener("click", (e) => {
     if (!e.target.closest(".search-row")) hideSuggest();
