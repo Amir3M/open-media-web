@@ -1852,3 +1852,6 @@ body.no-scroll { overflow: hidden; }
   .player { max-width: 1080px; }
   .topbar-row, .search-row { max-width: 1044px; }
 }
+
+.sheet-row-link { background: none; border: 0; padding: 0; font: inherit; color: var(--accent); cursor: pointer; text-align: start; }
+.sheet-row-link:hover { text-decoration: underline; }

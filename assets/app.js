@@ -2319,8 +2319,8 @@ function openSheet(track) {
   sheetTrack = track;
   sheet.setAttribute("aria-label", "صفحه پخش " + (track.title || ""));
   const rows = [];
-  if (track.album) rows.push(["آلبوم", track.album]);
-  if (track.genre) rows.push(["ژانر", track.genre]);
+  if (track.album) rows.push(["آلبوم", track.album, "album"]);
+  if (track.genre) rows.push(["ژانر", track.genre, "genre"]);
   if (track.duration) rows.push(["مدت", track.duration]);
   if (track.quality) rows.push(["کیفیت", track.quality]);
   if (track.releaseDate) rows.push(["تاریخ انتشار", track.releaseDate]);
@@ -2378,8 +2378,10 @@ function openSheet(track) {
       ICONS.sleep + (sleepMinutes === -1 ? "خواب: پایان آهنگ" : sleepMinutes > 0 ? "خواب: " + faNum(Math.max(1, Math.ceil((sleepEndsAt - Date.now()) / 60000))) + " دقیقه" : "تایمر خواب") +
       "</button></div>" +
     (track.description ? '<p class="sheet-desc">' + escapeHtml(track.description) + "</p>" : "") +
-    (rows.length ? '<dl class="sheet-rows">' + rows.map(([k, v]) =>
-      "<div><dt>" + k + "</dt><dd>" + escapeHtml(v) + "</dd></div>").join("") + "</dl>" : "") +
+    (rows.length ? '<dl class="sheet-rows">' + rows.map(([k, v, kind]) =>
+      "<div><dt>" + k + "</dt><dd>" + (kind
+        ? '<button class="sheet-row-link" type="button" data-sheet-filter="' + kind + '">' + escapeHtml(v) + "</button>"
+        : escapeHtml(v)) + "</dd></div>").join("") + "</dl>" : "") +
     (track.source ? '<p class="sheet-source">منبع: ' +
       (track.sourceUrl && /^https?:\/\//.test(track.sourceUrl)
         ? '<a href="' + escapeHtml(track.sourceUrl) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(track.source) + "</a>"
@@ -2440,12 +2442,25 @@ function openSheet(track) {
   const sheetArtistBtn = document.getElementById("sheetArtist");
   if (sheetArtistBtn) sheetArtistBtn.addEventListener("click", () => {
     activeArtist = String(track.artist || "").trim();
-    activeGenre = "";
+    activeGenre = ""; activeAlbum = "";
     if (els.search) els.search.value = "";
     if (els.searchClear) els.searchClear.classList.add("hidden");
     closeSheet();
     renderGenreFilter(); renderPlaylists(); renderTracks();
     document.getElementById("sectionTitle").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+  sheetBody.querySelectorAll("[data-sheet-filter]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const kind = btn.getAttribute("data-sheet-filter");
+      activeArtist = "";
+      if (kind === "album") { activeAlbum = String(track.album || "").trim(); activeGenre = ""; }
+      else { activeGenre = String(track.genre || "").trim(); activeAlbum = ""; }
+      if (els.search) els.search.value = "";
+      if (els.searchClear) els.searchClear.classList.add("hidden");
+      closeSheet();
+      renderAlbums(); renderGenreFilter(); renderPlaylists(); renderTracks();
+      document.getElementById("sectionTitle").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
   });
   document.getElementById("sheetShare").addEventListener("click", () => shareTrack(track));
   sheetBody.querySelectorAll("[data-next-up]").forEach((btn) => {
