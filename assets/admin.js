@@ -545,6 +545,8 @@ function ensureBulkBar() {
     '<button class="small-btn" type="button" id="bulkAlbumBtn">اعمال آلبوم</button>' +
     '<input class="bulk-genre" id="bulkLanguage" type="text" placeholder="زبان برای انتخاب‌شده‌ها" aria-label="زبان گروهی">' +
     '<button class="small-btn" type="button" id="bulkLanguageBtn">اعمال زبان</button>' +
+    '<input class="bulk-genre" id="bulkSource" type="text" placeholder="منبع برای انتخاب‌شده‌ها" aria-label="منبع گروهی">' +
+    '<button class="small-btn" type="button" id="bulkSourceBtn">اعمال منبع</button>' +
     '<button class="small-btn" type="button" id="bulkPublishBtn">منتشر کن</button>' +
     '<button class="small-btn" type="button" id="bulkDraftBtn">پیش‌نویس کن</button>' +
     '<button class="small-btn danger" type="button" id="bulkDeleteBtn">حذف انتخاب‌شده‌ها</button>' +
@@ -568,6 +570,11 @@ function ensureBulkBar() {
     const language = document.getElementById("bulkLanguage").value.trim();
     if (!language) { showNotice("error", "اول زبان را بنویس."); return; }
     applyBulk((t) => { t.language = language; }, "Bulk set language: " + language, "زبان انتخاب‌شده‌ها به‌روز شد.");
+  });
+  document.getElementById("bulkSourceBtn").addEventListener("click", () => {
+    const source = document.getElementById("bulkSource").value.trim();
+    if (!source) { showNotice("error", "اول نام منبع را بنویس."); return; }
+    applyBulk((t) => { t.source = source; }, "Bulk set source: " + source, "منبع انتخاب‌شده‌ها به‌روز شد.");
   });
   document.getElementById("bulkPublishBtn").addEventListener("click", () =>
     applyBulk((t) => { t.status = "published"; }, "Bulk publish", "انتخاب‌شده‌ها منتشر شدند."));
