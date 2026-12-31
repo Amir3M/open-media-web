@@ -348,6 +348,7 @@ function renderPlaylistTools() {
     '<button class="pill-btn secondary" id="plShare" type="button">' + ICONS.share + "اشتراک‌گذاری</button>" +
     '<button class="pill-btn secondary" id="plCopyList" type="button">کپی فهرست</button>' +
     '<button class="pill-btn secondary" id="plExportM3u" type="button">خروجی M3U</button>' +
+    '<button class="pill-btn secondary" id="plSortTitle" type="button">مرتب‌سازی الفبایی</button>' +
     '<button class="pill-btn danger" id="plDelete" type="button">حذف پلی‌لیست</button>';
   document.getElementById("plPlayAll").addEventListener("click", () => {
     const tracks = playlistTracks(playlist);
@@ -431,6 +432,15 @@ function renderPlaylistTools() {
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
     showToast("فایل M3U پلی‌لیست دانلود شد");
+  });
+  document.getElementById("plSortTitle").addEventListener("click", () => {
+    const byId = new Map(allTracks.map((t) => [String(t.id), t]));
+    playlist.trackIds = playlist.trackIds.slice().sort((a, b) => {
+      const ta = byId.get(String(a)); const tb = byId.get(String(b));
+      return String((ta && ta.title) || "").localeCompare(String((tb && tb.title) || ""), "fa");
+    });
+    savePlaylists(); renderTracks();
+    showToast("پلی‌لیست الفبایی مرتب شد");
   });
   document.getElementById("plDelete").addEventListener("click", () => {
     openModal(
