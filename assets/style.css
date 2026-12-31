@@ -1756,3 +1756,6 @@ body.no-scroll { overflow: hidden; }
 
 .sheet-artist-link { background: none; border: 0; padding: 0; font: inherit; cursor: pointer; text-align: start; }
 .sheet-artist-link:hover { color: var(--accent, #14b8a6); text-decoration: underline; }
+.sheet-chips { gap: 6px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.sheet-chips::-webkit-scrollbar { display: none; }
+.sheet-chips .sheet-follow { padding: 6px 12px; white-space: nowrap; flex: 0 0 auto; }
