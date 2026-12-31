@@ -1947,3 +1947,12 @@ body.no-scroll { overflow: hidden; }
 .period-top h4 { font-weight: 800; margin-bottom: 8px; }
 .period-top ol { margin: 0; padding-inline-start: 22px; display: grid; gap: 6px; color: var(--muted); }
 .period-top strong { color: var(--text); }
+
+/* topbar is an island from the start, clear of punch-hole / notch */
+.topbar {
+  margin: calc(env(safe-area-inset-top, 0px) + 14px) 14px 0;
+  border-radius: 999px; padding: 8px 16px;
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 14px 34px rgba(0,0,0,.38);
+  top: calc(env(safe-area-inset-top, 0px) + 10px);
+}
