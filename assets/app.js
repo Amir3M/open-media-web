@@ -27,7 +27,6 @@ const els = {
   genreFilter: document.getElementById("genreFilter"),
   stateBox: document.getElementById("stateBox"),
   search: document.getElementById("searchInput"),
-  searchToggle: document.getElementById("searchToggle"),
   searchRow: document.getElementById("searchRow"),
   searchClear: document.getElementById("searchClear"),
   sectionTitle: document.getElementById("sectionTitle"),
@@ -275,7 +274,7 @@ function visibleTracks() {
   return allTracks.filter((t) => {
     if (activeGenre === FAV_FILTER && !favorites.has(String(t.id))) return false;
     if (activeGenre === FOLLOW_FILTER && !isFollowedArtist(t.artist)) return false;
-    if (activeGenre && activeGenre !== FAV_FILTER && String(t.genre || "").trim() !== activeGenre) return false;
+    if (activeGenre && activeGenre !== FAV_FILTER && activeGenre !== FOLLOW_FILTER && String(t.genre || "").trim() !== activeGenre) return false;
     if (!query) return true;
     return [t.title, t.artist, t.genre, t.source]
       .some((field) => normalizeText(field).includes(query));
@@ -291,7 +290,7 @@ function renderArtists() {
   row.innerHTML = artists.map((name) => {
     const track = allTracks.find((t) => String(t.artist || "").trim() === name && t.cover);
     const img = track
-      ? '<img src="' + escapeHtml(track.cover) + '" alt="" loading="lazy">'
+      ? '<img src="' + escapeHtml(track.cover) + '" alt="" loading="lazy" onerror="this.outerHTML=\'<span class=&quot;artist-initial&quot;>' + escapeHtml(name.charAt(0)) + '</span>\'">'
       : '<span class="artist-initial">' + escapeHtml(name.charAt(0)) + "</span>";
     const followed = isFollowedArtist(name);
     return '<div class="artist-item' + (followed ? " is-followed" : "") + '">' +
@@ -786,58 +785,80 @@ function openSheet(track) {
   if (track.language) rows.push(["زبان", track.language]);
   const isCurrent = currentTrack && currentTrack.id === track.id;
   const isPlaying = isCurrent && !els.audio.paused;
+  const isFav = favorites.has(String(track.id));
   sheetBody.innerHTML =
     '<div class="sheet-cover">' + coverHtml(track, "sheet-cover-img") + "</div>" +
+    '<div class="sheet-head"><div class="sheet-head-text">' +
     '<h3 class="sheet-title">' + escapeHtml(track.title) + "</h3>" +
-    '<p class="sheet-artist">' + escapeHtml(track.artist || "") + "</p>" +
+    '<p class="sheet-artist">' + escapeHtml(track.artist || "") + "</p></div>" +
+    '<button class="mode-btn sheet-fav' + (isFav ? " is-fav" : "") + '" type="button" id="sheetFav" aria-pressed="' + isFav +
+    '" aria-label="' + (isFav ? "حذف از علاقه‌مندی‌ها" : "افزودن به علاقه‌مندی‌ها") + '">' +
+    (isFav ? ICONS.heartFilled : ICONS.heart) + "</button></div>" +
     (track.artist ? '<button class="artist-follow sheet-follow' + (isFollowedArtist(track.artist) ? " is-on" : "") +
       '" type="button" id="sheetFollow" aria-pressed="' + isFollowedArtist(track.artist) + '">' +
       (isFollowedArtist(track.artist) ? ICONS.check + "دنبال می‌کنی" : "دنبال کن") + "</button>" : "") +
-    (track.description ? '<p class="sheet-desc">' + escapeHtml(track.description) + "</p>" : "") +
-    '<dl class="sheet-rows">' + rows.map(([k, v]) =>
-      "<div><dt>" + k + "</dt><dd>" + escapeHtml(v) + "</dd></div>").join("") + "</dl>" +
-    (track.source ? '<p class="sheet-source">منبع: ' +
-      (track.sourceUrl && /^https?:\/\//.test(track.sourceUrl)
-        ? '<a href="' + escapeHtml(track.sourceUrl) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(track.source) + "</a>"
-        : escapeHtml(track.source)) + "</p>" : "") +
     '<div class="sheet-progress" dir="ltr"><span id="sheetElapsed">0:00</span>' +
       '<input type="range" id="sheetSeek" min="0" max="100" step="0.1" value="0" aria-label="پیشرفت پخش">' +
       '<span id="sheetRemaining">-0:00</span></div>' +
-    '<a class="sheet-download" href="' + escapeHtml(track.streamUrl) + '" download target="_blank" rel="noopener noreferrer">' +
+    '<div class="sheet-controls" dir="ltr">' +
+      '<button class="mode-btn' + (shuffleOn ? " is-on" : "") + '" id="sheetShuffle" type="button" aria-label="پخش تصادفی" aria-pressed="' + shuffleOn + '">' + ICONS.shuffle + "</button>" +
+      '<button class="skip-btn" id="sheetNext" type="button" aria-label="آهنگ بعدی">' + ICONS.next + "</button>" +
+      '<button class="sheet-play-main" id="sheetPlay" type="button" aria-label="' + (isPlaying ? "مکث" : "پخش") + '">' +
+        (isPlaying ? ICONS.pause : ICONS.play) + "</button>" +
+      '<button class="skip-btn" id="sheetPrev" type="button" aria-label="آهنگ قبلی">' + ICONS.prev + "</button>" +
+      '<button class="mode-btn' + (repeatMode !== "off" ? " is-on" : "") + '" id="sheetRepeat" type="button" aria-label="تکرار" aria-pressed="' + (repeatMode !== "off") + '">' +
+        ICONS.repeat + (repeatMode === "one" ? '<span class="repeat-one" aria-hidden="true">۱</span>' : "") + "</button>" +
+    "</div>" +
+    '<div class="sheet-actions"><a class="sheet-download" href="' + escapeHtml(track.streamUrl) + '" download target="_blank" rel="noopener noreferrer">' +
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0 4.5-4.5M12 15 7.5 10.5"/><path d="M4 19h16"/></svg>' +
       "دانلود آهنگ</a>" +
-    '<div class="sheet-controls" dir="ltr">' +
-      '<button class="mode-btn" id="sheetShuffle" type="button" aria-label="پخش تصادفی"></button>' +
-      '<button class="skip-btn" id="sheetPrev" type="button" aria-label="آهنگ قبلی"></button>' +
-      '<button class="sheet-play-main" id="sheetPlay" type="button" aria-label="پخش یا مکث">' +
-        (isPlaying ? ICONS.pause : ICONS.play) + "</button>" +
-      '<button class="skip-btn" id="sheetNext" type="button" aria-label="آهنگ بعدی"></button>' +
-      '<button class="mode-btn" id="sheetRepeat" type="button" aria-label="تکرار"></button>' +
-    "</div>";
+    '<button class="sheet-sleep' + (sleepMinutes > 0 ? " is-on" : "") + '" type="button" id="sheetSleep" aria-pressed="' + (sleepMinutes > 0) + '">' +
+      ICONS.sleep + (sleepMinutes > 0 ? "خواب: " + faNum(Math.max(1, Math.ceil((sleepEndsAt - Date.now()) / 60000))) + " دقیقه" : "تایمر خواب") +
+      "</button></div>" +
+    (track.description ? '<p class="sheet-desc">' + escapeHtml(track.description) + "</p>" : "") +
+    (rows.length ? '<dl class="sheet-rows">' + rows.map(([k, v]) =>
+      "<div><dt>" + k + "</dt><dd>" + escapeHtml(v) + "</dd></div>").join("") + "</dl>" : "") +
+    (track.source ? '<p class="sheet-source">منبع: ' +
+      (track.sourceUrl && /^https?:\/\//.test(track.sourceUrl)
+        ? '<a href="' + escapeHtml(track.sourceUrl) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(track.source) + "</a>"
+        : escapeHtml(track.source)) + "</p>" : "");
   if (sheet.classList.contains("hidden")) {
     try { history.pushState({ omSheet: true }, ""); } catch (e) { /* ignore */ }
   }
   sheet.classList.remove("hidden");
-  const proxy = (id, targetId) => {
-    const el = document.getElementById(id);
-    const target = document.getElementById(targetId);
-    if (el && target) {
-      el.innerHTML = target.innerHTML;
-      el.classList.toggle("is-on", target.classList.contains("is-on"));
-      el.addEventListener("click", () => {
-        if (!currentTrack || currentTrack.id !== track.id) toggleTrack(track);
-        target.click();
-        setTimeout(() => { if (sheetTrack) openSheet(sheetTrack); }, 80);
-      });
-    }
+  const ensureCurrent = () => {
+    if (!currentTrack || currentTrack.id !== track.id) playTrack(track);
   };
-  proxy("sheetShuffle", "shuffleBtn");
-  proxy("sheetPrev", "prevBtn");
-  proxy("sheetNext", "nextBtn");
-  proxy("sheetRepeat", "repeatBtn");
+  document.getElementById("sheetShuffle").addEventListener("click", () => {
+    els.shuffleBtn.click();
+    if (sheetTrack) openSheet(sheetTrack);
+  });
+  document.getElementById("sheetRepeat").addEventListener("click", () => {
+    els.repeatBtn.click();
+    if (sheetTrack) openSheet(sheetTrack);
+  });
+  document.getElementById("sheetPrev").addEventListener("click", () => {
+    ensureCurrent();
+    if (els.audio.currentTime > 3) { els.audio.currentTime = 0; return; }
+    stepTrack(-1);
+    if (currentTrack) openSheet(currentTrack);
+  });
+  document.getElementById("sheetNext").addEventListener("click", () => {
+    ensureCurrent();
+    stepTrack(1);
+    if (currentTrack) openSheet(currentTrack);
+  });
   const sheetFollowBtn = document.getElementById("sheetFollow");
   if (sheetFollowBtn) sheetFollowBtn.addEventListener("click", () => {
     toggleFollowArtist(track.artist);
+    if (sheetTrack) openSheet(sheetTrack);
+  });
+  document.getElementById("sheetSleep").addEventListener("click", () => {
+    els.sleepBtn.click();
+    if (sheetTrack) openSheet(sheetTrack);
+  });
+  document.getElementById("sheetFav").addEventListener("click", () => {
+    toggleFavorite(track.id);
     if (sheetTrack) openSheet(sheetTrack);
   });
   document.getElementById("sheetPlay").addEventListener("click", () => {
@@ -857,9 +878,21 @@ function openSheet(track) {
   };
   syncSheet();
   seek.addEventListener("input", () => {
-    const d = els.audio.duration;
-    if (Number.isFinite(d) && d > 0) els.audio.currentTime = (seek.value / 100) * d;
     seek.style.setProperty("--fill", seek.value + "%");
+    const d = els.audio.duration;
+    if (currentTrack && currentTrack.id === track.id && Number.isFinite(d) && d > 0) {
+      els.audio.currentTime = (seek.value / 100) * d;
+    }
+  });
+  seek.addEventListener("change", () => {
+    if (!currentTrack || currentTrack.id !== track.id) {
+      const pct = Number(seek.value) / 100;
+      playTrack(track);
+      els.audio.addEventListener("loadedmetadata", function onMeta() {
+        els.audio.removeEventListener("loadedmetadata", onMeta);
+        if (Number.isFinite(els.audio.duration)) els.audio.currentTime = pct * els.audio.duration;
+      });
+    }
   });
   clearInterval(window.__sheetTimer);
   window.__sheetTimer = setInterval(syncSheet, 500);
@@ -873,27 +906,16 @@ sheet.addEventListener("click", (e) => { if (e.target === sheet) closeSheet(); }
 
 /* ---------- init ---------- */
 
-/* ---------- search (icon opens the field, YouTube Music / Apple Music pattern) ---------- */
+/* ---------- search (always visible) ---------- */
 
-function setSearchOpen(open) {
-  if (!els.searchRow || !els.searchToggle) return;
-  /* search always visible */
-  els.searchToggle.setAttribute("aria-expanded", String(open));
-  els.searchToggle.classList.toggle("is-on", open);
-  els.searchToggle.setAttribute("aria-label", open ? "بستن جست‌وجو" : "جست‌وجو");
-  if (open && els.search) els.search.focus();
-  if (!open && els.search && els.search.value) {
-    els.search.value = "";
-    if (els.searchClear) els.searchClear.classList.add("hidden");
-    renderTracks();
-  }
+function focusSearch() {
+  if (els.search) { els.search.focus(); els.search.select(); }
 }
-
-if (els.searchToggle) {
-  els.searchToggle.innerHTML = ICONS.search;
-  els.searchToggle.addEventListener("click", () => {
-    setSearchOpen(els.searchRow.classList.contains("hidden"));
-  });
+function clearSearch() {
+  if (!els.search) return;
+  els.search.value = "";
+  if (els.searchClear) els.searchClear.classList.add("hidden");
+  renderTracks();
 }
 if (els.search) {
   els.search.addEventListener("input", () => {
@@ -901,22 +923,17 @@ if (els.search) {
     renderTracks();
   });
   els.search.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") { setSearchOpen(false); els.searchToggle.focus(); }
+    if (e.key === "Escape") { clearSearch(); els.search.blur(); }
   });
 }
 if (els.searchClear) {
-  els.searchClear.addEventListener("click", () => {
-    els.search.value = "";
-    els.searchClear.classList.add("hidden");
-    renderTracks();
-    els.search.focus();
-  });
+  els.searchClear.addEventListener("click", () => { clearSearch(); focusSearch(); });
 }
 document.addEventListener("keydown", (e) => {
   const tag = (e.target && e.target.tagName) || "";
   if (e.key === "/" && tag !== "INPUT" && tag !== "TEXTAREA" && !e.metaKey && !e.ctrlKey) {
     e.preventDefault();
-    setSearchOpen(true);
+    focusSearch();
   }
 });
 els.playerCoverSlot.innerHTML = window.__omCoverFallback("player-cover");

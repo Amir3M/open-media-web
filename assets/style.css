@@ -1421,3 +1421,33 @@ input[type="range"]::-moz-range-thumb {
 }
 .follow-chip svg { width: 16px; height: 16px; }
 .sheet-follow { margin: 8px 0 4px; min-height: 36px; padding: 6px 18px; font-size: 0.85rem; }
+
+/* ---------- v34: centered controls, tidy sheet, search padding ---------- */
+.search-row { padding: 10px 0 2px; }
+@media (max-width: 640px) {
+  .player-controls { justify-content: center; gap: 8px; }
+  #shuffleBtn, #repeatBtn, #sleepBtn { margin: 0; }
+}
+.sheet-cover { width: min(100%, 46dvh); margin: 0 auto; }
+.sheet-head { display: flex; align-items: flex-start; gap: 12px; margin-top: 16px; }
+.sheet-head-text { flex: 1; min-width: 0; }
+.sheet-head .sheet-title { margin-top: 0; }
+.sheet-fav { width: 44px; height: 44px; min-height: 44px; color: var(--muted); }
+.sheet-fav svg { width: 22px; height: 22px; }
+.sheet-fav.is-fav { color: var(--accent); }
+
+@media (max-width: 640px) {
+  #shuffleBtn { order: 1; } #nextBtn { order: 2; } .play-btn { order: 3; }
+  #prevBtn { order: 4; } #repeatBtn { order: 5; }
+  #sleepBtn { display: none; }
+  .player.mini #sleepBtn { display: none; }
+}
+.sheet-actions { display: flex; gap: 10px; margin-top: 18px; }
+.sheet-actions .sheet-download { flex: 1; margin-top: 0; width: auto; }
+.sheet-sleep {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  min-height: 52px; padding: 0 18px; border-radius: 999px;
+  background: var(--surface-2); color: var(--muted); font-weight: 700; font-size: 0.9rem;
+}
+.sheet-sleep svg { width: 19px; height: 19px; }
+.sheet-sleep.is-on { color: var(--accent); }
