@@ -835,7 +835,6 @@ function renderStats() {
   if (!section || !box) return;
   const plays = totalPlays();
   if (!plays && listenStats.seconds < 30) {
-    section.classList.remove("hidden");
     box.innerHTML = '<p class="profile-hint">هنوز آماری نیست؛ یه آهنگ پخش کن تا اینجا پر بشه.</p>';
     return;
   }
@@ -878,7 +877,6 @@ function renderStats() {
           (t.artist ? " — " + escapeHtml(t.artist) : "") + " (" + faNum(n) + " بار)</li>"; }).join("") +
       "</ol></div>";
   }).join("");
-  section.classList.remove("hidden");
   box.innerHTML =
     '<div class="stats-grid">' +
     '<div class="stat-tile"><span class="stat-value">' + faNum(plays) + '</span><span class="stat-label">بار پخش</span></div>' +
@@ -3618,9 +3616,17 @@ function renderProfile() {
     const p = loadProfile(); delete p.avatar; saveProfile(p); showToast("عکس پروفایل حذف شد");
   });
   const profileBtn = document.getElementById("profileBtn");
-  if (profileBtn) profileBtn.addEventListener("click", () => {
-    const section = document.getElementById("statsSection");
-    if (section) section.scrollIntoView({ behavior: "smooth", block: "start" });
+  const section = document.getElementById("statsSection");
+  const closeProfile = () => { if (section) section.classList.add("hidden"); };
+  if (profileBtn && section) profileBtn.addEventListener("click", () => {
+    section.classList.remove("hidden");
+    section.scrollTop = 0;
+    try { history.pushState({ omProfile: true }, ""); } catch (e) { /* ignore */ }
+  });
+  const back = document.getElementById("profileBack");
+  if (back) back.addEventListener("click", closeProfile);
+  window.addEventListener("popstate", () => {
+    if (section && !section.classList.contains("hidden")) closeProfile();
   });
   renderProfile();
 })();

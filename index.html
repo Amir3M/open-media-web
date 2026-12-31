@@ -19,7 +19,7 @@
   <meta property="og:image" content="icons/icon-512.png">
   <meta name="twitter:card" content="summary">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
-  <link rel="stylesheet" href="assets/style.css?v=145">
+  <link rel="stylesheet" href="assets/style.css?v=146">
   <script>
     (function () {
       var saved = null;
@@ -94,7 +94,11 @@
       </div>
       <nav id="recentRow" class="playlist-row" aria-label="اخیراً گوش دادی"></nav>
     </div>
-    <div id="statsSection" class="hidden">
+    <div id="statsSection" class="profile-page hidden" role="dialog" aria-modal="true" aria-label="پروفایل من">
+      <button class="profile-back" id="profileBack" type="button" aria-label="برگشت">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+        برگشت
+      </button>
       <h2 class="section-title">پروفایل من</h2>
       <div class="profile-card">
         <label class="profile-avatar" title="انتخاب عکس پروفایل">
@@ -214,7 +218,7 @@
   <div class="toast hidden" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 
   <audio id="audio" preload="metadata"></audio>
-  <script src="assets/app.js?v=145"></script>
+  <script src="assets/app.js?v=146"></script>
   <script>
     document.addEventListener("click", function (e) {
       if (e.target.closest && e.target.closest("[data-play]")) {
