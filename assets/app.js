@@ -337,7 +337,10 @@ function renderPlaylists() {
       escapeHtml(p.id) + '" aria-pressed="' + isActive + '">' +
       '<span class="playlist-cover">' + cover + "</span>" +
       '<span class="playlist-name">' + escapeHtml(p.name) + "</span>" +
-      '<span class="playlist-count">' + faNum(tracks.length) + " آهنگ</span></button>";
+      '<span class="playlist-count">' + faNum(tracks.length) + " آهنگ" +
+      (tracks.reduce((sum, t) => sum + durationSecOf(t), 0) > 0
+        ? " · " + faDuration(tracks.reduce((sum, t) => sum + durationSecOf(t), 0))
+        : "") + "</span></button>";
   }).join("");
   row.innerHTML = cards +
     '<button class="playlist-card playlist-new" type="button" id="newPlaylistBtn">' +
