@@ -4370,3 +4370,17 @@ function toggleMute(){
   if(btn) btn.addEventListener("click",toggleMute);
   els.audio.addEventListener("volumechange",renderMute); renderMute();
 })();
+
+/* ---------- offline banner ---------- */
+(function offlineBannerInit() {
+  const bar = document.createElement("div");
+  bar.id = "offlineBar";
+  bar.className = "offline-bar hidden";
+  bar.setAttribute("role", "status");
+  bar.textContent = "اتصال اینترنت قطع است؛ پخش ممکن است متوقف شود";
+  document.body.appendChild(bar);
+  function sync() { bar.classList.toggle("hidden", navigator.onLine); }
+  window.addEventListener("offline", sync);
+  window.addEventListener("online", () => { sync(); showToast("اتصال اینترنت برگشت"); });
+  sync();
+})();
