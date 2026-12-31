@@ -347,6 +347,7 @@ function renderPlaylistTools() {
     '<button class="pill-btn secondary" id="plDuplicate" type="button">تکثیر</button>' +
     '<button class="pill-btn secondary" id="plShare" type="button">' + ICONS.share + "اشتراک‌گذاری</button>" +
     '<button class="pill-btn secondary" id="plCopyList" type="button">کپی فهرست</button>' +
+    '<button class="pill-btn secondary" id="plExportM3u" type="button">خروجی M3U</button>' +
     '<button class="pill-btn danger" id="plDelete" type="button">حذف پلی‌لیست</button>';
   document.getElementById("plPlayAll").addEventListener("click", () => {
     const tracks = playlistTracks(playlist);
@@ -409,6 +410,27 @@ function renderPlaylistTools() {
     } else if (navigator.share) {
       navigator.share({ title: playlist.name, text }).catch(() => {});
     } else showToast("کپی در این مرورگر ممکن نیست");
+  });
+  document.getElementById("plExportM3u").addEventListener("click", () => {
+    const tracks = playlistTracks(playlist);
+    if (!tracks.length) { showToast("این پلی‌لیست هنوز آهنگی ندارد"); return; }
+    const lines = ["#EXTM3U", "#PLAYLIST:" + playlist.name];
+    tracks.forEach((t) => {
+      const parts = String(t.duration || "").split(":").map(Number);
+      let sec = -1;
+      if (parts.length === 2 && parts.every(Number.isFinite)) sec = parts[0] * 60 + parts[1];
+      if (parts.length === 3 && parts.every(Number.isFinite)) sec = parts[0] * 3600 + parts[1] * 60 + parts[2];
+      lines.push("#EXTINF:" + sec + "," + (t.artist ? t.artist + " - " : "") + t.title);
+      lines.push(t.streamUrl || "");
+    });
+    const blob = new Blob([lines.join("\n") + "\n"], { type: "audio/x-mpegurl" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = (playlist.name.replace(/[\\/:*?"<>|]/g, "-") || "playlist") + ".m3u";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    showToast("فایل M3U پلی‌لیست دانلود شد");
   });
   document.getElementById("plDelete").addEventListener("click", () => {
     openModal(
