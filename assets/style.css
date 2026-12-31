@@ -877,3 +877,15 @@ input[type="range"]::-moz-range-thumb {
     grid-template-columns: 1fr;
   }
 }
+
+.site-footer {
+  margin-top: 40px;
+  padding: 20px 4px 8px;
+  border-top: 1px solid var(--border, rgba(128,128,128,.25));
+  font-size: 13px;
+  line-height: 2;
+  opacity: .75;
+  text-align: center;
+}
+.site-footer p { margin: 0 0 6px; }
+.site-footer a { color: inherit; font-weight: 700; text-decoration: none; }
