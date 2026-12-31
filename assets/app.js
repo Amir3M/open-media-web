@@ -3862,6 +3862,7 @@ function openQueue() {
     (q.length > 2 ? '<button class="pill-btn secondary" id="queueShuffle" type="button">بر زدن صف</button>' : "") +
     (q.length - Math.max(curIdx + 1, 0) > 1 ? '<button class="pill-btn secondary" id="queueReverse" type="button">برعکس بعدی‌ها</button>' : "") +
     (curIdx > 0 ? '<button class="pill-btn secondary" id="queueClearPlayed" type="button">حذف پخش‌شده‌ها</button>' : "") +
+    (new Set(q.map((t) => String(t.id))).size < q.length ? '<button class="pill-btn secondary" id="queueDedupe" type="button">حذف تکراری‌ها</button>' : "") +
     (q.length > 1 ? '<button class="pill-btn secondary" id="queueClear" type="button">پاک کردن صف</button>' : "") +
     '<button class="pill-btn secondary" id="modalCancel" type="button">بستن</button></div>' +
     (items || '<p class="modal-text">صف خالی است.</p>'));
@@ -3927,6 +3928,18 @@ function openQueue() {
     updateSkipButtons();
     openQueue();
     showToast("آهنگ‌های پخش‌شده از صف حذف شدند");
+  });
+  const dedupeBtn = document.getElementById("queueDedupe");
+  if (dedupeBtn) dedupeBtn.addEventListener("click", () => {
+    const seen = new Set();
+    queueIds = queueIds.filter((id) => {
+      const k = String(id);
+      if (seen.has(k)) return false;
+      seen.add(k); return true;
+    });
+    updateSkipButtons();
+    openQueue();
+    showToast("آهنگ‌های تکراری از صف حذف شدند");
   });
   const clearBtn = document.getElementById("queueClear");
   if (clearBtn) clearBtn.addEventListener("click", () => {
