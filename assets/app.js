@@ -918,22 +918,39 @@ function renderForYou() {
   const box = document.getElementById("forYouBox");
   if (!section || !box) return;
   const hasSignals = favoriteCount() > 0 || followedArtists.size > 0 || totalPlays() > 0 || recentIds.length > 0;
-  if (!hasSignals || allTracks.length < 3) {
+  if (!allTracks.length) {
     section.classList.add("hidden");
     box.innerHTML = "";
     return;
   }
   section.classList.remove("hidden");
+  /* deterministic daily pick: same track for everyone all day, changes tomorrow */
+  const dayNumber = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
+  const daily = allTracks[((dayNumber % allTracks.length) + allTracks.length) % allTracks.length];
   box.innerHTML =
-    '<button class="foryou-card" id="mixBtn" type="button">' + ICONS.shuffle +
-    '<span class="foryou-title">میکس تو</span><span class="foryou-sub">از علاقه‌مندی‌ها و خواننده‌هایت</span></button>' +
-    '<button class="foryou-card" id="discoverBtn" type="button">' + ICONS.music +
-    '<span class="foryou-title">کشف کن</span><span class="foryou-sub">آهنگ‌هایی که هنوز نشنیدی</span></button>';
-  document.getElementById("mixBtn").addEventListener("click", () => {
+    '<button class="foryou-card foryou-daily" id="dailyBtn" type="button">' +
+    '<span class="foryou-daily-cover">' +
+    (daily.cover
+      ? '<img src="' + escapeHtml(daily.cover) + '" alt="" loading="lazy" decoding="async" onerror="this.src=\'assets/default-cover.svg\'">'
+      : '<img src="assets/default-cover.svg" alt="" loading="lazy" decoding="async">') +
+    '</span><span class="foryou-daily-text"><span class="foryou-sub">پیشنهاد امروز</span>' +
+    '<span class="foryou-title">' + escapeHtml(daily.title) + '</span>' +
+    '<span class="foryou-sub">' + escapeHtml(daily.artist || "") + '</span></span>' +
+    '<span class="foryou-daily-play">' + ICONS.play + '</span></button>' +
+    (hasSignals && allTracks.length >= 3
+      ? '<button class="foryou-card" id="mixBtn" type="button">' + ICONS.shuffle +
+        '<span class="foryou-title">میکس تو</span><span class="foryou-sub">از علاقه‌مندی‌ها و خواننده‌هایت</span></button>' +
+        '<button class="foryou-card" id="discoverBtn" type="button">' + ICONS.music +
+        '<span class="foryou-title">کشف کن</span><span class="foryou-sub">آهنگ‌هایی که هنوز نشنیدی</span></button>'
+      : "");
+  document.getElementById("dailyBtn").addEventListener("click", () => playTrack(daily));
+  const mixBtn = document.getElementById("mixBtn");
+  if (mixBtn) mixBtn.addEventListener("click", () => {
     playList(mixTracks(), true);
     showToast("میکس تو شروع شد");
   });
-  document.getElementById("discoverBtn").addEventListener("click", () => {
+  const discoverBtn = document.getElementById("discoverBtn");
+  if (discoverBtn) discoverBtn.addEventListener("click", () => {
     playList(discoverTracks(), true);
     showToast("کشف آهنگ‌های تازه شروع شد");
   });
