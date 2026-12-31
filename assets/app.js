@@ -645,12 +645,14 @@ function exportBackup() {
     favorites: Array.from(favorites),
     followedArtists: Array.from(followedArtists),
     stats: listenStats,
+    profile: loadProfile(),
   };
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = "open-media-backup.json";
+  const profName = (loadProfile().name || "").trim();
+  a.download = profName ? "open-media-" + profName.replace(/\s+/g, "-") + ".json" : "open-media-backup.json";
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -693,6 +695,7 @@ function importBackup(file) {
       }
       saveStats(true);
     }
+    if (data.profile && typeof data.profile === "object") saveProfile(data.profile);
     savePlaylists();
     saveFavorites();
     try { localStorage.setItem("om-followed-artists", JSON.stringify(Array.from(followedArtists))); } catch (e) { /* ignore */ }
@@ -777,7 +780,7 @@ if (importBtn && importFile) {
 
 
 /* ---------- listening stats (on-device) ---------- */
-let listenStats = { plays: {}, seconds: 0, daily: {} };
+let listenStats = { plays: {}, seconds: 0, daily: {}, history: [] };
 try {
   const savedStats = JSON.parse(localStorage.getItem("om-stats") || "null");
   if (savedStats && typeof savedStats === "object") {
@@ -785,6 +788,7 @@ try {
       plays: savedStats.plays && typeof savedStats.plays === "object" ? savedStats.plays : {},
       seconds: Number(savedStats.seconds) || 0,
       daily: savedStats.daily && typeof savedStats.daily === "object" ? savedStats.daily : {},
+      history: Array.isArray(savedStats.history) ? savedStats.history : [],
     };
   }
 } catch (e) { /* ignore */ }
@@ -831,8 +835,8 @@ function renderStats() {
   if (!section || !box) return;
   const plays = totalPlays();
   if (!plays && listenStats.seconds < 30) {
-    section.classList.add("hidden");
-    box.innerHTML = "";
+    section.classList.remove("hidden");
+    box.innerHTML = '<p class="profile-hint">هنوز آماری نیست؛ یه آهنگ پخش کن تا اینجا پر بشه.</p>';
     return;
   }
   const byId = new Map(allTracks.map((t) => [String(t.id), t]));
@@ -857,6 +861,23 @@ function renderStats() {
   const timeLabel = minutes >= 60
     ? faNum(Math.floor(minutes / 60)) + " ساعت و " + faNum(minutes % 60) + " دقیقه"
     : faNum(minutes) + " دقیقه";
+  const nowTs = Date.now();
+  const periodTop = (days) => {
+    const counts = {};
+    (listenStats.history || []).forEach((e) => {
+      if (nowTs - e.ts <= days * 86400000) counts[e.id] = (counts[e.id] || 0) + 1;
+    });
+    return Object.entries(counts).filter(([id]) => byId.has(id)).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  };
+  const periodHtml = [["هفته", 7], ["ماه", 30], ["سال", 365]].map(([label, days]) => {
+    const top = periodTop(days);
+    if (!top.length) return "";
+    return '<div class="period-top"><h4>بیشترین شنیده‌شده‌های ' + label + '</h4><ol>' +
+      top.map(([id, n]) => { const t = byId.get(id);
+        return "<li><strong>" + escapeHtml(t.title) + "</strong>" +
+          (t.artist ? " — " + escapeHtml(t.artist) : "") + " (" + faNum(n) + " بار)</li>"; }).join("") +
+      "</ol></div>";
+  }).join("");
   section.classList.remove("hidden");
   box.innerHTML =
     '<div class="stats-grid">' +
@@ -870,6 +891,7 @@ function renderStats() {
           '<button class="similar-artist-chip" type="button" data-fav-genre="' + escapeHtml(g) + '">' +
           escapeHtml(g) + " · " + faNum(n) + " بار</button>").join("") + "</div>"
       : "") +
+    periodHtml +
     (topTrack
       ? '<button class="stat-top" id="statTopBtn" type="button">' + ICONS.play +
         '<span class="stat-top-text">پرپخش‌ترین: <strong>' + escapeHtml(topTrack.title) + "</strong>" +
@@ -1376,12 +1398,39 @@ function renderGenreTools() {
     !activeGenre.startsWith(PLAYLIST_PREFIX);
   const isFav = activeGenre === FAV_FILTER;
   const isFollow = activeGenre === FOLLOW_FILTER;
-  if (!isGenre && !isFav && !isFollow) {
+  if (!isGenre && !isFav && !isFollow && !activeAlbum) {
     tools.classList.add("hidden");
     tools.innerHTML = "";
     return;
   }
   tools.classList.remove("hidden");
+  if (activeAlbum && !isGenre && !isFav && !isFollow) {
+    tools.innerHTML =
+      '<button class="pill-btn" id="albumPlayAll" type="button">' + ICONS.play +
+      "پخش آلبوم</button>" +
+      '<button class="pill-btn secondary" id="albumShuffle" type="button">' + ICONS.shuffle +
+      "تصادفی</button>" +
+      '<button class="pill-btn secondary" id="albumShareBtn" type="button">' + ICONS.share +
+      "اشتراک‌گذاری</button>" +
+      '<button class="pill-btn secondary" id="albumClear" type="button">همه آهنگ‌ها</button>';
+    document.getElementById("albumPlayAll").addEventListener("click", () => {
+      const tracks = visibleTracks();
+      if (tracks.length) playList(tracks, false);
+    });
+    document.getElementById("albumShuffle").addEventListener("click", () => {
+      const tracks = visibleTracks();
+      if (tracks.length) playList(tracks, true);
+    });
+    document.getElementById("albumShareBtn").addEventListener("click", () => {
+      shareLink("آلبوم " + activeAlbum, location.origin + location.pathname +
+        "?album=" + encodeURIComponent(activeAlbum));
+    });
+    document.getElementById("albumClear").addEventListener("click", () => {
+      activeAlbum = "";
+      renderAlbums(); renderTracks();
+    });
+    return;
+  }
   if (isGenre) {
     tools.innerHTML =
       '<button class="pill-btn" id="genreRadioBtn" type="button">' + ICONS.shuffle +
@@ -1986,6 +2035,14 @@ async function loadCatalog() {
       renderGenreFilter(); renderPlaylists(); renderTracks();
       document.getElementById("sectionTitle").scrollIntoView({ block: "start" });
     }
+    const wantedAlbum = params.get("album");
+    if (wantedAlbum && allTracks.some((t) => String(t.album || "").trim() === wantedAlbum)) {
+      activeAlbum = wantedAlbum;
+      activeGenre = "";
+      activeArtist = "";
+      renderAlbums(); renderGenreFilter(); renderPlaylists(); renderTracks();
+      document.getElementById("sectionTitle").scrollIntoView({ block: "start" });
+    }
     const wanted = params.get("track");
     if (wanted) {
       const track = allTracks.find((t) => String(t.id) === wanted);
@@ -2051,6 +2108,9 @@ function playTrack(track, opts) {
   playAttempted = true;
   if (!currentTrack || String(currentTrack.id) !== String(track.id) || els.audio.ended) {
     listenStats.plays[String(track.id)] = (Number(listenStats.plays[String(track.id)]) || 0) + 1;
+    if (!Array.isArray(listenStats.history)) listenStats.history = [];
+    listenStats.history.push({ id: String(track.id), ts: Date.now() });
+    if (listenStats.history.length > 5000) listenStats.history = listenStats.history.slice(-5000);
     saveStats(true);
     renderStats();
   }
@@ -3488,3 +3548,57 @@ if ("serviceWorker" in navigator) {
       .catch(() => {});
   });
 }
+
+/* ---------- profile (on-device) ---------- */
+function loadProfile() {
+  try { return JSON.parse(localStorage.getItem("om-profile") || "{}") || {}; } catch (e) { return {}; }
+}
+function saveProfile(p) {
+  try { localStorage.setItem("om-profile", JSON.stringify(p)); } catch (e) { /* ignore */ }
+  renderProfile();
+}
+function renderProfile() {
+  const p = loadProfile();
+  const img = document.getElementById("profileAvatar");
+  const initial = document.getElementById("profileInitial");
+  const nameInput = document.getElementById("profileName");
+  if (!img) return;
+  if (p.avatar) { img.src = p.avatar; img.style.display = "block"; initial.style.display = "none"; }
+  else { img.removeAttribute("src"); img.style.display = "none"; initial.style.display = "grid";
+    initial.textContent = (p.name || "؟").trim().charAt(0) || "؟"; }
+  if (nameInput && document.activeElement !== nameInput) nameInput.value = p.name || "";
+}
+(function initProfile() {
+  const nameInput = document.getElementById("profileName");
+  const photo = document.getElementById("profilePhoto");
+  if (nameInput) nameInput.addEventListener("input", () => {
+    const p = loadProfile(); p.name = nameInput.value; saveProfile(p);
+  });
+  if (photo) photo.addEventListener("change", () => {
+    const file = photo.files && photo.files[0];
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    const im = new Image();
+    im.onload = () => {
+      const c = document.createElement("canvas");
+      c.width = 256; c.height = 256;
+      const side = Math.min(im.width, im.height);
+      c.getContext("2d").drawImage(im, (im.width - side) / 2, (im.height - side) / 2, side, side, 0, 0, 256, 256);
+      const p = loadProfile();
+      p.avatar = c.toDataURL("image/jpeg", 0.85);
+      saveProfile(p);
+      URL.revokeObjectURL(url);
+    };
+    im.src = url;
+  });
+  renderProfile();
+})();
+
+/* ---------- island topbar on scroll (OFFSOO style) ---------- */
+(function islandTopbar() {
+  const bar = document.querySelector(".topbar");
+  if (!bar) return;
+  const onScroll = () => bar.classList.toggle("is-island", window.scrollY > 40);
+  window.addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
+})();

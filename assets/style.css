@@ -1925,3 +1925,25 @@ body.no-scroll { overflow: hidden; }
 .fav-genres-label { color: var(--muted); font-size: 0.85rem; }
 
 .smart-save-row { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+/* ---------- island topbar, profile, period tops, round genre play ---------- */
+.topbar { transition: margin .25s ease, border-radius .25s ease, box-shadow .25s ease, padding .25s ease; }
+.topbar.is-island {
+  margin: 10px 14px 0; border-radius: 999px; padding: 8px 16px;
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 14px 34px rgba(0,0,0,.38);
+}
+.topbar.is-island .search-row { display: none; }
+.genre-card-play { aspect-ratio: 1; min-height: 38px; flex: none; padding: 0; }
+.profile-card { display: flex; gap: 16px; align-items: center; background: var(--surface); border: 1px solid var(--glass-border); border-radius: 24px; padding: 18px; margin-bottom: 16px; }
+.profile-avatar { width: 76px; height: 76px; border-radius: 50%; overflow: hidden; flex: none; cursor: pointer; background: var(--accent); display: block; position: relative; }
+.profile-avatar img { width: 100%; height: 100%; object-fit: cover; display: none; }
+.profile-avatar-initial { width: 100%; height: 100%; display: grid; place-items: center; font-size: 2rem; font-weight: 800; color: var(--accent-text); }
+.profile-fields { flex: 1; }
+.profile-fields input { width: 100%; background: var(--surface-2); border: 1px solid var(--glass-border); border-radius: 14px; padding: 12px 14px; color: var(--text); font-weight: 700; }
+.profile-hint { color: var(--muted); font-size: .85rem; margin-top: 8px; }
+.profile-stats-title { font-size: 1.05rem; font-weight: 800; margin-bottom: 10px; }
+.period-top { margin-top: 16px; background: var(--surface); border: 1px solid var(--glass-border); border-radius: 18px; padding: 14px 18px; }
+.period-top h4 { font-weight: 800; margin-bottom: 8px; }
+.period-top ol { margin: 0; padding-inline-start: 22px; display: grid; gap: 6px; color: var(--muted); }
+.period-top strong { color: var(--text); }

@@ -19,7 +19,7 @@
   <meta property="og:image" content="icons/icon-512.png">
   <meta name="twitter:card" content="summary">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
-  <link rel="stylesheet" href="assets/style.css?v=139">
+  <link rel="stylesheet" href="assets/style.css?v=140">
   <script>
     (function () {
       var saved = null;
@@ -91,7 +91,19 @@
       <nav id="recentRow" class="playlist-row" aria-label="اخیراً گوش دادی"></nav>
     </div>
     <div id="statsSection" class="hidden">
-      <h2 class="section-title">آمار من</h2>
+      <h2 class="section-title">پروفایل من</h2>
+      <div class="profile-card">
+        <label class="profile-avatar" title="انتخاب عکس پروفایل">
+          <img id="profileAvatar" alt="عکس پروفایل">
+          <span class="profile-avatar-initial" id="profileInitial">؟</span>
+          <input type="file" id="profilePhoto" accept="image/*" hidden>
+        </label>
+        <div class="profile-fields">
+          <input type="text" id="profileName" placeholder="اسمت رو بنویس…" maxlength="40" aria-label="اسم پروفایل">
+          <p class="profile-hint">عکس و اسم فقط روی همین دستگاه می‌مونه و توی خروجی پشتیبان هم میاد.</p>
+        </div>
+      </div>
+      <h3 class="profile-stats-title">آمار من</h3>
       <div id="statsBox"></div>
     </div>
     <div id="forYouSection" class="hidden">
@@ -195,7 +207,7 @@
   <div class="toast hidden" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 
   <audio id="audio" preload="metadata"></audio>
-  <script src="assets/app.js?v=139"></script>
+  <script src="assets/app.js?v=140"></script>
   <script>
     document.addEventListener("click", function (e) {
       if (e.target.closest && e.target.closest("[data-play]")) {
