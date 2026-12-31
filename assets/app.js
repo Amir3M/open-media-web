@@ -3612,7 +3612,11 @@ function openSheet(track) {
     (track.description ? '<p class="sheet-desc">' + escapeHtml(track.description) + "</p>" : "") +
     (noteOf(track.id) ? '<button class="sheet-note" type="button" id="sheetNoteBox"><span class="sheet-note-label">یادداشت من</span>' +
       escapeHtml(noteOf(track.id)) + "</button>" : "") +
-    (track.lyrics ? '<div class="sheet-lyrics"><h4 class="sheet-lyrics-title">متن آهنگ</h4><p class="sheet-lyrics-text">' +
+    (track.lyrics ? '<div class="sheet-lyrics"><div class="sheet-lyrics-head"><h4 class="sheet-lyrics-title">متن آهنگ</h4>' +
+      '<span class="sheet-lyrics-tools"><button class="lyrics-tool" type="button" id="lyricsSizeBtn" aria-pressed="' + (localStorage.getItem("om-lyrics-large") === "1") + '">' +
+      (localStorage.getItem("om-lyrics-large") === "1" ? "متن معمولی" : "متن بزرگ") + '</button>' +
+      '<button class="lyrics-tool" type="button" id="lyricsCopyBtn">کپی متن</button></span></div>' +
+      '<p class="sheet-lyrics-text' + (localStorage.getItem("om-lyrics-large") === "1" ? " is-large" : "") + '">' +
       escapeHtml(track.lyrics) + "</p></div>" : "") +
     (rows.length ? '<dl class="sheet-rows">' + rows.map(([k, v, kind]) =>
       "<div><dt>" + k + "</dt><dd>" + (kind
@@ -3807,6 +3811,16 @@ function openSheet(track) {
       .filter(Boolean).join("\n");
     try { await navigator.clipboard.writeText(lines); showToast("اطلاعات آهنگ کپی شد"); }
     catch (e) { showToast("کپی نشد؛ مرورگر اجازه نداد"); }
+  });
+  const lyricsCopyBtn = document.getElementById("lyricsCopyBtn");
+  if (lyricsCopyBtn) lyricsCopyBtn.addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText((track.title || "") + (track.artist ? " — " + track.artist : "") + "\n\n" + track.lyrics); showToast("متن آهنگ کپی شد"); }
+    catch (e) { showToast("کپی نشد؛ مرورگر اجازه نداد"); }
+  });
+  const lyricsSizeBtn = document.getElementById("lyricsSizeBtn");
+  if (lyricsSizeBtn) lyricsSizeBtn.addEventListener("click", () => {
+    try { localStorage.setItem("om-lyrics-large", localStorage.getItem("om-lyrics-large") === "1" ? "0" : "1"); } catch (e) {}
+    if (sheetTrack) openSheet(sheetTrack);
   });
   document.getElementById("sheetLater").addEventListener("click", () => {
     toggleLater(track.id);

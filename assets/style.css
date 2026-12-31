@@ -2384,3 +2384,9 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, .profile-page::-webkit-scrollb
 .profile-head .section-title { margin: 0; }
 .profile-head .profile-back { margin: 0; flex: none; }
 .profile-page { padding-top: calc(20px + env(safe-area-inset-top, 0px)) !important; }
+
+.sheet-lyrics-head { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+.sheet-lyrics-head .sheet-lyrics-title { margin-bottom:0; }
+.sheet-lyrics-tools { display:inline-flex; gap:6px; }
+.lyrics-tool { border:1px solid var(--glass-border); background:var(--surface); color:var(--text); border-radius:999px; padding:5px 12px; font:inherit; font-size:.8rem; cursor:pointer; }
+.sheet-lyrics-text.is-large { font-size:1.18rem; line-height:2.3; }
