@@ -153,8 +153,7 @@ function coverHtml(track, cls) {
 }
 
 window.__omCoverFallback = function (cls) {
-  const fallbackCls = cls === "cover" ? "cover-fallback" : "player-cover-fallback";
-  return '<div class="' + fallbackCls + '" aria-hidden="true">' + ICONS.music + "</div>";
+  return '<img class="' + cls + '" src="assets/default-cover.svg" alt="" loading="lazy">';
 };
 
 /* ---------- catalog ---------- */
@@ -724,6 +723,9 @@ function openSheet(track) {
       '<button class="skip-btn" id="sheetNext" type="button" aria-label="آهنگ بعدی"></button>' +
       '<button class="mode-btn" id="sheetRepeat" type="button" aria-label="تکرار"></button>' +
     "</div>";
+  if (sheet.classList.contains("hidden")) {
+    try { history.pushState({ omSheet: true }, ""); } catch (e) { /* ignore */ }
+  }
   sheet.classList.remove("hidden");
   const proxy = (id, targetId) => {
     const el = document.getElementById(id);
@@ -767,6 +769,9 @@ function openSheet(track) {
   window.__sheetTimer = setInterval(syncSheet, 500);
 }
 function closeSheet() { sheet.classList.add("hidden"); sheetTrack = null; }
+window.addEventListener("popstate", () => {
+  if (!sheet.classList.contains("hidden")) closeSheet();
+});
 document.getElementById("sheetClose").addEventListener("click", closeSheet);
 sheet.addEventListener("click", (e) => { if (e.target === sheet) closeSheet(); });
 

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2dd4bf"/>
+      <stop offset="0.55" stop-color="#14b8a6"/>
+      <stop offset="1" stop-color="#0f766e"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="600" fill="url(#g)"/>
+  <circle cx="470" cy="110" r="190" fill="#ffffff" opacity="0.14"/>
+  <circle cx="90" cy="520" r="150" fill="#ffffff" opacity="0.10"/>
+  <g fill="none" stroke="#ffffff" stroke-width="17" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M255 410 V205 L415 172 V378"/>
+    <circle cx="218" cy="410" r="38" fill="#ffffff" stroke="none"/>
+    <circle cx="378" cy="378" r="38" fill="#ffffff" stroke="none"/>
+  </g>
+  <text x="300" y="528" text-anchor="middle" font-family="Arial, sans-serif" font-size="34" font-weight="700" letter-spacing="6" fill="#ffffff" opacity="0.92">OPEN MEDIA</text>
+</svg>
