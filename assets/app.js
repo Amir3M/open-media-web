@@ -1458,14 +1458,56 @@ function updateMediaSession(track) {
     navigator.mediaSession.metadata = new MediaMetadata({
       title: track.title || "OPEN MEDIA",
       artist: track.artist || "",
-      album: "OPEN MEDIA",
+      album: track.album || "OPEN MEDIA",
       artwork: track.cover ? [{ src: track.cover }] : [],
     });
     navigator.mediaSession.setActionHandler("play", () => els.audio.play());
     navigator.mediaSession.setActionHandler("pause", () => els.audio.pause());
     navigator.mediaSession.setActionHandler("nexttrack", () => stepTrack(1));
     navigator.mediaSession.setActionHandler("previoustrack", () => stepTrack(-1));
+    navigator.mediaSession.setActionHandler("seekbackward", (d) => {
+      els.audio.currentTime = Math.max(0, els.audio.currentTime - ((d && d.seekOffset) || 10));
+    });
+    navigator.mediaSession.setActionHandler("seekforward", (d) => {
+      const dur = els.audio.duration;
+      const target = els.audio.currentTime + ((d && d.seekOffset) || 10);
+      els.audio.currentTime = Number.isFinite(dur) && dur > 0 ? Math.min(dur, target) : target;
+    });
+    navigator.mediaSession.setActionHandler("seekto", (d) => {
+      if (!d || typeof d.seekTime !== "number") return;
+      if (d.fastSeek && els.audio.fastSeek) els.audio.fastSeek(d.seekTime);
+      else els.audio.currentTime = d.seekTime;
+    });
+    navigator.mediaSession.setActionHandler("stop", () => {
+      els.audio.pause();
+      els.audio.currentTime = 0;
+    });
   } catch (e) { /* unsupported */ }
+}
+
+let lastPositionStateAt = 0;
+function updatePositionState(force) {
+  if (!("mediaSession" in navigator) || !navigator.mediaSession.setPositionState) return;
+  const now = Date.now();
+  if (!force && now - lastPositionStateAt < 5000) return;
+  lastPositionStateAt = now;
+  const dur = els.audio.duration;
+  if (!Number.isFinite(dur) || dur <= 0) return;
+  try {
+    navigator.mediaSession.setPositionState({
+      duration: dur,
+      playbackRate: els.audio.playbackRate || 1,
+      position: Math.min(Math.max(0, els.audio.currentTime || 0), dur),
+    });
+  } catch (e) { /* unsupported */ }
+}
+function updateTabTitle() {
+  if (currentTrack && !els.audio.paused && !els.audio.ended) {
+    document.title = (currentTrack.title || "") +
+      (currentTrack.artist ? " — " + currentTrack.artist : "") + " | OPEN MEDIA";
+  } else {
+    document.title = "OPEN MEDIA";
+  }
 }
 
 function toggleTrack(track) {
@@ -1544,14 +1586,14 @@ els.retryBtn.addEventListener("click", () => {
   if (currentTrack) playTrack(currentTrack);
 });
 
-els.audio.addEventListener("play", () => { hidePlayerError(); setPlayIcon(); renderTracks(); });
+els.audio.addEventListener("play", () => { hidePlayerError(); setPlayIcon(); renderTracks(); updateTabTitle(); updatePositionState(true); });
 ["waiting", "stalled", "loadstart"].forEach((ev) =>
   els.audio.addEventListener(ev, () => {
     if (currentTrack && !els.audio.paused) els.player.classList.add("is-buffering");
   }));
 ["playing", "canplay", "pause", "ended", "error"].forEach((ev) =>
   els.audio.addEventListener(ev, () => els.player.classList.remove("is-buffering")));
-els.audio.addEventListener("pause", () => { lastSaveAt = 0; lastTickAt = 0; saveStats(true); renderStats(); saveLastPosition(); setPlayIcon(); renderTracks(); });
+els.audio.addEventListener("pause", () => { lastSaveAt = 0; lastTickAt = 0; saveStats(true); renderStats(); saveLastPosition(); setPlayIcon(); renderTracks(); updateTabTitle(); updatePositionState(true); });
 els.audio.addEventListener("ended", () => {
   if (currentTrack) {
     delete trackPositions[String(currentTrack.id)];
@@ -1591,7 +1633,10 @@ els.audio.addEventListener("error", () => {
 
 els.audio.addEventListener("loadedmetadata", () => {
   els.remaining.textContent = "-" + formatTime(els.audio.duration);
+  updatePositionState(true);
 });
+els.audio.addEventListener("ratechange", () => updatePositionState(true));
+els.audio.addEventListener("seeked", () => updatePositionState(true));
 
 let lastTickAt = 0;
 els.audio.addEventListener("timeupdate", () => {
@@ -1614,6 +1659,7 @@ els.audio.addEventListener("timeupdate", () => {
     els.audio.currentTime = abLoop.a;
   }
   saveLastPosition();
+  updatePositionState(false);
 });
 
 els.progress.addEventListener("input", () => {
