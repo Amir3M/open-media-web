@@ -3706,6 +3706,7 @@ function openQueue() {
     '<div class="modal-actions queue-actions">' +
     (q.length ? '<button class="pill-btn" id="queueSavePlaylist" type="button">ذخیره پلی‌لیست</button>' : "") +
     (q.length > 2 ? '<button class="pill-btn secondary" id="queueShuffle" type="button">بر زدن صف</button>' : "") +
+    (curIdx > 0 ? '<button class="pill-btn secondary" id="queueClearPlayed" type="button">حذف پخش‌شده‌ها</button>' : "") +
     (q.length > 1 ? '<button class="pill-btn secondary" id="queueClear" type="button">پاک کردن صف</button>' : "") +
     '<button class="pill-btn secondary" id="modalCancel" type="button">بستن</button></div>' +
     (items || '<p class="modal-text">صف خالی است.</p>'));
@@ -3755,6 +3756,13 @@ function openQueue() {
     queueIds = queueIds.slice(0, start).concat(tail);
     openQueue();
     showToast("صف بر زده شد");
+  });
+  const clearPlayedBtn = document.getElementById("queueClearPlayed");
+  if (clearPlayedBtn) clearPlayedBtn.addEventListener("click", () => {
+    queueIds = queueIds.slice(curIdx);
+    updateSkipButtons();
+    openQueue();
+    showToast("آهنگ‌های پخش‌شده از صف حذف شدند");
   });
   const clearBtn = document.getElementById("queueClear");
   if (clearBtn) clearBtn.addEventListener("click", () => {
