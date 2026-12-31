@@ -641,3 +641,9 @@ resetForm();
   try { saved = localStorage.getItem(TOKEN_KEY) || ""; } catch (e) { /* ignore */ }
   if (saved) doLogin(saved, true);
 })();
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("../sw.js").catch(() => {});
+  });
+}
