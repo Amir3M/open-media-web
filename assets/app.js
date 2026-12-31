@@ -1083,12 +1083,32 @@ function renderStats() {
       (goalPct >= 100 ? '<p class="goal-streak">هدف این هفته کامل شد</p>' : "") +
       '<button class="tool-btn goal-change" id="goalChangeBtn" type="button">تغییر هدف</button></div>'
     : "";
+  const weekdayNames = ["یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه", "شنبه"];
+  const weekdayCounts = [0, 0, 0, 0, 0, 0, 0];
+  (listenStats.history || []).forEach((e) => {
+    const d = new Date(e.ts);
+    if (Number.isFinite(d.getTime())) weekdayCounts[d.getDay()] += 1;
+  });
+  const weekdayTotal = weekdayCounts.reduce((a, b) => a + b, 0);
+  const weekdayMax = Math.max.apply(null, weekdayCounts.concat([1]));
+  const bestWeekday = weekdayTotal >= 5
+    ? weekdayNames[weekdayCounts.indexOf(Math.max.apply(null, weekdayCounts))] : "";
+  const weekdayHtml = weekdayTotal >= 5
+    ? '<div class="goal-box"><div class="goal-head"><span>روزهای گوش دادن تو</span>' +
+      '<span>بیشتر: ' + bestWeekday + '</span></div>' +
+      '<div class="weekday-bars" role="img" aria-label="بیشترین گوش دادن در ' + bestWeekday + '">' +
+      [6, 0, 1, 2, 3, 4, 5].map((day) =>
+        '<span class="weekday-col"><span class="weekday-bar" style="height:' +
+        Math.max(8, Math.round((weekdayCounts[day] / weekdayMax) * 100)) + '%"></span>' +
+        '<span class="weekday-label">' + weekdayNames[day].slice(0, 2) + "</span></span>").join("") +
+      "</div></div>"
+    : "";
   box.innerHTML =
     '<div class="stats-grid">' +
     '<div class="stat-tile"><span class="stat-value">' + faNum(plays) + '</span><span class="stat-label">بار پخش</span></div>' +
     '<div class="stat-tile"><span class="stat-value">' + timeLabel + '</span><span class="stat-label">گوش دادن</span></div>' +
     '<div class="stat-tile"><span class="stat-value">' + faNum(favorites.size ? favoriteCount() : 0) + '</span><span class="stat-label">علاقه‌مندی</span></div>' +
-    "</div>" + weeklyChartHtml() + goalHtml + backupHtml +
+    "</div>" + weeklyChartHtml() + goalHtml + weekdayHtml + backupHtml +
     (topGenres.length
       ? '<div class="fav-genres"><span class="fav-genres-label">ژانرهای محبوب تو:</span>' +
         topGenres.map(([g, n]) =>

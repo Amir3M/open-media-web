@@ -2258,3 +2258,19 @@ body.has-player .to-top{bottom:calc(env(safe-area-inset-bottom,0px) + 118px)}
 .playlist-search input { width: 100%; min-height: 44px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); padding: 10px 16px; font: inherit; }
 .playlist-search input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 .playlist-empty { color: var(--muted); font-weight: 700; align-self: center; margin: 0; }
+
+.weekday-bars { display: flex; gap: 8px; align-items: flex-end; height: 84px; margin-top: 12px; }
+.weekday-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; height: 100%; min-width: 0; }
+.weekday-bar { width: 100%; max-width: 28px; min-height: 6px; border-radius: 999px 999px 6px 6px; background: var(--accent); display: block; }
+.weekday-label { color: var(--muted); font-size: 0.72rem; font-weight: 700; white-space: nowrap; }
+
+/* fade starts at island middle, no visible boundary */
+body::after {
+  height: calc(104px + env(safe-area-inset-top, 0px));
+  background: linear-gradient(to bottom,
+    color-mix(in srgb, var(--bg) 0%, transparent) 0,
+    color-mix(in srgb, var(--bg) 0%, transparent) calc(26px + env(safe-area-inset-top, 0px)),
+    color-mix(in srgb, var(--bg) 88%, transparent) calc(52px + env(safe-area-inset-top, 0px)),
+    color-mix(in srgb, var(--bg) 45%, transparent) calc(78px + env(safe-area-inset-top, 0px)),
+    color-mix(in srgb, var(--bg) 0%, transparent) 100%);
+}
