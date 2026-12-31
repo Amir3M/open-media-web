@@ -670,7 +670,9 @@ function exportBackup() {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
+  try { localStorage.setItem("om-last-export", String(Date.now())); } catch (e) { /* ignore */ }
   showToast("فایل پشتیبان دانلود شد");
+  renderStats();
 }
 
 function importBackup(file) {
@@ -847,8 +849,24 @@ function renderStats() {
   const box = document.getElementById("statsBox");
   if (!section || !box) return;
   const plays = totalPlays();
+  /* backup reminder: on-device data exists but no recent export */
+  let lastExport = 0;
+  try { lastExport = Number(localStorage.getItem("om-last-export")) || 0; } catch (e) { /* ignore */ }
+  const hasData = playlists.length > 0 || favorites.size > 0 || followedArtists.size > 0;
+  const backupHtml = hasData && Date.now() - lastExport > 14 * 86400000
+    ? '<div class="goal-box backup-box"><p class="goal-streak" style="margin:0 0 10px">' +
+      (lastExport ? "از آخرین پشتیبان‌گیری بیشتر از دو هفته گذشته." :
+        "پلی‌لیست و علاقه‌مندی‌هات فقط روی همین دستگاه‌اند و هنوز پشتیبانی نگرفتی.") +
+      '</p><button class="pill-btn" id="backupReminderBtn" type="button">دانلود فایل پشتیبان</button></div>'
+    : "";
+  const wireBackup = () => {
+    const btn = document.getElementById("backupReminderBtn");
+    if (btn) btn.addEventListener("click", exportBackup);
+  };
   if (!plays && listenStats.seconds < 30) {
-    box.innerHTML = '<p class="profile-hint">هنوز آماری نیست؛ یه آهنگ پخش کن تا اینجا پر بشه.</p>';
+    box.innerHTML = backupHtml +
+      '<p class="profile-hint">هنوز آماری نیست؛ یه آهنگ پخش کن تا اینجا پر بشه.</p>';
+    wireBackup();
     return;
   }
   const byId = new Map(allTracks.map((t) => [String(t.id), t]));
@@ -921,7 +939,7 @@ function renderStats() {
     '<div class="stat-tile"><span class="stat-value">' + faNum(plays) + '</span><span class="stat-label">بار پخش</span></div>' +
     '<div class="stat-tile"><span class="stat-value">' + timeLabel + '</span><span class="stat-label">گوش دادن</span></div>' +
     '<div class="stat-tile"><span class="stat-value">' + faNum(favorites.size ? favoriteCount() : 0) + '</span><span class="stat-label">علاقه‌مندی</span></div>' +
-    "</div>" + weeklyChartHtml() + goalHtml +
+    "</div>" + weeklyChartHtml() + goalHtml + backupHtml +
     (topGenres.length
       ? '<div class="fav-genres"><span class="fav-genres-label">ژانرهای محبوب تو:</span>' +
         topGenres.map(([g, n]) =>
@@ -983,6 +1001,7 @@ function renderStats() {
   });
   const topBtn = document.getElementById("statTopBtn");
   if (topBtn && topTrack) topBtn.addEventListener("click", () => playTrack(topTrack));
+  wireBackup();
 }
 
 /* ---------- for you: personal mix + discovery (on-device signals) ---------- */

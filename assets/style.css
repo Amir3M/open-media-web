@@ -2115,3 +2115,14 @@ body::before { display: none !important; }
   inset: auto; width: 100%;
   background: linear-gradient(to bottom, var(--bg) 68%, transparent);
 }
+
+/* cover fix: the bar itself carries the fade, no floating layer */
+.topbar::before { display: none !important; }
+.topbar {
+  margin: 0; padding: calc(env(safe-area-inset-top, 0px) + 8px) 14px 18px;
+  top: 0;
+  background: transparent;
+}
+.topbar.is-scrolled {
+  background: linear-gradient(to bottom, var(--bg) 72%, transparent);
+}
