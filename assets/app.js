@@ -540,6 +540,8 @@ function openTrackMenu(track) {
     item("fav", isFav ? "حذف از علاقه‌مندی‌ها" : "افزودن به علاقه‌مندی‌ها") +
     (track.artist ? item("artist", "همه آهنگ‌های " + escapeHtml(track.artist)) : "") +
     (track.genre ? item("genre", "آهنگ‌های ژانر " + escapeHtml(track.genre)) : "") +
+    (track.genre ? item("radio-genre", "رادیو ژانر " + escapeHtml(track.genre)) : "") +
+    (track.artist ? item("radio-artist", "رادیو " + escapeHtml(track.artist)) : "") +
     item("copy", "کپی نام آهنگ") +
     item("share", "اشتراک‌گذاری") +
     '<div class="modal-actions"><button class="pill-btn secondary" id="modalCancel" type="button">بستن</button></div>'
@@ -555,6 +557,25 @@ function openTrackMenu(track) {
       else if (action === "queue") addToQueueEnd(track);
       else if (action === "fav") toggleFavorite(track.id);
       else if (action === "share") shareTrack(track);
+      else if (action === "radio-genre") {
+        const g = String(track.genre || "").trim();
+        const pool = allTracks.filter((t) => {
+          const tg = String(t.genre || "").trim();
+          return tg === g || (tg && genreFamily(tg) === genreFamily(g));
+        });
+        playList(pool.length ? pool : [track], true);
+        showToast("رادیو " + g + " شروع شد");
+      }
+      else if (action === "radio-artist") {
+        const seen = new Set([String(track.id)]);
+        const pool = [track];
+        allTracks.filter((t) => String(t.artist || "").trim() === String(track.artist || "").trim())
+          .concat(similarTracks(track)).forEach((t) => {
+            if (!seen.has(String(t.id))) { seen.add(String(t.id)); pool.push(t); }
+          });
+        playList(pool.slice(0, 30), true);
+        showToast("رادیو " + track.artist + " شروع شد");
+      }
       else if (action === "copy") {
         const text = (track.artist ? track.artist + " - " : "") + track.title;
         if (navigator.clipboard && navigator.clipboard.writeText) {
