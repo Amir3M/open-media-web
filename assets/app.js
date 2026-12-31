@@ -138,6 +138,32 @@ function toggleHide(id) {
   showToast(on ? "آهنگ مخفی شد؛ از چیپ «مخفی‌ها» پیداست" : "آهنگ دوباره نمایان شد",
     { label: "برگردان", fn: () => toggleHide(k) });
 }
+let trackNotes = {};
+try { const nv = JSON.parse(localStorage.getItem("om-notes") || "{}"); if (nv && typeof nv === "object") trackNotes = nv; } catch (e) {}
+function noteOf(id) { return String(trackNotes[String(id)] || ""); }
+function saveNotes() { try { localStorage.setItem("om-notes", JSON.stringify(trackNotes)); } catch (e) {} }
+function openNoteEditor(track) {
+  openModal(
+    '<h3 class="modal-title">یادداشت من</h3>' +
+    '<p class="modal-text">' + escapeHtml(track.title) + (track.artist ? " — " + escapeHtml(track.artist) : "") + "</p>" +
+    '<textarea class="modal-input modal-textarea" id="noteInput" rows="4" maxlength="500" placeholder="چیزی درباره این آهنگ بنویس… فقط روی همین دستگاه می‌ماند.">' +
+    escapeHtml(noteOf(track.id)) + "</textarea>" +
+    '<div class="modal-actions">' +
+    '<button class="pill-btn secondary" id="modalCancel" type="button">انصراف</button>' +
+    '<button class="pill-btn" id="noteSave" type="button">ذخیره یادداشت</button></div>'
+  );
+  const input = document.getElementById("noteInput");
+  input.focus();
+  document.getElementById("modalCancel").addEventListener("click", closeModal);
+  document.getElementById("noteSave").addEventListener("click", () => {
+    const text = input.value.trim().slice(0, 500);
+    if (text) trackNotes[String(track.id)] = text; else delete trackNotes[String(track.id)];
+    saveNotes();
+    closeModal();
+    showToast(text ? "یادداشت ذخیره شد" : "یادداشت پاک شد");
+    if (sheetTrack && String(sheetTrack.id) === String(track.id) && !sheet.classList.contains("hidden")) openSheet(sheetTrack);
+  });
+}
 let favorites = new Set();
 try {
   const saved = JSON.parse(localStorage.getItem("om-favorites") || "[]");
@@ -653,6 +679,7 @@ function openTrackMenu(track) {
     item("fav", isFav ? "حذف از علاقه‌مندی‌ها" : "افزودن به علاقه‌مندی‌ها") +
     item("later", laterTracks.has(String(track.id)) ? "حذف از «بعداً گوش بده»" : "بعداً گوش بده") +
     item("hide", hiddenTracks.has(String(track.id)) ? "نمایان‌کردن آهنگ" : "مخفی‌کردن آهنگ") +
+    item("note", noteOf(track.id) ? "یادداشت من •" : "یادداشت من") +
     (track.artist ? item("artist", "همه آهنگ‌های " + escapeHtml(track.artist)) : "") +
     (track.genre ? item("genre", "آهنگ‌های ژانر " + escapeHtml(track.genre)) : "") +
     (track.genre ? item("radio-genre", "رادیو ژانر " + escapeHtml(track.genre)) : "") +
@@ -678,6 +705,7 @@ function openTrackMenu(track) {
     btn.addEventListener("click", () => {
       const action = btn.getAttribute("data-menu");
       if (action === "playlist") { addTrackToPlaylist(track); return; }
+      if (action === "note") { openNoteEditor(track); return; }
       closeModal();
       if (action === "play") toggleTrack(track);
       else if (action === "sheet") openSheet(track);
@@ -3539,6 +3567,9 @@ function openSheet(track) {
       (laterTracks.has(String(track.id)) ? "در «بعداً گوش بده»" : "بعداً گوش بده") + "</button>" +
     '<button class="sheet-sleep" type="button" id="sheetRadio">' + ICONS.shuffle + "رادیو این آهنگ</button>" +
     '<button class="sheet-sleep" type="button" id="sheetCopyInfo">' + ICONS.source + "کپی اطلاعات آهنگ</button>" +
+    '<button class="sheet-sleep' + (noteOf(track.id) ? " is-on" : "") + '" type="button" id="sheetNote">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>' +
+      "یادداشت من</button>" +
     '<button class="sheet-sleep' + (abLoop && String(abLoop.id) === String(track.id) ? " is-on" : "") +
       '" type="button" id="sheetAB" aria-pressed="' + !!(abLoop && String(abLoop.id) === String(track.id)) + '">' +
       ICONS.repeat + (abLoop && String(abLoop.id) === String(track.id)
@@ -3548,6 +3579,8 @@ function openSheet(track) {
       ICONS.sleep + (sleepMinutes === -1 ? "خواب: پایان آهنگ" : sleepMinutes > 0 ? "خواب: " + faNum(Math.max(1, Math.ceil((sleepEndsAt - Date.now()) / 60000))) + " دقیقه" : "تایمر خواب") +
       "</button></div>" +
     (track.description ? '<p class="sheet-desc">' + escapeHtml(track.description) + "</p>" : "") +
+    (noteOf(track.id) ? '<button class="sheet-note" type="button" id="sheetNoteBox"><span class="sheet-note-label">یادداشت من</span>' +
+      escapeHtml(noteOf(track.id)) + "</button>" : "") +
     (rows.length ? '<dl class="sheet-rows">' + rows.map(([k, v, kind]) =>
       "<div><dt>" + k + "</dt><dd>" + (kind
         ? '<button class="sheet-row-link" type="button" data-sheet-filter="' + kind + '">' + escapeHtml(v) + "</button>"
@@ -3653,6 +3686,9 @@ function openSheet(track) {
     });
   });
   document.getElementById("sheetAddPlaylist").addEventListener("click", () => addTrackToPlaylist(track));
+  document.getElementById("sheetNote").addEventListener("click", () => openNoteEditor(track));
+  const sheetNoteBox = document.getElementById("sheetNoteBox");
+  if (sheetNoteBox) sheetNoteBox.addEventListener("click", () => openNoteEditor(track));
   document.getElementById("sheetRadio").addEventListener("click", () => {
     const similar = similarTracks(track);
     const rest = allTracks.filter((t) => String(t.id) !== String(track.id) &&
