@@ -278,9 +278,7 @@ function renderTracks() {
       '<div class="track-artist">' + escapeHtml(t.artist || "") + "</div>" +
       "</div>" +
       '<div class="track-meta">' +
-      (t.source ? '<span class="chip source-chip">' + ICONS.source + "منبع: " + escapeHtml(t.source) + "</span>" : "") +
       (t.genre ? '<span class="chip" dir="ltr">' + escapeHtml(t.genre) + "</span>" : "") +
-      (t.duration ? '<span class="chip" dir="ltr">' + escapeHtml(t.duration) + "</span>" : "") +
       (t.quality ? '<span class="chip">' + escapeHtml(t.quality) + "</span>" : "") +
       "</div>" +
       '<button class="card-play" type="button" data-play="' + escapeHtml(t.id) + '">' +
@@ -290,6 +288,13 @@ function renderTracks() {
     );
   }).join("");
 
+  els.grid.querySelectorAll(".track-card").forEach((card) => {
+    card.addEventListener("click", (e) => {
+      if (e.target.closest("[data-play]") || e.target.closest("[data-fav]")) return;
+      const track = allTracks.find((t) => String(t.id) === card.getAttribute("data-id"));
+      if (track) openSheet(track);
+    });
+  });
   els.grid.querySelectorAll("[data-play]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const track = allTracks.find((t) => String(t.id) === btn.getAttribute("data-play"));
@@ -682,6 +687,44 @@ if (playAllBtn) playAllBtn.addEventListener("click", () => {
   const first = document.querySelector("[data-play]");
   if (first) first.click();
 });
+
+/* ---------- now playing sheet ---------- */
+const sheet = document.getElementById("sheet");
+const sheetBody = document.getElementById("sheetBody");
+let sheetTrack = null;
+function openSheet(track) {
+  sheetTrack = track;
+  const rows = [];
+  if (track.album) rows.push(["آلبوم", track.album]);
+  if (track.genre) rows.push(["ژانر", track.genre]);
+  if (track.duration) rows.push(["مدت", track.duration]);
+  if (track.quality) rows.push(["کیفیت", track.quality]);
+  if (track.releaseDate) rows.push(["تاریخ انتشار", track.releaseDate]);
+  if (track.language) rows.push(["زبان", track.language]);
+  const isCurrent = currentTrack && currentTrack.id === track.id;
+  const isPlaying = isCurrent && !els.audio.paused;
+  sheetBody.innerHTML =
+    '<div class="sheet-cover">' + coverHtml(track, "sheet-cover-img") + "</div>" +
+    '<h3 class="sheet-title">' + escapeHtml(track.title) + "</h3>" +
+    '<p class="sheet-artist">' + escapeHtml(track.artist || "") + "</p>" +
+    (track.description ? '<p class="sheet-desc">' + escapeHtml(track.description) + "</p>" : "") +
+    '<dl class="sheet-rows">' + rows.map(([k, v]) =>
+      "<div><dt>" + k + "</dt><dd>" + escapeHtml(v) + "</dd></div>").join("") + "</dl>" +
+    (track.source ? '<p class="sheet-source">منبع: ' +
+      (track.sourceUrl && /^https?:\/\//.test(track.sourceUrl)
+        ? '<a href="' + escapeHtml(track.sourceUrl) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(track.source) + "</a>"
+        : escapeHtml(track.source)) + "</p>" : "") +
+    '<button class="sheet-play" id="sheetPlay" type="button">' +
+      (isPlaying ? ICONS.pause + "مکث" : ICONS.play + "پخش") + "</button>";
+  sheet.classList.remove("hidden");
+  document.getElementById("sheetPlay").addEventListener("click", () => {
+    toggleTrack(track);
+    setTimeout(() => { if (sheetTrack) openSheet(sheetTrack); }, 60);
+  });
+}
+function closeSheet() { sheet.classList.add("hidden"); sheetTrack = null; }
+document.getElementById("sheetClose").addEventListener("click", closeSheet);
+sheet.addEventListener("click", (e) => { if (e.target === sheet) closeSheet(); });
 
 /* ---------- init ---------- */
 

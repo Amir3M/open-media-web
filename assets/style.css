@@ -1311,3 +1311,42 @@ input[type="range"]::-moz-range-thumb {
   .player.mini .player-controls { display: contents; }
   .player.mini .player-controls .mode-btn, .player.mini .player-controls .skip-btn { display: none; }
 }
+
+/* ---------- now playing sheet ---------- */
+.track-card { cursor: pointer; }
+.sheet {
+  position: fixed; inset: 0; z-index: 90;
+  background: rgba(0,0,0,0.55);
+  display: flex; align-items: flex-end; justify-content: center;
+}
+.sheet.hidden { display: none; }
+.sheet-card {
+  background: var(--surface); color: var(--text);
+  width: 100%; max-width: 560px; max-height: 92vh; overflow-y: auto;
+  border-radius: 32px 32px 0 0; padding: 22px 22px 34px; position: relative;
+}
+.sheet-close {
+  position: absolute; top: 14px; inset-inline-end: 14px;
+  width: 40px; height: 40px; min-height: 40px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--surface-2); color: var(--text);
+}
+.sheet-close svg { width: 18px; height: 18px; }
+.sheet-cover-img, .sheet-cover .cover-fallback {
+  width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 24px; display: block;
+}
+.sheet-title { font-size: 1.5rem; font-weight: 800; margin-top: 18px; }
+.sheet-artist { color: var(--muted); font-size: 1.05rem; }
+.sheet-desc { margin-top: 10px; color: var(--muted); }
+.sheet-rows { margin-top: 18px; display: grid; gap: 10px; }
+.sheet-rows > div { display: flex; justify-content: space-between; gap: 16px; padding: 10px 14px; background: var(--surface-2); border-radius: 14px; }
+.sheet-rows dt { color: var(--muted); }
+.sheet-rows dd { font-weight: 700; }
+.sheet-source { margin-top: 14px; color: var(--muted); }
+.sheet-source a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.sheet-play {
+  margin-top: 20px; width: 100%; min-height: 56px; border-radius: 999px;
+  background: var(--accent); color: var(--accent-text);
+  font-weight: 800; font-size: 1.05rem;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.sheet-play svg { width: 20px; height: 20px; }

@@ -14,7 +14,7 @@
   <title>OPEN MEDIA</title>
   <meta name="description" content="OPEN MEDIA — گوش دادن به موسیقی با منبع مشخص، بدون نیاز به حساب کاربری.">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
-  <link rel="stylesheet" href="assets/style.css?v=27">
+  <link rel="stylesheet" href="assets/style.css?v=28">
   <script>
     (function () {
       var saved = null;
@@ -104,8 +104,17 @@
     </div>
   </div>
 
+  <div class="sheet hidden" id="sheet" role="dialog" aria-modal="true" aria-label="صفحه پخش">
+    <div class="sheet-card">
+      <button class="sheet-close" id="sheetClose" type="button" aria-label="بستن">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+      <div id="sheetBody"></div>
+    </div>
+  </div>
+
   <audio id="audio" preload="metadata"></audio>
-  <script src="assets/app.js?v=27"></script>
+  <script src="assets/app.js?v=28"></script>
   <script>
     document.addEventListener("click", function (e) {
       if (e.target.closest && e.target.closest("[data-play]")) {
