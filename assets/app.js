@@ -1690,10 +1690,13 @@ function playTrack(track, opts) {
   }
   setPlayIcon();
   renderTracks();
+  gaplessPreloadedFor = "";
+  preloadNextTrack(false);
 }
 
 let preloadAudio = null;
-function preloadNextTrack() {
+let gaplessPreloadedFor = "";
+function preloadNextTrack(full) {
   try {
     if (omSettings.dataSaver) return;
     const conn = navigator.connection;
@@ -1703,8 +1706,10 @@ function preloadNextTrack() {
     const i = q.findIndex((t) => String(t.id) === String(currentTrack.id));
     const next = q[(i + 1) % q.length];
     if (!next || !next.streamUrl || String(next.id) === String(currentTrack.id)) return;
-    if (!preloadAudio) { preloadAudio = new Audio(); preloadAudio.preload = "metadata"; }
+    if (!preloadAudio) preloadAudio = new Audio();
+    preloadAudio.preload = full ? "auto" : "metadata";
     if (preloadAudio.src !== next.streamUrl) preloadAudio.src = next.streamUrl;
+    else if (full) preloadAudio.load();
     if (next.cover) { const img = new Image(); img.src = next.cover; }
   } catch (e) { /* preload is best-effort */ }
 }
@@ -1967,6 +1972,12 @@ els.audio.addEventListener("timeupdate", () => {
   }
   saveLastPosition();
   updatePositionState(false);
+  if (currentTrack && Number.isFinite(duration) && duration > 0 &&
+      duration - els.audio.currentTime <= 30 && !els.audio.paused &&
+      gaplessPreloadedFor !== String(currentTrack.id)) {
+    gaplessPreloadedFor = String(currentTrack.id);
+    preloadNextTrack(true);
+  }
 });
 
 els.progress.addEventListener("input", () => {
