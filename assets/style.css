@@ -889,3 +889,33 @@ input[type="range"]::-moz-range-thumb {
 }
 .site-footer p { margin: 0 0 6px; }
 .site-footer a { color: inherit; font-weight: 700; text-decoration: none; }
+
+/* ---------- turquoise glitter ---------- */
+:root {
+  --accent-glitter:
+    radial-gradient(circle at 18% 28%, rgba(255,255,255,.95) 0 1.2px, transparent 2.2px),
+    radial-gradient(circle at 72% 18%, rgba(255,255,255,.85) 0 1px, transparent 2px),
+    radial-gradient(circle at 42% 68%, rgba(255,255,255,.9) 0 1.1px, transparent 2.1px),
+    radial-gradient(circle at 86% 62%, rgba(204,251,241,.95) 0 1.3px, transparent 2.3px),
+    radial-gradient(circle at 28% 88%, rgba(255,255,255,.8) 0 1px, transparent 2px),
+    radial-gradient(circle at 58% 38%, rgba(153,246,228,.9) 0 1px, transparent 2px),
+    linear-gradient(135deg, #5eead4 0%, #2dd4bf 45%, #0d9488 100%);
+  --accent-glitter-size: 46px 46px, 58px 58px, 52px 52px, 64px 64px, 50px 50px, 70px 70px, 100% 100%;
+}
+[data-theme="light"] {
+  --accent-glitter:
+    radial-gradient(circle at 18% 28%, rgba(255,255,255,.95) 0 1.2px, transparent 2.2px),
+    radial-gradient(circle at 72% 18%, rgba(255,255,255,.85) 0 1px, transparent 2px),
+    radial-gradient(circle at 42% 68%, rgba(255,255,255,.9) 0 1.1px, transparent 2.1px),
+    radial-gradient(circle at 86% 62%, rgba(204,251,241,.95) 0 1.3px, transparent 2.3px),
+    radial-gradient(circle at 28% 88%, rgba(255,255,255,.8) 0 1px, transparent 2px),
+    radial-gradient(circle at 58% 38%, rgba(153,246,228,.9) 0 1px, transparent 2px),
+    linear-gradient(135deg, #2dd4bf 0%, #14b8a6 45%, #0f766e 100%);
+}
+.logo-mark,
+.card-play,
+.pill-btn:not(.secondary):not(.danger),
+.play-btn {
+  background: var(--accent-glitter);
+  background-size: var(--accent-glitter-size);
+}
