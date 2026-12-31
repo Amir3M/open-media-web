@@ -373,9 +373,12 @@ function renderPlaylists() {
       '<span class="playlist-cover">' + cover + "</span>" +
       '<span class="playlist-name">' + escapeHtml(p.name) + "</span>" +
       '<span class="playlist-count">' + (p.pinned ? "سنجاق · " : "") + faNum(tracks.length) + " آهنگ" +
-      (!p.pinned && tracks.reduce((sum, t) => sum + durationSecOf(t), 0) > 0
-        ? " · " + faDuration(tracks.reduce((sum, t) => sum + durationSecOf(t), 0))
-        : "") + "</span></button>";
+      (() => {
+        const plays = tracks.reduce((sum, t) => sum + (Number(listenStats.plays[String(t.id)]) || 0), 0);
+        if (plays > 0) return " · " + faNum(plays) + " پخش";
+        const total = tracks.reduce((sum, t) => sum + durationSecOf(t), 0);
+        return !p.pinned && total > 0 ? " · " + faDuration(total) : "";
+      })() + "</span></button>";
   }).join("");
   row.innerHTML = (q && !ordered.length
       ? '<p class="playlist-empty">پلی‌لیستی با این اسم پیدا نشد.</p>' : "") + cards +
