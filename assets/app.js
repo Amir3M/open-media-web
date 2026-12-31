@@ -86,7 +86,7 @@ try {
   const savedRepeat = localStorage.getItem("om-repeat");
   if (savedRepeat === "all" || savedRepeat === "one") repeatMode = savedRepeat;
 } catch (e) { /* ignore */ }
-const omSettings = { autoplayNext: true, resume: true, dataSaver: false, endlessSimilar: false, crossfade: false, reduceMotion: false };
+const omSettings = { autoplayNext: true, resume: true, dataSaver: false, endlessSimilar: false, crossfade: false, reduceMotion: false, showNew: true, showRecent: true, showForYou: true };
 try {
   omSettings.autoplayNext = localStorage.getItem("om-autoplay-next") !== "0";
   omSettings.resume = localStorage.getItem("om-resume") !== "0";
@@ -94,6 +94,9 @@ try {
   omSettings.endlessSimilar = localStorage.getItem("om-endless-similar") === "1";
   omSettings.crossfade = localStorage.getItem("om-crossfade") === "1";
   omSettings.reduceMotion = localStorage.getItem("om-reduce-motion") === "1";
+  omSettings.showNew = localStorage.getItem("om-show-new") !== "0";
+  omSettings.showRecent = localStorage.getItem("om-show-recent") !== "0";
+  omSettings.showForYou = localStorage.getItem("om-show-foryou") !== "0";
 } catch (e) { /* ignore */ }
 document.documentElement.classList.toggle("reduce-motion", !!omSettings.reduceMotion);
 let textSize = "normal";
@@ -1082,7 +1085,7 @@ function renderForYou() {
   const box = document.getElementById("forYouBox");
   if (!section || !box) return;
   const hasSignals = favoriteCount() > 0 || followedArtists.size > 0 || totalPlays() > 0 || recentIds.length > 0;
-  if (!allTracks.length) {
+  if (!allTracks.length || !omSettings.showForYou) {
     section.classList.add("hidden");
     box.innerHTML = "";
     return;
@@ -1239,7 +1242,7 @@ function renderRecent() {
   if (!section || !row) return;
   const byId = new Map(allTracks.map((t) => [String(t.id), t]));
   const tracks = recentIds.map((id) => byId.get(id)).filter(Boolean).slice(0, 12);
-  if (!tracks.length) {
+  if (!tracks.length || !omSettings.showRecent) {
     section.classList.add("hidden");
     row.innerHTML = "";
     return;
@@ -1297,7 +1300,7 @@ function renderNewest() {
   const row = document.getElementById("newRow");
   if (!section || !row) return;
   const tracks = newestTracks();
-  if (tracks.length < 3) {
+  if (tracks.length < 3 || !omSettings.showNew) {
     section.classList.add("hidden");
     row.innerHTML = "";
     return;
@@ -3719,6 +3722,9 @@ function openSettings() {
     row("endlessSimilar", "ادامه با آهنگ‌های مشابه", "وقتی صف تمام شد، آهنگ مشابه پخش شود") +
     row("crossfade", "محو شدن بین آهنگ‌ها", "پایان هر آهنگ آرام کم و بعدی آرام زیاد شود") +
     row("reduceMotion", "کاهش حرکت", "انیمیشن‌ها و اسکرول نرم خاموش شوند") +
+    row("showNew", "بخش تازه‌ها", "نمایش تازه‌ترین آهنگ‌ها در خانه") +
+    row("showRecent", "بخش اخیراً گوش دادی", "نمایش سابقه گوش دادن در خانه") +
+    row("showForYou", "بخش برای تو", "پیشنهادها و میکس‌های شخصی در خانه") +
     '<button class="modal-item setting-row" type="button" id="textSizeBtn"><span>اندازه متن' +
     '<span class="setting-desc">برای خوانایی بهتر روی گوشی</span></span>' +
     '<span class="setting-state is-on">' + (textSize === "xlarge" ? "خیلی بزرگ" : textSize === "large" ? "بزرگ" : "معمولی") + "</span></button>" +
@@ -3740,7 +3746,7 @@ function openSettings() {
     applyTextSize();
     openSettings();
   });
-  const keys = { autoplayNext: "om-autoplay-next", resume: "om-resume", dataSaver: "om-data-saver", endlessSimilar: "om-endless-similar", crossfade: "om-crossfade", reduceMotion: "om-reduce-motion" };
+  const keys = { autoplayNext: "om-autoplay-next", resume: "om-resume", dataSaver: "om-data-saver", endlessSimilar: "om-endless-similar", crossfade: "om-crossfade", reduceMotion: "om-reduce-motion", showNew: "om-show-new", showRecent: "om-show-recent", showForYou: "om-show-foryou" };
   modalCard.querySelectorAll("[data-setting]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const key = btn.getAttribute("data-setting");
@@ -3748,6 +3754,9 @@ function openSettings() {
       try { localStorage.setItem(keys[key], omSettings[key] ? "1" : "0"); } catch (e) { /* ignore */ }
       if (key === "reduceMotion") {
         document.documentElement.classList.toggle("reduce-motion", omSettings.reduceMotion);
+      }
+      if (key === "showNew" || key === "showRecent" || key === "showForYou") {
+        renderNewest(); renderRecent(); renderForYou();
       }
       openSettings();
     });
