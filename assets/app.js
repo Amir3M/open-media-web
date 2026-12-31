@@ -3571,6 +3571,7 @@ function openQueue() {
       '<button class="queue-main" type="button" data-queue-index="' + i + '">' +
       '<span class="queue-text"><span class="queue-title">' + escapeHtml(t.title) + "</span>" +
       '<span class="queue-artist">' + escapeHtml(t.artist || "") + "</span></span></button>" +
+      (t.duration ? '<span class="queue-duration" dir="ltr">' + escapeHtml(String(t.duration).replace(/[0-9]/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[d])) + "</span>" : "") +
       tools + "</div>";
   }).join("");
   const totalSec = q.reduce((sum, t) => sum + durationSecOf(t), 0);

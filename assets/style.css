@@ -2201,3 +2201,5 @@ body::after {
   left: 0 !important; right: 0 !important; width: 100% !important;
   transform: none !important;
 }
+
+.queue-duration { color: var(--muted); font-size: 0.8rem; white-space: nowrap; }
