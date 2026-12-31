@@ -2099,6 +2099,21 @@ function renderTracks() {
     return;
   }
 
+  const searchTools = document.getElementById("searchTools");
+  if (searchTools) {
+    const q = els.search ? els.search.value.trim() : "";
+    if (q && visible.length > 1) {
+      searchTools.classList.remove("hidden");
+      searchTools.innerHTML =
+        '<button class="pill-btn" id="searchPlayAll" type="button">' + ICONS.play + "پخش نتایج</button>" +
+        '<button class="pill-btn secondary" id="searchShuffle" type="button">' + ICONS.shuffle + "تصادفی</button>";
+      document.getElementById("searchPlayAll").addEventListener("click", () => playList(visibleTracks(), false));
+      document.getElementById("searchShuffle").addEventListener("click", () => playList(visibleTracks(), true));
+    } else {
+      searchTools.classList.add("hidden");
+      searchTools.innerHTML = "";
+    }
+  }
   els.stateBox.classList.add("hidden");
   els.grid.innerHTML = visible.slice(0, displayLimit).map((t) => {
     const isCurrent = currentTrack && currentTrack.id === t.id;

@@ -2229,4 +2229,4 @@ body::after {
 /* v190 skip link + lazy card rendering */
 .skip-link{position:fixed;top:-60px;inset-inline-start:16px;z-index:200;background:var(--accent);color:#fff;padding:10px 18px;border-radius:999px;font-weight:700;text-decoration:none}
 .skip-link:focus{top:calc(env(safe-area-inset-top,0px) + 10px)}
-.track-card{content-visibility:auto;contain-intrinsic-size:auto 320px}
+.track-card{content-visibility:auto;contain-intrinsic-block-size:auto 320px}
