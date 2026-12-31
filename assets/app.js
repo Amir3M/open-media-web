@@ -649,6 +649,61 @@ function importBackup(file) {
   }).catch(() => showToast("این فایل پشتیبان معتبر نیست"));
 }
 
+function importM3u(file) {
+  file.text().then((text) => {
+    let name = "پلی‌لیست واردشده";
+    const entries = [];
+    let pendingTitle = "";
+    String(text).split(/\r?\n/).forEach((raw) => {
+      const line = raw.trim();
+      if (!line) return;
+      if (line.startsWith("#PLAYLIST:")) name = line.slice(10).trim() || name;
+      else if (line.startsWith("#EXTINF:")) {
+        const comma = line.indexOf(",");
+        pendingTitle = comma >= 0 ? line.slice(comma + 1).trim() : "";
+      } else if (!line.startsWith("#")) {
+        entries.push({ url: line, title: pendingTitle });
+        pendingTitle = "";
+      }
+    });
+    const byUrl = new Map(allTracks.map((t) => [String(t.streamUrl || "").trim(), t]));
+    const matched = [];
+    let unmatched = 0;
+    entries.forEach((entry) => {
+      let track = byUrl.get(entry.url);
+      if (!track && entry.title) {
+        const wanted = normalizeText(entry.title);
+        track = allTracks.find((t) => {
+          const full = normalizeText((t.artist || "") + " - " + (t.title || ""));
+          const titleOnly = normalizeText(t.title || "");
+          return wanted === full || wanted === titleOnly ||
+            (titleOnly && wanted.includes(titleOnly));
+        });
+      }
+      if (track && !matched.includes(String(track.id))) matched.push(String(track.id));
+      else if (!track) unmatched += 1;
+    });
+    if (!matched.length) {
+      showToast("هیچ آهنگی از این فایل در کاتالوگ پیدا نشد");
+      return;
+    }
+    const playlist = createPlaylist(name);
+    playlist.trackIds = matched;
+    savePlaylists();
+    renderPlaylists();
+    showToast("پلی‌لیست «" + name + "» ساخته شد: " + faNum(matched.length) + " آهنگ" +
+      (unmatched ? "، " + faNum(unmatched) + " پیدا نشد" : ""));
+  }).catch(() => showToast("این فایل M3U خوانده نشد"));
+}
+const importM3uBtn = document.getElementById("importM3uBtn");
+const importM3uFile = document.getElementById("importM3uFile");
+if (importM3uBtn && importM3uFile) {
+  importM3uBtn.addEventListener("click", () => importM3uFile.click());
+  importM3uFile.addEventListener("change", () => {
+    if (importM3uFile.files && importM3uFile.files[0]) importM3u(importM3uFile.files[0]);
+    importM3uFile.value = "";
+  });
+}
 const exportBtn = document.getElementById("exportBtn");
 if (exportBtn) exportBtn.addEventListener("click", exportBackup);
 const importBtn = document.getElementById("importBtn");

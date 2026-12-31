@@ -19,7 +19,7 @@
   <meta property="og:image" content="icons/icon-512.png">
   <meta name="twitter:card" content="summary">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
-  <link rel="stylesheet" href="assets/style.css?v=95">
+  <link rel="stylesheet" href="assets/style.css?v=96">
   <script>
     (function () {
       var saved = null;
@@ -101,6 +101,8 @@
         <button class="tool-btn" id="exportBtn" type="button">خروجی پشتیبان</button>
         <button class="tool-btn" id="importBtn" type="button">ورودی</button>
         <input type="file" id="importFile" accept="application/json,.json" hidden>
+        <button class="tool-btn" id="importM3uBtn" type="button">ورودی M3U</button>
+        <input type="file" id="importM3uFile" accept=".m3u,.m3u8,audio/x-mpegurl,text/plain" hidden>
       </div>
     </div>
     <nav id="playlistRow" class="playlist-row" aria-label="پلی‌لیست‌های من"></nav>
@@ -181,7 +183,7 @@
   <div class="toast hidden" id="toast" role="status"></div>
 
   <audio id="audio" preload="metadata"></audio>
-  <script src="assets/app.js?v=95"></script>
+  <script src="assets/app.js?v=96"></script>
   <script>
     document.addEventListener("click", function (e) {
       if (e.target.closest && e.target.closest("[data-play]")) {
