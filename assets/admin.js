@@ -613,6 +613,7 @@ function renderList() {
       (published ? ICONS.eyeOff + "پیش‌نویس کن" : ICONS.eye + "منتشر کن") +
       "</button>" +
       '<button class="small-btn" type="button" data-action="edit">' + ICONS.edit + "ویرایش</button>" +
+      '<button class="small-btn" type="button" data-action="duplicate">تکثیر</button>' +
       '<button class="small-btn danger" type="button" data-action="delete">' + ICONS.trash + "حذف</button>" +
       "</div>" +
       "</div>"
@@ -658,6 +659,14 @@ async function handleRowAction(id, action, btn) {
   } else if (action === "toggle") {
     track.status = track.status === "published" ? "draft" : "published";
     track.updatedAt = new Date().toISOString();
+  } else if (action === "duplicate") {
+    const copy = JSON.parse(JSON.stringify(track));
+    copy.id = "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    copy.title = (track.title || "") + " (کپی)";
+    copy.status = "draft";
+    copy.createdAt = new Date().toISOString();
+    copy.updatedAt = copy.createdAt;
+    tracks.splice(tracks.indexOf(track) + 1, 0, copy);
   }
 
   btn.disabled = true;
@@ -665,9 +674,11 @@ async function handleRowAction(id, action, btn) {
     await saveTracks(
       action === "delete"
         ? "Delete track: " + (track.title || "")
-        : "Set status " + track.status + ": " + (track.title || "")
+        : action === "duplicate"
+          ? "Duplicate track as draft: " + (track.title || "")
+          : "Set status " + track.status + ": " + (track.title || "")
     );
-    showNotice("success", action === "delete" ? "آهنگ حذف شد." : "وضعیت انتشار به‌روز شد.");
+    showNotice("success", action === "delete" ? "آهنگ حذف شد." : action === "duplicate" ? "کپی پیش‌نویس ساخته شد؛ ویرایشش کن و منتشر کن." : "وضعیت انتشار به‌روز شد.");
     renderList();
   } catch (err) {
     tracks = previous;
