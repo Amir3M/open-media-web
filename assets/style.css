@@ -2129,3 +2129,7 @@ body::before { display: none !important; }
 
 /* profile is its own page: hide the island topbar while it is open */
 body:has(.profile-page:not(.hidden)) .topbar { visibility: hidden; pointer-events: none; }
+
+/* top bar and bottom player stay centered */
+.topbar { max-width: 920px; margin-inline: auto; width: 100%; }
+.player { margin-inline: auto; }
