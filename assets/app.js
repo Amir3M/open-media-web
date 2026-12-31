@@ -1181,12 +1181,45 @@ function renderStats() {
         '<span class="weekday-label">' + label + " · " + faNum(n) + "</span></span>").join("") +
       "</div></div>"
     : "";
+  /* monthly recap (last 30 days, on-device history) */
+  const monthHist = (listenStats.history || []).filter((e) => nowTs - e.ts <= 30 * 86400000 && byId.has(String(e.id)));
+  let monthSec = 0; let activeDays = 0;
+  for (let i = 0; i < 30; i += 1) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    const s = Number(dailySec[dayKey(d)]) || 0;
+    monthSec += s;
+    if (s >= 60) activeDays += 1;
+  }
+  const monthArtists = new Set(); const monthGenres = new Set(); const monthCounts = {};
+  monthHist.forEach((e) => {
+    const t = byId.get(String(e.id));
+    if (t.artist) monthArtists.add(t.artist);
+    if (t.genre) monthGenres.add(t.genre);
+    monthCounts[e.id] = (monthCounts[e.id] || 0) + 1;
+  });
+  const monthTop = Object.entries(monthCounts).sort((a, b) => b[1] - a[1])[0] || null;
+  const monthTopTrack = monthTop ? byId.get(String(monthTop[0])) : null;
+  const recapText = monthHist.length >= 5
+    ? "خلاصه ماه من در OPEN MEDIA: " + faNum(monthHist.length) + " بار پخش، " +
+      faNum(monthArtists.size) + " خواننده" +
+      (monthGenres.size ? "، " + faNum(monthGenres.size) + " ژانر" : "") +
+      (monthSec >= 60 ? "، حدود " + faNum(Math.round(monthSec / 60)) + " دقیقه گوش دادن" : "") +
+      (activeDays ? " در " + faNum(activeDays) + " روز" : "") +
+      (monthTopTrack ? ". پرپخش‌ترین: «" + monthTopTrack.title + "»" +
+        (monthTopTrack.artist ? " از " + monthTopTrack.artist : "") : "")
+    : "";
+  const recapHtml = recapText
+    ? '<div class="goal-box"><div class="goal-head"><span>خلاصه ماه تو</span>' +
+      '<span>۳۰ روز گذشته</span></div>' +
+      '<p class="goal-streak" style="margin:0 0 10px">' + escapeHtml(recapText) + "</p>" +
+      '<button class="tool-btn" id="recapShareBtn" type="button">اشتراک‌گذاری خلاصه ماه</button></div>'
+    : "";
   box.innerHTML =
     '<div class="stats-grid">' +
     '<div class="stat-tile"><span class="stat-value">' + faNum(plays) + '</span><span class="stat-label">بار پخش</span></div>' +
     '<div class="stat-tile"><span class="stat-value">' + timeLabel + '</span><span class="stat-label">گوش دادن</span></div>' +
     '<div class="stat-tile"><span class="stat-value">' + faNum(favorites.size ? favoriteCount() : 0) + '</span><span class="stat-label">علاقه‌مندی</span></div>' +
-    "</div>" + weeklyChartHtml() + goalHtml + weekdayHtml + hourHtml + backupHtml +
+    "</div>" + weeklyChartHtml() + goalHtml + recapHtml + weekdayHtml + hourHtml + backupHtml +
     (topGenres.length
       ? '<div class="fav-genres"><span class="fav-genres-label">ژانرهای محبوب تو:</span>' +
         topGenres.map(([g, n]) =>
@@ -1258,6 +1291,17 @@ function renderStats() {
     try { localStorage.setItem("om-weekly-goal", String(next)); } catch (e) {}
     showToast("هدف هفته شد " + faNum(next) + " دقیقه");
     renderStats();
+  });
+  const recapBtn = document.getElementById("recapShareBtn");
+  if (recapBtn) recapBtn.addEventListener("click", () => {
+    const url = location.origin + location.pathname;
+    if (navigator.share) {
+      navigator.share({ title: "خلاصه ماه من", text: recapText, url }).catch(() => {});
+    } else if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(recapText + "\n" + url)
+        .then(() => showToast("خلاصه ماه کپی شد"))
+        .catch(() => showToast("کپی نشد؛ دوباره تلاش کن"));
+    } else showToast(recapText);
   });
   const histBtn = document.getElementById("historyExportBtn");
   if (histBtn) histBtn.addEventListener("click", () => {
