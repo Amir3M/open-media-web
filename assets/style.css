@@ -1808,10 +1808,17 @@ body.no-scroll { overflow: hidden; }
 .genre-row { display: flex; gap: 12px; overflow-x: auto; padding: 4px 2px 14px; scrollbar-width: none; }
 .genre-row::-webkit-scrollbar { display: none; }
 .genre-card {
-  flex: 0 0 128px; display: flex; flex-direction: column; gap: 2px; text-align: start;
+  position: relative; flex: 0 0 128px; text-align: start;
   background: var(--surface); border: 1px solid var(--glass-border); border-radius: 20px;
   padding: 12px; color: var(--text);
 }
+.genre-card-main { display: flex; flex-direction: column; gap: 2px; width: 100%; text-align: start; background: none; border: 0; padding: 0; color: inherit; cursor: pointer; }
+.genre-card-play {
+  position: absolute; inset-inline-end: 18px; top: 92px; width: 38px; height: 38px; border-radius: 50%;
+  border: 0; background: var(--accent); color: var(--on-accent, #04211d); display: grid; place-items: center; cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0,0,0,.28);
+}
+.genre-card-play svg { width: 18px; height: 18px; }
 .genre-card.is-active { border-color: var(--accent); background: var(--surface-2); }
 .genre-card-cover { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 14px; display: block; margin-bottom: 8px; }
 .genre-card-name { font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

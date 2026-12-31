@@ -1346,13 +1346,24 @@ function renderGenreFilter() {
       .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
     genreRow.innerHTML = sorted.map(([genre, count]) => {
       const sample = allTracks.find((t) => String(t.genre || "").trim() === genre);
-      return '<button class="genre-card' + (activeGenre === genre ? " is-active" : "") +
-        '" type="button" data-genre-card="' + escapeHtml(genre) +
+      return '<div class="genre-card' + (activeGenre === genre ? " is-active" : "") + '">' +
+        '<button class="genre-card-main" type="button" data-genre-card="' + escapeHtml(genre) +
         '" aria-pressed="' + (activeGenre === genre) + '">' +
         (sample ? coverHtml(sample, "genre-card-cover") : "") +
         '<span class="genre-card-name">' + escapeHtml(genre) + "</span>" +
-        '<span class="genre-card-count">' + faNum(count) + " آهنگ</span></button>";
+        '<span class="genre-card-count">' + faNum(count) + " آهنگ</span></button>" +
+        '<button class="genre-card-play" type="button" data-genre-play="' + escapeHtml(genre) +
+        '" aria-label="پخش تصادفی ' + escapeHtml(genre) + '">' + ICONS.play + "</button></div>";
     }).join("");
+    genreRow.querySelectorAll("[data-genre-play]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const genre = btn.getAttribute("data-genre-play") || "";
+        const tracks = allTracks.filter((t) => String(t.genre || "").trim() === genre);
+        if (!tracks.length) return;
+        playList(tracks, true);
+        showToast("رادیو " + genre + " شروع شد");
+      });
+    });
     genreRow.querySelectorAll("[data-genre-card]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const genre = btn.getAttribute("data-genre-card") || "";
