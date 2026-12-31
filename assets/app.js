@@ -2010,7 +2010,7 @@ function openSheet(track) {
     '<div class="sheet-cover">' + coverHtml(track, "sheet-cover-img") + "</div>" +
     '<div class="sheet-head"><div class="sheet-head-text">' +
     '<h3 class="sheet-title">' + escapeHtml(track.title) + "</h3>" +
-    '<p class="sheet-artist">' + escapeHtml(track.artist || "") + "</p></div>" +
+    (track.artist ? '<button class="sheet-artist sheet-artist-link" type="button" id="sheetArtist" aria-label="همه آهنگ‌های ' + escapeHtml(track.artist) + '">' + escapeHtml(track.artist) + "</button>" : "") + "</div>" +
     '<button class="mode-btn sheet-fav" type="button" id="sheetShare" aria-label="اشتراک‌گذاری آهنگ">' + ICONS.share + "</button>" +
     '<button class="mode-btn sheet-fav' + (isFav ? " is-fav" : "") + '" type="button" id="sheetFav" aria-pressed="' + isFav +
     '" aria-label="' + (isFav ? "حذف از علاقه‌مندی‌ها" : "افزودن به علاقه‌مندی‌ها") + '">' +
@@ -2100,6 +2100,16 @@ function openSheet(track) {
   if (sheetFollowBtn) sheetFollowBtn.addEventListener("click", () => {
     toggleFollowArtist(track.artist);
     if (sheetTrack) openSheet(sheetTrack);
+  });
+  const sheetArtistBtn = document.getElementById("sheetArtist");
+  if (sheetArtistBtn) sheetArtistBtn.addEventListener("click", () => {
+    activeArtist = String(track.artist || "").trim();
+    activeGenre = "";
+    if (els.search) els.search.value = "";
+    if (els.searchClear) els.searchClear.classList.add("hidden");
+    closeSheet();
+    renderGenreFilter(); renderPlaylists(); renderTracks();
+    document.getElementById("sectionTitle").scrollIntoView({ behavior: "smooth", block: "start" });
   });
   document.getElementById("sheetShare").addEventListener("click", () => shareTrack(track));
   sheetBody.querySelectorAll("[data-similar]").forEach((btn) => {
