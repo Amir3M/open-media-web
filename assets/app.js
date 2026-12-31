@@ -66,6 +66,7 @@ let activeGenre = "";
 let activeArtist = "";
 let activeAlbum = "";
 let sortMode = "catalog";
+let searchFavOnly = false;
 let displayLimit = 60;
 let displaySignature = "";
 try { const sm = localStorage.getItem("om-sort"); if (["catalog","new","old","title","artist","short","long"].includes(sm)) sortMode = sm; } catch (e) {}
@@ -1563,6 +1564,7 @@ function visibleTracks() {
   const playlist = activePlaylist();
   const base = playlist ? playlistTracks(playlist) : allTracks;
   const filtered = base.filter((t) => {
+    if (searchFavOnly && !favorites.has(String(t.id))) return false;
     if (playlist) {
       if (!query) return true;
       return [t.title, t.artist, t.genre, t.source]
@@ -1701,7 +1703,7 @@ function renderTracks() {
   renderGenreTools();
   renderArtistTools();
   const visible = visibleTracks();
-  const signature = [els.search ? els.search.value.trim() : "", activeGenre, activeArtist, activeAlbum, sortMode].join("|");
+  const signature = [els.search ? els.search.value.trim() : "", activeGenre, activeArtist, activeAlbum, sortMode, searchFavOnly ? "fav" : ""].join("|");
   if (signature !== displaySignature) { displaySignature = signature; displayLimit = 60; }
   if (els.sectionTitle) {
     const query = els.search ? els.search.value.trim() : "";
@@ -1711,6 +1713,8 @@ function renderTracks() {
       ? "آهنگ‌های " + activeArtist
       : query
       ? "نتایج جست‌وجو (" + visible.length.toLocaleString("fa-IR") + ")"
+      : searchFavOnly
+      ? "علاقه‌مندی‌ها (" + visible.length.toLocaleString("fa-IR") + ")"
       : activeGenre === FAV_FILTER
         ? "علاقه‌مندی‌ها"
         : activeGenre === FOLLOW_FILTER
@@ -3085,6 +3089,18 @@ if (els.search) {
 }
 if (els.searchClear) {
   els.searchClear.addEventListener("click", () => { clearSearch(); focusSearch(); });
+}
+const searchFavBtn = document.getElementById("searchFav");
+if (searchFavBtn) {
+  searchFavBtn.innerHTML = ICONS.heart;
+  searchFavBtn.addEventListener("click", () => {
+    searchFavOnly = !searchFavOnly;
+    searchFavBtn.classList.toggle("is-on", searchFavOnly);
+    searchFavBtn.innerHTML = searchFavOnly ? ICONS.heartFilled : ICONS.heart;
+    searchFavBtn.setAttribute("aria-pressed", String(searchFavOnly));
+    renderTracks();
+    if (searchFavOnly && !favoriteCount()) showToast("هنوز علاقه‌مندی نداری؛ روی قلب آهنگ‌ها بزن");
+  });
 }
 document.addEventListener("keydown", (e) => {
   const tag = (e.target && e.target.tagName) || "";
