@@ -2014,9 +2014,18 @@ paintProgress();
   });
 });
 
+try {
+  const savedVolume = Number(localStorage.getItem("om-volume"));
+  if (Number.isFinite(savedVolume) && savedVolume >= 0 && savedVolume <= 1 &&
+      localStorage.getItem("om-volume") !== null) {
+    els.audio.volume = savedVolume;
+    els.volume.value = savedVolume;
+  }
+} catch (e) { /* ignore */ }
 els.volume.addEventListener("input", () => {
   els.audio.volume = Number(els.volume.value);
   if (sleepPreFadeVolume !== null) sleepPreFadeVolume = els.audio.volume;
+  try { localStorage.setItem("om-volume", String(els.audio.volume)); } catch (e) { /* ignore */ }
 });
 
 /* ---------- sleep timer (v26) ---------- */
@@ -2686,6 +2695,15 @@ document.addEventListener("keydown", (e) => {
     if (!sheet.classList.contains("hidden") && sheetTrack) openSheet(sheetTrack);
   } else if (key === "q") {
     openQueue();
+  } else if (key === "arrowup" || key === "arrowdown") {
+    e.preventDefault();
+    const delta = key === "arrowup" ? 0.1 : -0.1;
+    els.audio.muted = false;
+    els.audio.volume = Math.min(1, Math.max(0, Math.round((els.audio.volume + delta) * 10) / 10));
+    els.volume.value = els.audio.volume;
+    if (sleepPreFadeVolume !== null) sleepPreFadeVolume = els.audio.volume;
+    try { localStorage.setItem("om-volume", String(els.audio.volume)); } catch (err) { /* ignore */ }
+    showToast("صدا: " + faNum(Math.round(els.audio.volume * 100)) + "٪");
   } else if (key === "m") {
     els.audio.muted = !els.audio.muted;
     showToast(els.audio.muted ? "صدا قطع شد" : "صدا وصل شد");
@@ -2701,7 +2719,7 @@ function openShortcutsHelp() {
   const rows = [
     ["Space", "پخش / مکث"], ["← / →", "۱۰ ثانیه جلو / عقب"],
     ["N / P", "آهنگ بعدی / قبلی"], ["F", "علاقه‌مندی آهنگ جاری"],
-    ["M", "قطع / وصل صدا"], ["S", "پخش تصادفی"], ["R", "تکرار"],
+    ["M", "قطع / وصل صدا"], ["↑ / ↓", "کم و زیاد کردن صدا"], ["S", "پخش تصادفی"], ["R", "تکرار"],
     ["Q", "صف پخش"], ["/", "جست‌وجو"], ["?", "همین راهنما"], ["Esc", "بستن"]
   ].map((r) => '<div class="shortcut-row"><span>' + r[1] + '</span><kbd dir="ltr">' + r[0] + "</kbd></div>").join("");
   openModal('<h3 class="modal-title">میان‌برهای کیبورد</h3>' + rows +
@@ -2747,7 +2765,7 @@ function openSettings() {
     document.getElementById("modalCancel").addEventListener("click", openSettings);
     document.getElementById("modalClear").addEventListener("click", () => {
       ["om-favorites","om-followed-artists","om-last","om-playlists","om-positions",
-       "om-rate","om-recent","om-repeat","om-searches","om-shuffle","om-sort","om-stats"]
+       "om-rate","om-recent","om-volume","om-repeat","om-searches","om-shuffle","om-sort","om-stats"]
         .forEach((k) => { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } });
       location.reload();
     });
