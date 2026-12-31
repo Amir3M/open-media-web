@@ -3496,6 +3496,10 @@ function openSheet(track) {
       "پلی‌لیست</button>" +
     '<button class="sheet-sleep" type="button" id="sheetPlayNext">' + ICONS.queue + "بعدی پخش شود</button>" +
     '<button class="sheet-sleep" type="button" id="sheetAddQueue">' + ICONS.queue + "افزودن به صف</button>" +
+    '<button class="sheet-sleep' + (laterTracks.has(String(track.id)) ? " is-on" : "") +
+      '" type="button" id="sheetLater" aria-pressed="' + laterTracks.has(String(track.id)) + '">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>' +
+      (laterTracks.has(String(track.id)) ? "در «بعداً گوش بده»" : "بعداً گوش بده") + "</button>" +
     '<button class="sheet-sleep" type="button" id="sheetRadio">' + ICONS.shuffle + "رادیو این آهنگ</button>" +
     '<button class="sheet-sleep" type="button" id="sheetCopyInfo">' + ICONS.source + "کپی اطلاعات آهنگ</button>" +
     '<button class="sheet-sleep' + (abLoop && String(abLoop.id) === String(track.id) ? " is-on" : "") +
@@ -3689,6 +3693,10 @@ function openSheet(track) {
       .filter(Boolean).join("\n");
     try { await navigator.clipboard.writeText(lines); showToast("اطلاعات آهنگ کپی شد"); }
     catch (e) { showToast("کپی نشد؛ مرورگر اجازه نداد"); }
+  });
+  document.getElementById("sheetLater").addEventListener("click", () => {
+    toggleLater(track.id);
+    if (sheetTrack) openSheet(sheetTrack);
   });
   document.getElementById("sheetSleep").addEventListener("click", () => {
     els.sleepBtn.click();
