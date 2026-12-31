@@ -13,7 +13,7 @@
   <meta name="robots" content="noindex, nofollow">
   <title>داشبورد OPEN MEDIA</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
-  <link rel="stylesheet" href="../assets/style.css?v=67">
+  <link rel="stylesheet" href="../assets/style.css?v=68">
   <script>
     (function () {
       var saved = null;
@@ -144,6 +144,7 @@
               <label for="fStatus">وضعیت</label>
               <select id="fStatus">
                 <option value="draft">پیش‌نویس</option>
+            <option value="incomplete">اطلاعات ناقص</option>
                 <option value="published">منتشرشده</option>
               </select>
             </div>
@@ -163,13 +164,15 @@
         <div class="list-tools">
           <div class="search-box">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
-            <input type="search" id="listSearch" placeholder="جست‌وجوی عنوان یا خواننده…" aria-label="جست‌وجو در فهرست">
+            <input type="search" id="listSearch" placeholder="جست‌وجوی عنوان، خواننده، ژانر یا منبع…" aria-label="جست‌وجو در فهرست">
           </div>
           <select id="statusFilter" aria-label="فیلتر وضعیت">
             <option value="all">همه وضعیت‌ها</option>
             <option value="published">منتشرشده</option>
             <option value="draft">پیش‌نویس</option>
+            <option value="incomplete">اطلاعات ناقص</option>
           </select>
+          <button class="small-btn" id="selectVisibleBtn" type="button">انتخاب همه نمایان</button>
           <button class="small-btn" id="catalogBackupBtn" type="button">دانلود پشتیبان کاتالوگ</button>
         </div>
         <div id="trackList"></div>
@@ -201,6 +204,6 @@
   </div>
 
   <audio id="previewAudio" preload="metadata"></audio>
-  <script src="../assets/admin.js?v=67"></script>
+  <script src="../assets/admin.js?v=68"></script>
 </body>
 </html>

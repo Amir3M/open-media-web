@@ -565,12 +565,11 @@ function renderList() {
   const query = els.listSearch.value.trim().toLowerCase();
   const status = els.statusFilter.value;
   const visible = tracks.filter((t) => {
-    if (status !== "all" && t.status !== status) return false;
+    if (status === "incomplete") { if (!missingFields(t).length) return false; }
+    else if (status !== "all" && t.status !== status) return false;
     if (!query) return true;
-    return (
-      String(t.title || "").toLowerCase().includes(query) ||
-      String(t.artist || "").toLowerCase().includes(query)
-    );
+    return [t.title, t.artist, t.genre, t.source, t.album]
+      .some((v) => String(v || "").toLowerCase().includes(query));
   });
 
   const incomplete = tracks.filter((t) => t.status === "published" && missingFields(t).length);
@@ -687,6 +686,12 @@ async function handleRowAction(id, action, btn) {
   }
 }
 
+const selectVisibleBtn = document.getElementById("selectVisibleBtn");
+if (selectVisibleBtn) selectVisibleBtn.addEventListener("click", () => {
+  els.trackList.querySelectorAll(".admin-row").forEach((row) =>
+    selectedIds.add(String(row.getAttribute("data-id"))));
+  renderList();
+});
 els.listSearch.addEventListener("input", renderList);
 els.statusFilter.addEventListener("change", renderList);
 
