@@ -1823,3 +1823,26 @@ body.no-scroll { overflow: hidden; }
 .genre-card-cover { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 14px; display: block; margin-bottom: 8px; }
 .genre-card-name { font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .genre-card-count { color: var(--muted); font-size: 0.82rem; }
+
+/* ---------- admin dashboard refresh ---------- */
+.admin-badge {
+  background: var(--accent); color: var(--accent-text);
+  font-size: 0.72rem; font-weight: 800; border-radius: 999px; padding: 2px 10px;
+}
+.admin-page .page { padding-top: 22px; max-width: 920px; }
+.admin-page .page-title { font-size: 1.7rem; font-weight: 800; }
+.admin-page .card {
+  background: var(--surface); border: 1px solid var(--glass-border);
+  border-radius: 24px; padding: 22px; margin-bottom: 18px; box-shadow: none;
+}
+.admin-page .card h2 { font-size: 1.15rem; font-weight: 800; margin-bottom: 6px; }
+.admin-page .field input,
+.admin-page .field select,
+.admin-page .field textarea {
+  background: var(--surface-2); border: 1px solid var(--glass-border);
+  border-radius: 14px; padding: 12px 14px; width: 100%; color: var(--text);
+}
+.admin-page .field input:focus,
+.admin-page .field select:focus,
+.admin-page .field textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.admin-page .pill-btn { border-radius: 999px; font-weight: 700; }

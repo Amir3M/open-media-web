@@ -81,11 +81,12 @@ try {
   const savedRepeat = localStorage.getItem("om-repeat");
   if (savedRepeat === "all" || savedRepeat === "one") repeatMode = savedRepeat;
 } catch (e) { /* ignore */ }
-const omSettings = { autoplayNext: true, resume: true, dataSaver: false };
+const omSettings = { autoplayNext: true, resume: true, dataSaver: false, endlessSimilar: false };
 try {
   omSettings.autoplayNext = localStorage.getItem("om-autoplay-next") !== "0";
   omSettings.resume = localStorage.getItem("om-resume") !== "0";
   omSettings.dataSaver = localStorage.getItem("om-data-saver") === "1";
+  omSettings.endlessSimilar = localStorage.getItem("om-endless-similar") === "1";
 } catch (e) { /* ignore */ }
 
 /* ---------- favorites (on-device) ---------- */
@@ -1960,6 +1961,17 @@ els.audio.addEventListener("play", () => { hidePlayerError(); setPlayIcon(); ren
 ["playing", "canplay", "pause", "ended", "error"].forEach((ev) =>
   els.audio.addEventListener(ev, () => els.player.classList.remove("is-buffering")));
 els.audio.addEventListener("pause", () => { lastSaveAt = 0; lastTickAt = 0; saveStats(true); renderStats(); saveLastPosition(); setPlayIcon(); renderTracks(); updateTabTitle(); updatePositionState(true); });
+function playSimilarNext() {
+  if (!omSettings.endlessSimilar || !currentTrack) return false;
+  const inQueue = new Set(queueIds.map(String));
+  const candidates = similarTracks(currentTrack);
+  const pick = candidates.find((t) => !inQueue.has(String(t.id))) || candidates[0];
+  if (!pick) return false;
+  if (!inQueue.has(String(pick.id))) queueIds.push(pick.id);
+  playTrack(pick, { keepQueue: true, restart: true });
+  showToast("ادامه با آهنگ مشابه: " + (pick.title || ""));
+  return true;
+}
 els.audio.addEventListener("ended", () => {
   if (currentTrack) {
     delete trackPositions[String(currentTrack.id)];
@@ -1985,10 +1997,12 @@ els.audio.addEventListener("ended", () => {
     if (shuffleOn || repeatMode === "all") { stepTrack(1); return; }
     const i = q.findIndex((t) => String(t.id) === String(currentTrack.id));
     if (i >= 0 && i < q.length - 1) { stepTrack(1); return; }
+    if (playSimilarNext()) return;
     setPlayIcon(); renderTracks();
     return;
   }
   if (repeatMode === "all") { playTrack(currentTrack, { keepQueue: true }); return; }
+  if (playSimilarNext()) return;
   setPlayIcon(); renderTracks();
 });
 els.audio.addEventListener("error", () => {
@@ -2835,11 +2849,12 @@ function openSettings() {
     row("autoplayNext", "پخش خودکار آهنگ بعدی", "بعد از پایان هر آهنگ، بعدی شروع شود") +
     row("resume", "ادامه از جای قبلی", "هر آهنگ از جایی که رها شد ادامه پیدا کند") +
     row("dataSaver", "صرفه‌جویی در داده", "پیش‌بارگذاری آهنگ بعدی خاموش شود") +
+    row("endlessSimilar", "ادامه با آهنگ‌های مشابه", "وقتی صف تمام شد، آهنگ مشابه پخش شود") +
     '<button class="modal-item setting-danger" type="button" id="clearDataBtn"><span>پاک کردن داده‌های این دستگاه</span></button>' +
     '<p class="modal-text">علاقه‌مندی‌ها، پلی‌لیست‌ها، آمار و سابقه روی همین دستگاه پاک می‌شوند؛ تم می‌ماند.</p>' +
     '<div class="modal-actions"><button class="pill-btn secondary" id="modalCancel" type="button">بستن</button></div>'
   );
-  const keys = { autoplayNext: "om-autoplay-next", resume: "om-resume", dataSaver: "om-data-saver" };
+  const keys = { autoplayNext: "om-autoplay-next", resume: "om-resume", dataSaver: "om-data-saver", endlessSimilar: "om-endless-similar" };
   modalCard.querySelectorAll("[data-setting]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const key = btn.getAttribute("data-setting");
