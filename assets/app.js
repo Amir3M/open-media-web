@@ -863,6 +863,23 @@ function downloadM3u(tracks, name) {
 }
 
 /* backup export / import (playlists + favorites + followed artists) */
+function renderBackupStatus() {
+  let exported = 0;
+  try { exported = Number(localStorage.getItem("om-last-export")); } catch (e) { /* ignore */ }
+  const date = new Date(exported);
+  const hasBackup = exported > 0 && Number.isFinite(date.getTime());
+  const current = hasBackup && Date.now() - exported <= 14 * 86400000;
+  const status = document.getElementById("backupStatus");
+  status.parentElement.classList.toggle("is-current", current);
+  document.getElementById("backupStatusIcon").setAttribute("href", current ? "#icon-check" : "#icon-clock");
+  if (!hasBackup) {
+    status.textContent = "هنوز پشتیبان نگرفتی";
+    return;
+  }
+  const formatted = new Intl.DateTimeFormat("fa-IR", { dateStyle: "medium" }).format(date);
+  status.textContent = "آخرین پشتیبان " + formatted + (current ? "" : "، بیش از دو هفته پیش");
+}
+
 function exportBackup() {
   const data = {
     app: "OPEN MEDIA",
@@ -896,7 +913,7 @@ function exportBackup() {
   setTimeout(() => URL.revokeObjectURL(url), 4000);
   try { localStorage.setItem("om-last-export", String(Date.now())); } catch (e) { /* ignore */ }
   showToast("فایل پشتیبان دانلود شد");
-  renderStats();
+  renderBackupStatus();
 }
 
 function importBackup(file) {
@@ -1050,8 +1067,8 @@ if (importM3uBtn && importM3uFile) {
     importM3uFile.value = "";
   });
 }
-const exportBtn = document.getElementById("exportBtn");
-if (exportBtn) exportBtn.addEventListener("click", exportBackup);
+document.getElementById("exportBtn").addEventListener("click", exportBackup);
+document.getElementById("profileBackupBtn").addEventListener("click", exportBackup);
 const importBtn = document.getElementById("importBtn");
 const importFile = document.getElementById("importFile");
 if (importBtn && importFile) {
@@ -1121,24 +1138,10 @@ function weeklyChartHtml() {
 function renderStats() {
   const box = document.getElementById("statsBox");
   const plays = totalPlays();
-  /* backup reminder: on-device data exists but no recent export */
-  let lastExport = 0;
-  try { lastExport = Number(localStorage.getItem("om-last-export")) || 0; } catch (e) { /* ignore */ }
-  const hasData = playlists.length > 0 || favorites.size > 0 || followedArtists.size > 0;
-  const backupHtml = hasData && Date.now() - lastExport > 14 * 86400000
-    ? '<div class="goal-box backup-box"><p class="goal-streak" style="margin:0 0 10px">' +
-      (lastExport ? "از آخرین پشتیبان‌گیری بیشتر از دو هفته گذشته." :
-        "پلی‌لیست و علاقه‌مندی‌هات فقط روی همین دستگاه‌اند و هنوز پشتیبانی نگرفتی.") +
-      '</p><button class="pill-btn" id="backupReminderBtn" type="button">دانلود فایل پشتیبان</button></div>'
-    : "";
-  const wireBackup = () => {
-    const btn = document.getElementById("backupReminderBtn");
-    if (btn) btn.addEventListener("click", exportBackup);
-  };
   if (!plays && listenStats.seconds < 30) {
-    box.innerHTML = backupHtml +
-      '<p class="profile-empty">بعد از پخش اولین آهنگ، آمار شنیدنت اینجا نمایش داده می‌شه.</p>';
-    wireBackup();
+    box.innerHTML = '<p class="profile-empty"><span class="metric-icon">' +
+      '<svg class="ui-icon" aria-hidden="true"><use href="#icon-headphones"/></svg></span>' +
+      'بعد از پخش اولین آهنگ، آمار شنیدنت اینجا نمایش داده می‌شه.</p>';
     return;
   }
   const byId = new Map(allTracks.map((t) => [String(t.id), t]));
@@ -1278,10 +1281,14 @@ function renderStats() {
     : "";
   box.innerHTML =
     '<div class="stats-grid">' +
-    '<div class="stat-tile"><span class="stat-value">' + faNum(plays) + '</span><span class="stat-label">بار پخش</span></div>' +
-    '<div class="stat-tile"><span class="stat-value">' + timeLabel + '</span><span class="stat-label">گوش دادن</span></div>' +
-    '<div class="stat-tile"><span class="stat-value">' + faNum(favorites.size ? favoriteCount() : 0) + '</span><span class="stat-label">علاقه‌مندی</span></div>' +
-    "</div>" + weeklyChartHtml() + goalHtml + recapHtml + weekdayHtml + hourHtml + backupHtml +
+    '<div class="stat-tile"><span class="metric-icon">' + ICONS.play + '</span>' +
+    '<span class="stat-value">' + faNum(plays) + '</span><span class="stat-label">بار پخش</span></div>' +
+    '<div class="stat-tile"><span class="metric-icon is-warm">' +
+    '<svg class="ui-icon" aria-hidden="true"><use href="#icon-headphones"/></svg></span>' +
+    '<span class="stat-value">' + timeLabel + '</span><span class="stat-label">گوش دادن</span></div>' +
+    '<div class="stat-tile"><span class="metric-icon">' + ICONS.heart + '</span>' +
+    '<span class="stat-value">' + faNum(favorites.size ? favoriteCount() : 0) + '</span><span class="stat-label">علاقه‌مندی</span></div>' +
+    "</div>" + weeklyChartHtml() + goalHtml + recapHtml + weekdayHtml + hourHtml +
     (topGenres.length
       ? '<div class="fav-genres"><span class="fav-genres-label">ژانرهای محبوب تو:</span>' +
         topGenres.map(([g, n]) =>
@@ -1370,7 +1377,6 @@ function renderStats() {
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     showToast("تاریخچه دانلود شد");
   });
-  wireBackup();
 }
 
 /* ---------- for you: personal mix + discovery (on-device signals) ---------- */
@@ -2021,6 +2027,7 @@ function renderGenreTools() {
 
 function renderThemeIcon() {
   const isLight = document.documentElement.getAttribute("data-theme") === "light";
+  document.querySelector('meta[name="theme-color"]').content = isLight ? "#f2f5ef" : "#0e1516";
   els.themeToggle.innerHTML = isLight ? ICONS.moon : ICONS.sun;
   els.themeToggle.setAttribute("aria-label", isLight ? "تم تیره" : "تم روشن");
   els.themeToggle.setAttribute("aria-pressed", String(isLight));
@@ -2520,7 +2527,7 @@ function renderTracks() {
           '<button class="pl-move-btn pl-move-down" type="button" data-pl-move="1" data-pl-id="' + escapeHtml(t.id) +
           '" aria-label="بردن پایین‌تر در پلی‌لیست">' + ICONS.down + "</button>"
         : "") +
-      "<div>" +
+      '<div class="track-copy">' +
       '<div class="track-title">' + highlightText(t.title, els.search ? els.search.value : "") + "</div>" +
       '<div class="track-artist">' + highlightText(t.artist || "", els.search ? els.search.value : "") +
       (ratingOf(t.id)
@@ -4653,6 +4660,7 @@ function setProfileOpen(open) {
   document.body.classList.toggle("profile-open", open);
   profileBackground.forEach((element) => { element.inert = open; });
   if (open) {
+    renderBackupStatus();
     els.profile.scrollTop = 0;
     els.profileBack.focus({ preventScroll: true });
   } else {

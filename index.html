@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#0d9488">
+  <meta name="theme-color" content="#0e1516">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -20,12 +20,15 @@
   <meta name="twitter:card" content="summary">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
   <link rel="stylesheet" href="assets/style.css?v=257">
+  <link rel="stylesheet" href="assets/site.css?v=258">
   <script>
     (function () {
       var saved = null;
       try { saved = localStorage.getItem("om-theme"); } catch (e) {}
       var autoLight = saved === "auto" && window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
-      document.documentElement.setAttribute("data-theme", saved === "light" || autoLight ? "light" : "dark");
+      var isLight = saved === "light" || autoLight;
+      document.documentElement.setAttribute("data-theme", isLight ? "light" : "dark");
+      document.querySelector('meta[name="theme-color"]').content = isLight ? "#f2f5ef" : "#0e1516";
       var ts = null; try { ts = localStorage.getItem("om-text-size"); } catch (e) {}
       if (ts === "large") document.documentElement.style.fontSize = "17.5px";
       else if (ts === "xlarge") document.documentElement.style.fontSize = "19px";
@@ -33,12 +36,43 @@
   </script>
 </head>
 <body>
+  <svg class="icon-definitions" aria-hidden="true" focusable="false" width="0" height="0" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="icon-download" viewBox="0 0 24 24">
+      <path d="M12 3v12m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>
+    </symbol>
+    <symbol id="icon-upload" viewBox="0 0 24 24">
+      <path d="M12 16V4M7 9l5-5 5 5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>
+    </symbol>
+    <symbol id="icon-playlist" viewBox="0 0 24 24">
+      <path d="M4 6h15M4 11h10M4 16h10m3-2 4 2.5-4 2.5z"/>
+    </symbol>
+    <symbol id="icon-archive" viewBox="0 0 24 24">
+      <rect x="3" y="4" width="18" height="5" rx="1.5"/>
+      <path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9m-9 4h4"/>
+    </symbol>
+    <symbol id="icon-check" viewBox="0 0 24 24">
+      <path d="m5 12 4 4L19 6"/>
+    </symbol>
+    <symbol id="icon-clock" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>
+    </symbol>
+    <symbol id="icon-headphones" viewBox="0 0 24 24">
+      <path d="M4 13v-1a8 8 0 0 1 16 0v1"/><rect x="4" y="12" width="4" height="7" rx="1.5"/><rect x="16" y="12" width="4" height="7" rx="1.5"/>
+    </symbol>
+    <symbol id="icon-keyboard" viewBox="0 0 24 24">
+      <rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M10.5 10h.01m3 0h.01m4 0h.01M7 14h.01M10 14h7"/>
+    </symbol>
+    <symbol id="icon-settings" viewBox="0 0 24 24">
+      <path d="M5 7h14M5 12h14M5 17h14"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="10" cy="17" r="2"/>
+    </symbol>
+  </svg>
   <a class="skip-link" href="#trackGrid">پرش به آهنگ‌ها</a>
 
   <header class="topbar">
     <div class="topbar-row">
       <a class="topbar-brand" href="./" aria-label="OPEN MEDIA" dir="ltr">
-        <img class="om-logo" src="assets/logo-om.svg" alt="OPEN MEDIA">
+        <img class="om-logo" src="assets/logo-om.svg" alt="" width="34" height="34">
+        <span class="topbar-name">OPEN MEDIA</span>
       </a>
       <div class="topbar-actions">
         <button class="tool-btn hidden" id="installBtn" type="button">نصب اپ</button>
@@ -69,11 +103,12 @@
   </header>
 
   <main class="page">
-    <section class="featured">
+    <section class="featured" aria-labelledby="featuredTitle">
+      <img class="featured-art" src="assets/record-hero.webp" alt="" width="1480" height="987" fetchpriority="high">
       <div class="featured-text">
         <p class="featured-kicker" id="featuredGreeting">OPEN MEDIA</p>
-        <h1 class="featured-title">موسیقی، آزاد و باز</h1>
-        <p class="featured-sub">بدون حساب کاربری؛ فقط پخش کن و گوش بده.</p>
+        <h1 class="featured-title" id="featuredTitle">موسیقی، <span>آزاد و باز</span></h1>
+        <p class="featured-sub">بدون حساب کاربری، فقط پخش کن و گوش بده.</p>
         <div class="featured-actions"><button class="featured-play" id="playAllBtn" type="button">
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.14v13.72c0 .8.87 1.3 1.56.88l10.5-6.86a1.04 1.04 0 0 0 0-1.76L9.56 4.26A1.03 1.03 0 0 0 8 5.14z"/></svg>
           پخش همه
@@ -84,49 +119,62 @@
         </button></div>
       </div>
     </section>
-    <div id="newSection" class="hidden">
+    <div id="newSection" class="catalog-section hidden">
       <div class="section-head">
         <h2 class="section-title">تازه‌ها</h2>
         <button class="tool-btn" id="playNewBtn" type="button">پخش تازه‌ها</button>
       </div>
       <nav id="newRow" class="playlist-row" aria-label="تازه‌ترین آهنگ‌ها"></nav>
     </div>
-    <div id="recentSection" class="hidden">
+    <div id="recentSection" class="catalog-section hidden">
       <div class="section-head">
         <h2 class="section-title">اخیراً گوش دادی</h2>
         <span class="section-head-actions"><button class="tool-btn" id="playRecentBtn" type="button">پخش همه</button> <button class="tool-btn" id="clearRecentBtn" type="button">پاک کردن</button></span>
       </div>
       <nav id="recentRow" class="playlist-row" aria-label="اخیراً گوش دادی"></nav>
     </div>
-    <div id="forYouSection" class="hidden">
+    <div id="forYouSection" class="catalog-section hidden">
       <h2 class="section-title">برای تو</h2>
       <div id="forYouBox" class="foryou-grid"></div>
     </div>
-    <div id="albumSection" class="hidden">
+    <div id="albumSection" class="catalog-section hidden">
       <h2 class="section-title">آلبوم‌ها</h2>
       <nav id="albumRow" class="genre-row" aria-label="آلبوم‌ها"></nav>
     </div>
-    <div id="artistSection">
+    <div id="artistSection" class="catalog-section">
       <h2 class="section-title">خواننده‌ها</h2>
       <nav id="artistRow" class="artist-row" aria-label="خواننده‌ها"></nav>
     </div>
-    <div class="section-head">
-      <h2 class="section-title">پلی‌لیست‌های من</h2>
-      <div class="section-tools">
-        <button class="tool-btn" id="exportBtn" type="button">خروجی پشتیبان</button>
-        <button class="tool-btn" id="importBtn" type="button">ورودی</button>
-        <input type="file" id="importFile" accept="application/json,.json" hidden>
-        <button class="tool-btn" id="importM3uBtn" type="button">ورودی M3U</button>
-        <input type="file" id="importM3uFile" accept=".m3u,.m3u8,audio/x-mpegurl,text/plain" hidden>
+    <section class="catalog-section" aria-labelledby="playlistTitle">
+      <div class="section-head playlist-section-head">
+        <h2 class="section-title" id="playlistTitle">پلی‌لیست‌های من</h2>
+        <div class="section-tools">
+          <button class="tool-btn icon-tool" id="exportBtn" type="button" aria-label="دانلود فایل پشتیبان">
+            <svg class="ui-icon" aria-hidden="true"><use href="#icon-download"/></svg>
+            پشتیبان
+          </button>
+          <button class="tool-btn icon-tool" id="importBtn" type="button" aria-label="بازیابی پشتیبان">
+            <svg class="ui-icon" aria-hidden="true"><use href="#icon-upload"/></svg>
+            بازیابی
+          </button>
+          <input type="file" id="importFile" accept="application/json,.json" hidden>
+          <button class="tool-btn icon-tool" id="importM3uBtn" type="button" aria-label="ورود پلی‌لیست M3U">
+            <svg class="ui-icon" aria-hidden="true"><use href="#icon-playlist"/></svg>
+            <span>ورود <bdi>M3U</bdi></span>
+          </button>
+          <input type="file" id="importM3uFile" accept=".m3u,.m3u8,audio/x-mpegurl,text/plain" hidden>
+        </div>
       </div>
-    </div>
-    <div class="playlist-search hidden" id="playlistSearchWrap"><input type="search" id="playlistSearch" placeholder="جست‌وجو در پلی‌لیست‌ها…" autocomplete="off" aria-label="جست‌وجو در پلی‌لیست‌ها"></div>
-    <nav id="playlistRow" class="playlist-row" aria-label="پلی‌لیست‌های من"></nav>
-    <h2 class="section-title">دسته‌بندی</h2>
-    <nav id="genreRow" class="genre-row" aria-label="مرور ژانرها"></nav>
-    <nav id="genreFilter" class="genre-filter hidden" aria-label="فیلتر ژانر"></nav>
+      <div class="playlist-search hidden" id="playlistSearchWrap"><input type="search" id="playlistSearch" placeholder="جست‌وجو در پلی‌لیست‌ها…" autocomplete="off" aria-label="جست‌وجو در پلی‌لیست‌ها"></div>
+      <nav id="playlistRow" class="playlist-row" aria-label="پلی‌لیست‌های من"></nav>
+    </section>
+    <section class="catalog-section" aria-labelledby="genreTitle">
+      <h2 class="section-title" id="genreTitle">دسته‌بندی</h2>
+      <nav id="genreRow" class="genre-row" aria-label="مرور ژانرها"></nav>
+      <nav id="genreFilter" class="genre-filter hidden" aria-label="فیلتر ژانر"></nav>
+    </section>
 
-    <div class="section-head">
+    <div class="section-head catalog-heading">
       <h2 class="section-title" id="sectionTitle">همه آهنگ‌ها</h2>
       <select id="sortSelect" class="sort-select" aria-label="مرتب‌سازی آهنگ‌ها">
         <option value="catalog">ترتیب پیش‌فرض</option>
@@ -150,9 +198,11 @@
 
     <div id="stateBox" class="state-box hidden"></div>
     <footer class="app-footer">
-      <span dir="ltr">OPEN MEDIA</span>
-      <button class="tool-btn" id="shortcutsBtn" type="button">میان‌برهای کیبورد</button>
-      <button class="tool-btn" id="settingsBtn" type="button">تنظیمات</button>
+      <span class="footer-brand" dir="ltr">OPEN MEDIA</span>
+      <div class="footer-tools">
+        <button class="tool-btn icon-tool" id="shortcutsBtn" type="button"><svg class="ui-icon" aria-hidden="true"><use href="#icon-keyboard"/></svg> میان‌برهای کیبورد</button>
+        <button class="tool-btn icon-tool" id="settingsBtn" type="button"><svg class="ui-icon" aria-hidden="true"><use href="#icon-settings"/></svg> تنظیمات</button>
+      </div>
     </footer>
   </main>
 
@@ -165,21 +215,38 @@
       <h1 id="profileTitle">پروفایل من</h1>
     </header>
     <div class="profile-content">
-      <div class="profile-card">
-        <button class="profile-photo" id="profilePhotoBtn" type="button" aria-label="انتخاب عکس پروفایل">
-          <span class="profile-avatar" aria-hidden="true">
-            <img id="profileAvatar" alt="">
-            <span class="profile-avatar-initial" id="profileInitial">؟</span>
-          </span>
-          <span>انتخاب عکس</span>
-        </button>
-        <input type="file" id="profilePhoto" accept="image/*" hidden>
-        <div class="profile-fields">
-          <label for="profileName">نام نمایشی</label>
-          <input type="text" id="profileName" placeholder="اسمت رو بنویس…" maxlength="40" autocomplete="nickname" dir="auto" aria-describedby="profileHint">
-          <p class="profile-hint" id="profileHint">نام و عکس روی همین دستگاه و در فایل پشتیبان ذخیره می‌شن.</p>
-          <button class="tool-btn hidden" id="profileRemovePhoto" type="button">حذف عکس</button>
+      <div class="profile-overview">
+        <div class="profile-card">
+          <button class="profile-photo" id="profilePhotoBtn" type="button" aria-label="انتخاب عکس پروفایل">
+            <span class="profile-avatar" aria-hidden="true">
+              <img id="profileAvatar" alt="">
+              <span class="profile-avatar-initial" id="profileInitial">؟</span>
+            </span>
+            <span>انتخاب عکس</span>
+          </button>
+          <input type="file" id="profilePhoto" accept="image/*" hidden>
+          <div class="profile-fields">
+            <label for="profileName">نام نمایشی</label>
+            <input type="text" id="profileName" placeholder="اسمت رو بنویس…" maxlength="40" autocomplete="nickname" dir="auto" aria-describedby="profileHint">
+            <p class="profile-hint" id="profileHint">نام و عکس روی همین دستگاه و در فایل پشتیبان ذخیره می‌شن.</p>
+            <button class="tool-btn hidden" id="profileRemovePhoto" type="button">حذف عکس</button>
+          </div>
         </div>
+        <section class="backup-card" aria-labelledby="backupTitle">
+          <span class="backup-mark" aria-hidden="true"><svg class="ui-icon"><use href="#icon-archive"/></svg></span>
+          <div class="backup-copy">
+            <h2 id="backupTitle">فایل پشتیبان</h2>
+            <p>پلی‌لیست‌ها، علاقه‌مندی‌ها و تنظیماتت رو در یک فایل ذخیره کن.</p>
+            <p class="backup-status">
+              <svg class="ui-icon" aria-hidden="true"><use id="backupStatusIcon" href="#icon-clock"/></svg>
+              <span id="backupStatus" role="status">هنوز پشتیبان نگرفتی</span>
+            </p>
+          </div>
+          <button class="backup-action" id="profileBackupBtn" type="button">
+            <svg class="ui-icon" aria-hidden="true"><use href="#icon-download"/></svg>
+            دانلود فایل پشتیبان
+          </button>
+        </section>
       </div>
       <h2 class="profile-stats-title">آمار من</h2>
       <div id="statsBox"></div>
@@ -238,6 +305,6 @@
   <div class="toast hidden" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 
   <audio id="audio" preload="metadata"></audio>
-  <script src="assets/app.js?v=256"></script>
+  <script src="assets/app.js?v=258"></script>
 </body>
 </html>

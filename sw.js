@@ -1,4 +1,4 @@
-const CACHE = "open-media-v257";
+const CACHE = "open-media-v258";
 const IMAGE_CACHE = "open-media-images";
 const IMAGE_LIMIT = 90;
 const SHELL = [
@@ -7,10 +7,12 @@ const SHELL = [
   "./admin/",
   "./admin/index.html",
   "./assets/style.css",
+  "./assets/site.css",
   "./assets/app.js",
   "./assets/admin.js",
   "./assets/default-cover.svg",
   "./assets/logo-om.svg",
+  "./assets/record-hero.webp",
   "./manifest.webmanifest",
   "./icons/icon-192.png",
   "./icons/icon-512.png"
