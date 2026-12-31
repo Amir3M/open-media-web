@@ -19,7 +19,7 @@
   <meta property="og:image" content="icons/icon-512.png">
   <meta name="twitter:card" content="summary">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
-  <link rel="stylesheet" href="assets/style.css?v=255">
+  <link rel="stylesheet" href="assets/style.css?v=256">
   <script>
     (function () {
       var saved = null;
@@ -42,11 +42,11 @@
       </a>
       <div class="topbar-actions">
         <button class="tool-btn hidden" id="installBtn" type="button">نصب اپ</button>
-        <button class="topbar-icon" id="searchToggle" type="button" aria-label="جست‌وجو" aria-expanded="false">
+        <button class="topbar-icon" id="searchToggle" type="button" aria-label="جست‌وجو" aria-controls="searchRow" aria-expanded="false">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
         </button>
         <button class="topbar-theme" id="themeToggle" type="button" aria-label="تغییر تم"></button>
-        <button class="topbar-icon topbar-profile" id="profileBtn" type="button" aria-label="پروفایل من">
+        <button class="topbar-icon topbar-profile" id="profileBtn" type="button" aria-label="پروفایل من" aria-controls="statsSection" aria-expanded="false">
           <img id="topbarAvatar" alt="">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5"/></svg>
         </button>
@@ -98,29 +98,6 @@
       </div>
       <nav id="recentRow" class="playlist-row" aria-label="اخیراً گوش دادی"></nav>
     </div>
-    <div id="statsSection" class="profile-page hidden" role="dialog" aria-modal="true" aria-label="پروفایل من">
-      <div class="profile-head">
-        <h2 class="section-title">پروفایل من</h2>
-        <button class="profile-back" id="profileBack" type="button" aria-label="برگشت">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
-          برگشت
-        </button>
-      </div>
-      <div class="profile-card">
-        <label class="profile-avatar" title="انتخاب عکس پروفایل">
-          <img id="profileAvatar" alt="عکس پروفایل">
-          <span class="profile-avatar-initial" id="profileInitial">؟</span>
-          <input type="file" id="profilePhoto" accept="image/*" hidden>
-        </label>
-        <div class="profile-fields">
-          <input type="text" id="profileName" placeholder="اسمت رو بنویس…" maxlength="40" aria-label="اسم پروفایل">
-          <p class="profile-hint">عکس و اسم فقط روی همین دستگاه می‌مونه و توی خروجی پشتیبان هم میاد.</p>
-          <button class="tool-btn hidden" id="profileRemovePhoto" type="button">حذف عکس</button>
-        </div>
-      </div>
-      <h3 class="profile-stats-title">آمار من</h3>
-      <div id="statsBox"></div>
-    </div>
     <div id="forYouSection" class="hidden">
       <h2 class="section-title">برای تو</h2>
       <div id="forYouBox" class="foryou-grid"></div>
@@ -169,7 +146,7 @@
     <div id="playlistTools" class="playlist-tools hidden"></div>
     <div id="genreTools" class="playlist-tools hidden"></div>
     <div id="searchTools" class="playlist-tools hidden"></div>
-    <section id="trackGrid" class="track-grid" aria-live="polite"></section>
+    <section id="trackGrid" class="track-grid" aria-live="polite" tabindex="-1"></section>
 
     <div id="stateBox" class="state-box hidden"></div>
     <footer class="app-footer">
@@ -178,6 +155,36 @@
       <button class="tool-btn" id="settingsBtn" type="button">تنظیمات</button>
     </footer>
   </main>
+
+  <section id="statsSection" class="profile-page" aria-labelledby="profileTitle" hidden>
+    <header class="profile-head">
+      <button class="profile-back" id="profileBack" type="button" aria-label="برگشت">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg>
+        برگشت
+      </button>
+      <h1 id="profileTitle">پروفایل من</h1>
+    </header>
+    <div class="profile-content">
+      <div class="profile-card">
+        <button class="profile-photo" id="profilePhotoBtn" type="button" aria-label="انتخاب عکس پروفایل">
+          <span class="profile-avatar" aria-hidden="true">
+            <img id="profileAvatar" alt="">
+            <span class="profile-avatar-initial" id="profileInitial">؟</span>
+          </span>
+          <span>انتخاب عکس</span>
+        </button>
+        <input type="file" id="profilePhoto" accept="image/*" hidden>
+        <div class="profile-fields">
+          <label for="profileName">نام نمایشی</label>
+          <input type="text" id="profileName" placeholder="اسمت رو بنویس…" maxlength="40" autocomplete="nickname" dir="auto" aria-describedby="profileHint">
+          <p class="profile-hint" id="profileHint">نام و عکس روی همین دستگاه و در فایل پشتیبان ذخیره می‌شن.</p>
+          <button class="tool-btn hidden" id="profileRemovePhoto" type="button">حذف عکس</button>
+        </div>
+      </div>
+      <h2 class="profile-stats-title">آمار من</h2>
+      <div id="statsBox"></div>
+    </div>
+  </section>
 
   <button class="to-top hidden" id="toTopBtn" type="button" aria-label="برگشت به بالای صفحه"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 14 6-6 6 6"/></svg></button>
   <div class="player-wrap hidden" id="playerWrap">
@@ -231,14 +238,6 @@
   <div class="toast hidden" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 
   <audio id="audio" preload="metadata"></audio>
-  <script src="assets/app.js?v=255"></script>
-  <script>
-    document.addEventListener("click", function (e) {
-      if (e.target.closest && e.target.closest("[data-play]")) {
-        var wrap = document.getElementById("playerWrap");
-        if (wrap) wrap.classList.remove("hidden");
-      }
-    }, true);
-  </script>
+  <script src="assets/app.js?v=256"></script>
 </body>
 </html>

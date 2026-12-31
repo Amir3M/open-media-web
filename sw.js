@@ -1,4 +1,4 @@
-const CACHE = "open-media-v255";
+const CACHE = "open-media-v256";
 const IMAGE_CACHE = "open-media-images";
 const IMAGE_LIMIT = 90;
 const SHELL = [
@@ -10,6 +10,7 @@ const SHELL = [
   "./assets/app.js",
   "./assets/admin.js",
   "./assets/default-cover.svg",
+  "./assets/logo-om.svg",
   "./manifest.webmanifest",
   "./icons/icon-192.png",
   "./icons/icon-512.png"
@@ -17,21 +18,25 @@ const SHELL = [
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE).then((cache) => cache.addAll(SHELL)).then(() => self.skipWaiting())
+    caches.open(CACHE).then(async (cache) => {
+      await cache.addAll(SHELL);
+      await cache.add("./tracks.json").catch(() => {});
+      await self.skipWaiting();
+    })
   );
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== IMAGE_CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith("open-media-v") && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
 
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
-  if (event.request.method !== "GET") return;
+  if (event.request.method !== "GET" || ["audio", "video"].includes(event.request.destination)) return;
   // Cover images (usually cross-origin): cache-first so they show offline
   // and repeat views are instant. Audio streams are never cached.
   if (event.request.destination === "image" && url.origin !== self.location.origin) {
@@ -60,31 +65,26 @@ self.addEventListener("fetch", (event) => {
   // Only handle same-origin GET requests; audio streams go straight to the source.
   if (url.origin !== self.location.origin) return;
 
-  // Catalog and pages: network first so new tracks show up, cache as fallback.
-  if (url.pathname.endsWith("tracks.json") || event.request.mode === "navigate") {
-    // Cache under the bare path: the app adds ?v=<timestamp> to tracks.json,
-    // so matching the full request offline would never hit.
-    const cacheKey = url.pathname.endsWith("tracks.json") ? url.pathname : event.request;
-    event.respondWith(
-      fetch(event.request)
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((cache) => cache.put(cacheKey, copy));
-          return res;
-        })
-        .catch(() => caches.match(cacheKey, { ignoreSearch: true }))
-    );
-    return;
-  }
-
-  // Static assets: network first so updates apply immediately, cache as fallback.
+  // Use the precached paths for offline navigations and versioned app assets.
+  const isCatalog = url.pathname.endsWith("/tracks.json");
+  const isVersionedAsset = ["style", "script"].includes(event.request.destination) &&
+    url.searchParams.has("v");
+  const cacheKey = isCatalog ? url.pathname : event.request;
   event.respondWith(
     fetch(event.request)
       .then((res) => {
-        const copy = res.clone();
-        caches.open(CACHE).then((cache) => cache.put(event.request, copy));
+        if (res.ok && res.status !== 206) {
+          const copy = res.clone();
+          event.waitUntil(caches.open(CACHE).then((cache) => cache.put(cacheKey, copy)).catch(() => {}));
+        }
         return res;
       })
-      .catch(() => caches.match(event.request))
+      .catch(async () => {
+        const cache = await caches.open(CACHE);
+        const response = await cache.match(cacheKey, {
+          ignoreSearch: isVersionedAsset || event.request.mode === "navigate",
+        });
+        return response || Response.error();
+      })
   );
 });

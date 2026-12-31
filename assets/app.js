@@ -35,9 +35,14 @@ const els = {
   grid: document.getElementById("trackGrid"),
   genreFilter: document.getElementById("genreFilter"),
   stateBox: document.getElementById("stateBox"),
+  topbar: document.querySelector(".topbar"),
   search: document.getElementById("searchInput"),
   searchRow: document.getElementById("searchRow"),
+  searchToggle: document.getElementById("searchToggle"),
   searchClear: document.getElementById("searchClear"),
+  profile: document.getElementById("statsSection"),
+  profileBtn: document.getElementById("profileBtn"),
+  profileBack: document.getElementById("profileBack"),
   sectionTitle: document.getElementById("sectionTitle"),
   themeToggle: document.getElementById("themeToggle"),
   audio: document.getElementById("audio"),
@@ -355,7 +360,10 @@ if (modal) {
   modal.addEventListener("click", (e) => { if (e.target === modal) closeModal(); });
   modal.addEventListener("keydown", (e) => trapTab(modalCard, e));
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !modal.classList.contains("hidden")) closeModal();
+    if (e.key === "Escape" && !modal.classList.contains("hidden")) {
+      e.preventDefault();
+      closeModal();
+    }
   });
 }
 
@@ -1092,24 +1100,26 @@ function weeklyChartHtml() {
   }
   if (!days.some((d) => d.sec >= 30)) return "";
   const max = Math.max.apply(null, days.map((d) => d.sec).concat([60]));
+  const fullDay = new Intl.DateTimeFormat("fa-IR", { weekday: "long" });
+  const shortDay = new Intl.DateTimeFormat("fa-IR", { weekday: "narrow" });
   const bars = days.map((d) => {
     const mins = Math.round(d.sec / 60);
-    const label = d.today ? "امروز"
-      : new Intl.DateTimeFormat("fa-IR", { weekday: "short" }).format(d.date);
+    const label = d.today ? "امروز" : fullDay.format(d.date);
+    const compact = d.today ? label : shortDay.format(d.date);
+    const time = label + "، " + faNum(mins) + " دقیقه";
     const h = Math.max(4, Math.round((d.sec / max) * 100));
-    return '<div class="week-col" title="' + escapeHtml(label) + ": " + faNum(mins) + ' دقیقه">' +
+    return '<div class="week-col" role="img" aria-label="' + escapeHtml(time) + '" title="' + escapeHtml(time) + '">' +
       '<span class="week-mins">' + (mins ? faNum(mins) : "") + "</span>" +
       '<span class="week-bar-track"><span class="week-bar' + (d.today ? " is-today" : "") +
       '" style="height:' + h + '%"></span></span>' +
-      '<span class="week-day">' + escapeHtml(label) + "</span></div>";
+      '<span class="week-day"><span class="week-day-full">' + escapeHtml(label) + '</span>' +
+      '<span class="week-day-short">' + escapeHtml(compact) + "</span></span></div>";
   }).join("");
   return '<div class="week-chart" aria-label="گوش دادن هفت روز گذشته">' +
     '<div class="week-title">۷ روز گذشته (دقیقه)</div><div class="week-bars">' + bars + "</div></div>";
 }
 function renderStats() {
-  const section = document.getElementById("statsSection");
   const box = document.getElementById("statsBox");
-  if (!section || !box) return;
   const plays = totalPlays();
   /* backup reminder: on-device data exists but no recent export */
   let lastExport = 0;
@@ -1127,7 +1137,7 @@ function renderStats() {
   };
   if (!plays && listenStats.seconds < 30) {
     box.innerHTML = backupHtml +
-      '<p class="profile-hint">هنوز آماری نیست؛ یه آهنگ پخش کن تا اینجا پر بشه.</p>';
+      '<p class="profile-empty">بعد از پخش اولین آهنگ، آمار شنیدنت اینجا نمایش داده می‌شه.</p>';
     wireBackup();
     return;
   }
@@ -1149,10 +1159,7 @@ function renderStats() {
     if (g) genrePlays[g] = (genrePlays[g] || 0) + (Number(n) || 0);
   });
   const topGenres = Object.entries(genrePlays).sort((a, b) => b[1] - a[1]).slice(0, 3);
-  const minutes = Math.floor(listenStats.seconds / 60);
-  const timeLabel = minutes >= 60
-    ? faNum(Math.floor(minutes / 60)) + " ساعت و " + faNum(minutes % 60) + " دقیقه"
-    : faNum(minutes) + " دقیقه";
+  const timeLabel = faDuration(listenStats.seconds);
   const nowTs = Date.now();
   const periodTop = (days) => {
     const counts = {};
@@ -1320,22 +1327,10 @@ function renderStats() {
   /* attach after all innerHTML appends, which would otherwise drop listeners */
   if (topArtist) {
     const artistBtn = document.getElementById("statArtistBtn");
-    if (artistBtn) artistBtn.addEventListener("click", () => {
-      section.classList.add("hidden");
-      activeArtist = topArtist[0];
-      activeGenre = "";
-      renderGenreFilter(); renderPlaylists(); renderTracks();
-      document.getElementById("sectionTitle").scrollIntoView({ behavior: "smooth", block: "start" });
-    });
+    if (artistBtn) artistBtn.addEventListener("click", () => showProfileTracks(topArtist[0], ""));
   }
   box.querySelectorAll("[data-fav-genre]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      section.classList.add("hidden");
-      activeGenre = btn.getAttribute("data-fav-genre") || "";
-      activeArtist = "";
-      renderGenreFilter(); renderPlaylists(); renderTracks();
-      document.getElementById("sectionTitle").scrollIntoView({ behavior: "smooth", block: "start" });
-    });
+    btn.addEventListener("click", () => showProfileTracks("", btn.getAttribute("data-fav-genre")));
   });
   const topBtn = document.getElementById("statTopBtn");
   if (topBtn && topTrack) topBtn.addEventListener("click", () => playTrack(topTrack));
@@ -2721,12 +2716,7 @@ async function loadCatalog() {
       .replace(/https?:\/\/\S+/g, " ").replace(/\s+/g, " ").trim().slice(0, 80);
     if (sharedQuery && els.search) {
       els.search.value = sharedQuery;
-      const row = document.getElementById("searchRow");
-      if (row) row.classList.remove("hidden");
-      const toggle = document.getElementById("searchToggle");
-      if (toggle) toggle.setAttribute("aria-expanded", "true");
-      const bar = document.querySelector(".topbar");
-      if (bar) bar.classList.add("search-open");
+      setSearchOpen(true);
       if (els.searchClear) els.searchClear.classList.remove("hidden");
       renderTracks();
       document.getElementById("sectionTitle").scrollIntoView({ block: "start" });
@@ -2737,7 +2727,7 @@ async function loadCatalog() {
       if (track) {
         const at = Math.floor(Number(params.get("t")));
         if (Number.isFinite(at) && at >= 5) pendingSeek = { id: String(track.id), at };
-        openSheet(track);
+        openSheet(track, { fromHistory: true });
       }
     }
   } catch (err) {
@@ -3526,7 +3516,7 @@ function applyCoverTint(track) {
   };
   img.src = track.cover;
 }
-function openSheet(track) {
+function openSheet(track, { fromHistory = false } = {}) {
   const wasHidden = sheet.classList.contains("hidden");
   if (wasHidden) rememberFocus();
   sheetTrack = track;
@@ -3643,10 +3633,14 @@ function openSheet(track) {
           '<span class="queue-artist">' + escapeHtml(t.artist || "") + "</span></span>" +
           ICONS.play + "</button>").join("") + "</div>"
       : "");
-  if (sheet.classList.contains("hidden")) {
-    try { history.pushState({ omSheet: true }, "", "?track=" + encodeURIComponent(track.id)); } catch (e) { /* ignore */ }
-  } else {
-    try { history.replaceState({ omSheet: true }, "", "?track=" + encodeURIComponent(track.id)); } catch (e) { /* ignore */ }
+  if (!fromHistory) {
+    const url = new URL(location.href);
+    if (url.searchParams.get("track") !== String(track.id)) url.searchParams.delete("t");
+    url.searchParams.set("track", track.id);
+    try {
+      if (wasHidden) history.pushState({ ...history.state, omSheet: true }, "", url);
+      else history.replaceState(history.state, "", url);
+    } catch (e) { /* ignore */ }
   }
   sheet.classList.remove("hidden");
   applyCoverTint(track);
@@ -3877,12 +3871,22 @@ function openSheet(track) {
   clearInterval(window.__sheetTimer);
   window.__sheetTimer = setInterval(syncSheet, 500);
 }
-function closeSheet() {
+function closeSheet({ fromHistory = false } = {}) {
+  if (sheet.classList.contains("hidden")) return;
   sheet.classList.add("hidden");
   sheetTrack = null;
+  clearInterval(window.__sheetTimer);
   if (modal.classList.contains("hidden")) lockScroll(false);
   restoreFocus();
-  try { history.replaceState({}, "", location.pathname); } catch (e) { /* ignore */ }
+  if (fromHistory) return;
+  if (history.state?.omSheet) {
+    history.back();
+    return;
+  }
+  const url = new URL(location.href);
+  url.searchParams.delete("track");
+  url.searchParams.delete("t");
+  try { history.replaceState(history.state, "", url); } catch (e) { /* ignore */ }
 }
 function shareTrack(track) {
   let url = location.origin + location.pathname + "?track=" + encodeURIComponent(track.id);
@@ -3902,9 +3906,6 @@ function shareTrack(track) {
     showToast(url);
   }
 }
-window.addEventListener("popstate", () => {
-  if (!sheet.classList.contains("hidden")) closeSheet();
-});
 document.getElementById("sheetClose").addEventListener("click", closeSheet);
 /* swipe down (from the top, sheet not scrolled) closes the now-playing sheet */
 (function initSheetSwipe() {
@@ -3939,7 +3940,7 @@ sheet.addEventListener("click", (e) => { if (e.target === sheet) closeSheet(); }
 
 /* ---------- init ---------- */
 
-/* ---------- search (always visible) ---------- */
+/* ---------- search ---------- */
 
 /* voice search (only where the browser supports it) */
 (function initVoiceSearch() {
@@ -3971,15 +3972,21 @@ sheet.addEventListener("click", (e) => { if (e.target === sheet) closeSheet(); }
     try { recognition.start(); } catch (e) { recognition = null; micBtn.classList.remove("is-listening"); }
   });
 })();
-function focusSearch() {
-  const row = document.getElementById("searchRow");
-  if (row) row.classList.remove("hidden");
-  const toggle = document.getElementById("searchToggle");
-  if (toggle) toggle.setAttribute("aria-expanded", "true");
-  const bar = document.querySelector(".topbar");
-  if (bar) bar.classList.add("search-open");
-  if (els.search) { els.search.focus(); els.search.select(); }
+function setSearchOpen(open) {
+  els.searchRow.hidden = !open;
+  els.searchToggle.setAttribute("aria-expanded", String(open));
+  els.topbar.classList.toggle("search-open", open);
+  if (!open) hideSuggest();
 }
+function focusSearch() {
+  setSearchOpen(true);
+  els.search.focus();
+  els.search.select();
+}
+els.searchToggle.addEventListener("click", () => {
+  if (els.searchRow.hidden) focusSearch();
+  else setSearchOpen(false);
+});
 function clearSearch() {
   if (!els.search) return;
   els.search.value = "";
@@ -4120,10 +4127,17 @@ if (els.search) {
       });
       return;
     }
-    if (e.key === "Escape") { hideSuggest(); clearSearch(); els.search.blur(); }
+    if (e.key === "Escape") {
+      e.preventDefault();
+      clearSearch();
+      setSearchOpen(false);
+      els.searchToggle.focus();
+    }
     if (e.key === "Enter") {
+      e.preventDefault();
       if (suggestActive >= 0 && items[suggestActive]) { items[suggestActive].click(); return; }
       saveRecentSearch(els.search.value); hideSuggest(); els.search.blur();
+      els.sectionTitle.scrollIntoView({ block: "start" });
     }
   });
   document.addEventListener("click", (e) => {
@@ -4146,6 +4160,7 @@ if (searchFavBtn) {
   });
 }
 document.addEventListener("keydown", (e) => {
+  if (!els.profile.hidden || !modal.classList.contains("hidden") || !sheet.classList.contains("hidden")) return;
   const tag = (e.target && e.target.tagName) || "";
   if (e.key === "/" && tag !== "INPUT" && tag !== "TEXTAREA" && !e.metaKey && !e.ctrlKey) {
     e.preventDefault();
@@ -4341,9 +4356,14 @@ window.addEventListener("online", () => showToast("اینترنت وصل شد"))
 
 /* ---------- keyboard shortcuts ---------- */
 document.addEventListener("keydown", (e) => {
+  if (e.defaultPrevented || !modal.classList.contains("hidden")) return;
+  if (e.key === "Escape") {
+    if (!sheet.classList.contains("hidden")) closeSheet();
+    else if (!els.profile.hidden) closeProfile();
+    return;
+  }
   const tag = (e.target && e.target.tagName) || "";
   if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || e.metaKey || e.ctrlKey || e.altKey) return;
-  if (!modal.classList.contains("hidden")) return;
   const key = e.key.toLowerCase();
   if (key === " " && tag !== "BUTTON" && tag !== "A") {
     if (currentTrack) { e.preventDefault(); toggleTrack(currentTrack); }
@@ -4368,8 +4388,7 @@ document.addEventListener("keydown", (e) => {
   } else if (key === "c") {
     if (currentTrack) shareTrack(currentTrack);
   } else if (key === "h") {
-    const pb = document.getElementById("profileBtn");
-    if (pb) pb.click();
+    if (els.profile.hidden) els.profileBtn.click();
   } else if (key === "s") {
     els.shuffleBtn.click();
     showToast(shuffleOn ? "پخش تصادفی روشن شد" : "پخش تصادفی خاموش شد");
@@ -4411,8 +4430,6 @@ document.addEventListener("keydown", (e) => {
     if (currentTrack) openNoteEditor(currentTrack);
   } else if (key === "m") {
     toggleMute();
-  } else if (key === "escape" && !sheet.classList.contains("hidden")) {
-    closeSheet();
   } else if (/^[0-9]$/.test(key)) {
     if (currentTrack && Number.isFinite(els.audio.duration) && els.audio.duration > 0) {
       els.audio.currentTime = (Number(key) / 10) * els.audio.duration;
@@ -4570,11 +4587,10 @@ window.addEventListener("appinstalled", () => {
 
 /* ---------- auto update ---------- */
 if ("serviceWorker" in navigator) {
-  let refreshing = false;
+  let controlled = Boolean(navigator.serviceWorker.controller);
   navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (refreshing) return;
-    refreshing = true;
-    window.location.reload();
+    if (controlled) window.location.reload();
+    controlled = true;
   });
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
@@ -4591,7 +4607,15 @@ if ("serviceWorker" in navigator) {
 
 /* ---------- profile (on-device) ---------- */
 function loadProfile() {
-  try { return JSON.parse(localStorage.getItem("om-profile") || "{}") || {}; } catch (e) { return {}; }
+  try {
+    const stored = JSON.parse(localStorage.getItem("om-profile"));
+    return {
+      name: typeof stored?.name === "string" ? stored.name : "",
+      avatar: typeof stored?.avatar === "string" ? stored.avatar : "",
+    };
+  } catch (e) {
+    return { name: "", avatar: "" };
+  }
 }
 function saveProfile(p) {
   try { localStorage.setItem("om-profile", JSON.stringify(p)); } catch (e) { /* ignore */ }
@@ -4620,48 +4644,99 @@ function renderProfile() {
     greet.textContent = first ? greet.dataset.base + "، " + first : greet.dataset.base;
   }
 }
+let profileExit = null;
+const profileBackground = document.querySelectorAll(".skip-link, .topbar, main.page, #toTopBtn");
+function setProfileOpen(open) {
+  if (els.profile.hidden === !open) return;
+  els.profile.hidden = !open;
+  els.profileBtn.setAttribute("aria-expanded", String(open));
+  document.body.classList.toggle("profile-open", open);
+  profileBackground.forEach((element) => { element.inert = open; });
+  if (open) {
+    els.profile.scrollTop = 0;
+    els.profileBack.focus({ preventScroll: true });
+  } else {
+    els.profileBtn.focus({ preventScroll: true });
+    const afterClose = profileExit?.afterClose;
+    profileExit = null;
+    if (afterClose) requestAnimationFrame(afterClose);
+  }
+}
+function closeProfile(afterClose) {
+  if (els.profile.hidden || profileExit) return;
+  profileExit = { afterClose };
+  if (history.state?.omProfile) history.back();
+  else setProfileOpen(false);
+}
+function showProfileTracks(artist, genre) {
+  closeProfile(() => {
+    activeArtist = artist;
+    activeGenre = genre;
+    activeAlbum = "";
+    els.search.value = "";
+    els.searchClear.classList.add("hidden");
+    renderGenreFilter();
+    renderPlaylists();
+    renderTracks();
+    els.sectionTitle.scrollIntoView({ block: "start" });
+  });
+}
+els.profileBtn.addEventListener("click", () => {
+  if (!els.profile.hidden || !sheet.classList.contains("hidden") || !modal.classList.contains("hidden")) return;
+  try { history.pushState({ ...history.state, omProfile: true }, ""); } catch (e) { /* ignore */ }
+  setProfileOpen(true);
+});
+els.profileBack.addEventListener("click", () => closeProfile());
+window.addEventListener("popstate", () => {
+  const trackId = new URLSearchParams(location.search).get("track");
+  const track = trackId && allTracks.find((item) => String(item.id) === trackId);
+  if (!track) closeSheet({ fromHistory: true });
+  setProfileOpen(Boolean(history.state?.omProfile));
+  if (track && (!sheetTrack || String(sheetTrack.id) !== trackId)) openSheet(track, { fromHistory: true });
+});
+setProfileOpen(Boolean(history.state?.omProfile));
+
 (function initProfile() {
   const nameInput = document.getElementById("profileName");
   const photo = document.getElementById("profilePhoto");
-  if (nameInput) nameInput.addEventListener("input", () => {
+  const photoButton = document.getElementById("profilePhotoBtn");
+  const removeBtn = document.getElementById("profileRemovePhoto");
+  let pendingPhoto = null;
+  nameInput.addEventListener("input", () => {
     const p = loadProfile(); p.name = nameInput.value; saveProfile(p);
   });
-  if (photo) photo.addEventListener("change", () => {
+  photoButton.addEventListener("click", () => photo.click());
+  photo.addEventListener("change", () => {
     const file = photo.files && photo.files[0];
     if (!file) return;
+    photo.value = "";
+    pendingPhoto = file;
     const url = URL.createObjectURL(file);
     const im = new Image();
     im.onload = () => {
+      URL.revokeObjectURL(url);
+      if (pendingPhoto !== file) return;
+      pendingPhoto = null;
       const c = document.createElement("canvas");
       c.width = 256; c.height = 256;
-      const side = Math.min(im.width, im.height);
-      c.getContext("2d").drawImage(im, (im.width - side) / 2, (im.height - side) / 2, side, side, 0, 0, 256, 256);
+      const side = Math.min(im.naturalWidth, im.naturalHeight);
+      c.getContext("2d").drawImage(im, (im.naturalWidth - side) / 2, (im.naturalHeight - side) / 2, side, side, 0, 0, 256, 256);
       const p = loadProfile();
       p.avatar = c.toDataURL("image/jpeg", 0.85);
       saveProfile(p);
+    };
+    im.onerror = () => {
       URL.revokeObjectURL(url);
+      if (pendingPhoto !== file) return;
+      pendingPhoto = null;
+      showToast("عکس باز نشد. یک فایل تصویری دیگه انتخاب کن.");
     };
     im.src = url;
   });
-  const removeBtn = document.getElementById("profileRemovePhoto");
-  if (removeBtn) removeBtn.addEventListener("click", () => {
+  removeBtn.addEventListener("click", () => {
+    pendingPhoto = null;
     const p = loadProfile(); delete p.avatar; saveProfile(p); showToast("عکس پروفایل حذف شد");
-  });
-  const profileBtn = document.getElementById("profileBtn");
-  const section = document.getElementById("statsSection");
-  const closeProfile = () => { if (section) section.classList.add("hidden"); };
-  if (profileBtn && section) profileBtn.addEventListener("click", () => {
-    section.classList.remove("hidden");
-    section.scrollTop = 0;
-    try { history.pushState({ omProfile: true }, ""); } catch (e) { /* ignore */ }
-  });
-  const back = document.getElementById("profileBack");
-  if (back) back.addEventListener("click", () => {
-    if (history.state && history.state.omProfile) history.back();
-    else closeProfile();
-  });
-  window.addEventListener("popstate", () => {
-    if (section && !section.classList.contains("hidden")) closeProfile();
+    photoButton.focus();
   });
   renderProfile();
 })();
@@ -4673,22 +4748,6 @@ function renderProfile() {
   const onScroll = () => bar.classList.toggle("is-island", window.scrollY > 40);
   window.addEventListener("scroll", onScroll, { passive: true });
   onScroll();
-})();
-
-/* ---------- island icons: search + profile ---------- */
-(function islandIcons() {
-  const toggle = document.getElementById("searchToggle");
-  const row = document.getElementById("searchRow");
-  const bar = document.querySelector(".topbar");
-  if (toggle && row) {
-    row.classList.add("hidden");
-    toggle.addEventListener("click", () => {
-      const open = row.classList.toggle("hidden") === false;
-      toggle.setAttribute("aria-expanded", String(open));
-      if (bar) bar.classList.toggle("search-open", open);
-      if (open) { const input = document.getElementById("searchInput"); if (input) input.focus(); }
-    });
-  }
 })();
 
 /* fade behind islands only once scrolled */
