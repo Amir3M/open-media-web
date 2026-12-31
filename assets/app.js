@@ -345,6 +345,7 @@ function renderPlaylistTools() {
     '<button class="pill-btn secondary" id="plRename" type="button">تغییر اسم</button>' +
     '<button class="pill-btn secondary" id="plDuplicate" type="button">تکثیر</button>' +
     '<button class="pill-btn secondary" id="plShare" type="button">' + ICONS.share + "اشتراک‌گذاری</button>" +
+    '<button class="pill-btn secondary" id="plCopyList" type="button">کپی فهرست</button>' +
     '<button class="pill-btn danger" id="plDelete" type="button">حذف پلی‌لیست</button>';
   document.getElementById("plPlayAll").addEventListener("click", () => {
     const tracks = playlistTracks(playlist);
@@ -384,6 +385,29 @@ function renderPlaylistTools() {
     } else if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(url).then(() => showToast("لینک پلی‌لیست کپی شد")).catch(() => showToast(url));
     } else showToast(url);
+  });
+  document.getElementById("plCopyList").addEventListener("click", () => {
+    const tracks = playlistTracks(playlist);
+    if (!tracks.length) { showToast("این پلی‌لیست هنوز آهنگی ندارد"); return; }
+    let totalSec = 0;
+    const lines = tracks.map((t, i) => {
+      const parts = String(t.duration || "").split(":").map(Number);
+      if (parts.length === 2 && parts.every(Number.isFinite)) totalSec += parts[0] * 60 + parts[1];
+      if (parts.length === 3 && parts.every(Number.isFinite)) totalSec += parts[0] * 3600 + parts[1] * 60 + parts[2];
+      return faNum(i + 1) + ". " + t.title + (t.artist ? " — " + t.artist : "");
+    });
+    const total = totalSec >= 3600
+      ? faNum(Math.floor(totalSec / 3600)) + " ساعت و " + faNum(Math.round((totalSec % 3600) / 60)) + " دقیقه"
+      : faNum(Math.round(totalSec / 60)) + " دقیقه";
+    const text = "پلی‌لیست «" + playlist.name + "» — " + faNum(tracks.length) + " آهنگ، حدود " + total +
+      "\n" + lines.join("\n") + "\nOPEN MEDIA";
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text)
+        .then(() => showToast("فهرست پلی‌لیست کپی شد"))
+        .catch(() => showToast("کپی نشد؛ دوباره تلاش کن"));
+    } else if (navigator.share) {
+      navigator.share({ title: playlist.name, text }).catch(() => {});
+    } else showToast("کپی در این مرورگر ممکن نیست");
   });
   document.getElementById("plDelete").addEventListener("click", () => {
     openModal(
