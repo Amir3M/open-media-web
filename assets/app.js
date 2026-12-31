@@ -18,6 +18,7 @@ const ICONS = {
   repeat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>',
   search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>',
   sleep: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5"/><path d="M9 2.5h6"/></svg>',
+  share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>',
   check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.5 5 5 10-11"/></svg>',
   heartFilled: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>',
 };
@@ -723,6 +724,11 @@ async function loadCatalog() {
     renderArtists();
     renderPlaylists();
     renderTracks();
+    const wanted = new URLSearchParams(location.search).get("track");
+    if (wanted) {
+      const track = allTracks.find((t) => String(t.id) === wanted);
+      if (track) openSheet(track);
+    }
   } catch (err) {
     showState("error", "کاتالوگ بارگذاری نشد", "اتصال اینترنت را بررسی کن و دوباره تلاش کن.", true);
   }
@@ -1115,6 +1121,7 @@ function openSheet(track) {
     '<div class="sheet-head"><div class="sheet-head-text">' +
     '<h3 class="sheet-title">' + escapeHtml(track.title) + "</h3>" +
     '<p class="sheet-artist">' + escapeHtml(track.artist || "") + "</p></div>" +
+    '<button class="mode-btn sheet-fav" type="button" id="sheetShare" aria-label="اشتراک‌گذاری آهنگ">' + ICONS.share + "</button>" +
     '<button class="mode-btn sheet-fav' + (isFav ? " is-fav" : "") + '" type="button" id="sheetFav" aria-pressed="' + isFav +
     '" aria-label="' + (isFav ? "حذف از علاقه‌مندی‌ها" : "افزودن به علاقه‌مندی‌ها") + '">' +
     (isFav ? ICONS.heartFilled : ICONS.heart) + "</button></div>" +
@@ -1150,7 +1157,9 @@ function openSheet(track) {
         ? '<a href="' + escapeHtml(track.sourceUrl) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(track.source) + "</a>"
         : escapeHtml(track.source)) + "</p>" : "");
   if (sheet.classList.contains("hidden")) {
-    try { history.pushState({ omSheet: true }, ""); } catch (e) { /* ignore */ }
+    try { history.pushState({ omSheet: true }, "", "?track=" + encodeURIComponent(track.id)); } catch (e) { /* ignore */ }
+  } else {
+    try { history.replaceState({ omSheet: true }, "", "?track=" + encodeURIComponent(track.id)); } catch (e) { /* ignore */ }
   }
   sheet.classList.remove("hidden");
   const ensureCurrent = () => {
@@ -1180,6 +1189,7 @@ function openSheet(track) {
     toggleFollowArtist(track.artist);
     if (sheetTrack) openSheet(sheetTrack);
   });
+  document.getElementById("sheetShare").addEventListener("click", () => shareTrack(track));
   document.getElementById("sheetAddPlaylist").addEventListener("click", () => addTrackToPlaylist(track));
   document.getElementById("sheetSleep").addEventListener("click", () => {
     els.sleepBtn.click();
@@ -1225,7 +1235,26 @@ function openSheet(track) {
   clearInterval(window.__sheetTimer);
   window.__sheetTimer = setInterval(syncSheet, 500);
 }
-function closeSheet() { sheet.classList.add("hidden"); sheetTrack = null; }
+function closeSheet() {
+  sheet.classList.add("hidden");
+  sheetTrack = null;
+  try { history.replaceState({}, "", location.pathname); } catch (e) { /* ignore */ }
+}
+function shareTrack(track) {
+  const url = location.origin + location.pathname + "?track=" + encodeURIComponent(track.id);
+  const title = (track.title || "OPEN MEDIA") + (track.artist ? " — " + track.artist : "");
+  if (navigator.share) {
+    navigator.share({ title, text: title + " در OPEN MEDIA", url }).catch(() => {});
+    return;
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url)
+      .then(() => showToast("لینک آهنگ کپی شد"))
+      .catch(() => showToast(url));
+  } else {
+    showToast(url);
+  }
+}
 window.addEventListener("popstate", () => {
   if (!sheet.classList.contains("hidden")) closeSheet();
 });
@@ -1268,6 +1297,32 @@ els.playerCoverSlot.innerHTML = window.__omCoverFallback("player-cover");
 setPlayIcon();
 renderThemeIcon();
 loadCatalog();
+
+/* ---------- keyboard shortcuts ---------- */
+document.addEventListener("keydown", (e) => {
+  const tag = (e.target && e.target.tagName) || "";
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (!modal.classList.contains("hidden")) return;
+  const key = e.key.toLowerCase();
+  if (key === " " && tag !== "BUTTON" && tag !== "A") {
+    if (currentTrack) { e.preventDefault(); toggleTrack(currentTrack); }
+  } else if (key === "arrowleft") {
+    if (currentTrack && Number.isFinite(els.audio.duration)) els.audio.currentTime = Math.min(els.audio.duration, els.audio.currentTime + 10);
+  } else if (key === "arrowright") {
+    if (currentTrack) els.audio.currentTime = Math.max(0, els.audio.currentTime - 10);
+  } else if (key === "n") {
+    if (currentTrack) stepTrack(1);
+  } else if (key === "p") {
+    if (currentTrack) stepTrack(-1);
+  } else if (key === "f") {
+    if (currentTrack) toggleFavorite(currentTrack.id);
+  } else if (key === "m") {
+    els.audio.muted = !els.audio.muted;
+    showToast(els.audio.muted ? "صدا قطع شد" : "صدا وصل شد");
+  } else if (key === "escape" && !sheet.classList.contains("hidden")) {
+    closeSheet();
+  }
+});
 
 /* ---------- auto update ---------- */
 if ("serviceWorker" in navigator) {
