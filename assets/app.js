@@ -63,6 +63,7 @@ let queueIds = [];
 let shuffleOn = false;
 let repeatMode = "off"; // off | all | one
 let playHistory = [];
+let playAttempted = false;
 try {
   shuffleOn = localStorage.getItem("om-shuffle") === "1";
   const savedRepeat = localStorage.getItem("om-repeat");
@@ -451,6 +452,116 @@ if (importBtn && importFile) {
 }
 
 
+
+/* ---------- recently played + resume (on-device) ---------- */
+let recentIds = [];
+try {
+  const savedRecent = JSON.parse(localStorage.getItem("om-recent") || "[]");
+  if (Array.isArray(savedRecent)) recentIds = savedRecent.map(String);
+} catch (e) { /* ignore */ }
+
+function noteRecent(track) {
+  const id = String(track.id);
+  recentIds = [id].concat(recentIds.filter((x) => x !== id)).slice(0, 20);
+  try { localStorage.setItem("om-recent", JSON.stringify(recentIds)); } catch (e) { /* ignore */ }
+  renderRecent();
+}
+
+function renderRecent() {
+  const section = document.getElementById("recentSection");
+  const row = document.getElementById("recentRow");
+  if (!section || !row) return;
+  const byId = new Map(allTracks.map((t) => [String(t.id), t]));
+  const tracks = recentIds.map((id) => byId.get(id)).filter(Boolean).slice(0, 12);
+  if (!tracks.length) {
+    section.classList.add("hidden");
+    row.innerHTML = "";
+    return;
+  }
+  section.classList.remove("hidden");
+  row.innerHTML = tracks.map((t) =>
+    '<button class="playlist-card" type="button" data-recent="' + escapeHtml(t.id) + '">' +
+    '<span class="playlist-cover">' +
+    (t.cover
+      ? '<img src="' + escapeHtml(t.cover) + '" alt="" loading="lazy" onerror="this.src=\'assets/default-cover.svg\'">'
+      : '<img src="assets/default-cover.svg" alt="" loading="lazy">') +
+    "</span>" +
+    '<span class="playlist-name">' + escapeHtml(t.title) + "</span>" +
+    '<span class="playlist-count">' + escapeHtml(t.artist || "") + "</span></button>"
+  ).join("");
+  row.querySelectorAll("[data-recent]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const track = allTracks.find((t) => String(t.id) === btn.getAttribute("data-recent"));
+      if (track) playTrack(track);
+    });
+  });
+}
+
+let lastSaveAt = 0;
+function saveLastPosition() {
+  if (!currentTrack) return;
+  const now = Date.now();
+  if (now - lastSaveAt < 4000) return;
+  lastSaveAt = now;
+  try {
+    localStorage.setItem("om-last", JSON.stringify({
+      id: String(currentTrack.id),
+      time: Math.floor(els.audio.currentTime || 0),
+    }));
+  } catch (e) { /* ignore */ }
+}
+
+function restoreLastTrack() {
+  let last = null;
+  try { last = JSON.parse(localStorage.getItem("om-last") || "null"); } catch (e) { /* ignore */ }
+  if (!last || !last.id || currentTrack) return;
+  const track = allTracks.find((t) => String(t.id) === String(last.id));
+  if (!track) return;
+  currentTrack = track;
+  queueIds = allTracks.map((t) => t.id);
+  updateSkipButtons();
+  updateMediaSession(track);
+  els.playerWrap.classList.remove("hidden");
+  updatePlayerInfo(track);
+  els.audio.src = track.streamUrl;
+  els.audio.load();
+  const seekTo = Number(last.time) || 0;
+  if (seekTo > 5) {
+    els.audio.addEventListener("loadedmetadata", function onMeta() {
+      els.audio.removeEventListener("loadedmetadata", onMeta);
+      if (Number.isFinite(els.audio.duration) && seekTo < els.audio.duration - 5) {
+        els.audio.currentTime = seekTo;
+      }
+    });
+  }
+  setPlayIcon();
+  renderTracks();
+}
+
+/* ---------- genre radio ---------- */
+function renderGenreTools() {
+  const tools = document.getElementById("genreTools");
+  if (!tools) return;
+  const isGenre = activeGenre && activeGenre !== FAV_FILTER && activeGenre !== FOLLOW_FILTER &&
+    !activeGenre.startsWith(PLAYLIST_PREFIX);
+  if (!isGenre) {
+    tools.classList.add("hidden");
+    tools.innerHTML = "";
+    return;
+  }
+  tools.classList.remove("hidden");
+  tools.innerHTML =
+    '<button class="pill-btn" id="genreRadioBtn" type="button">' + ICONS.shuffle +
+    "رادیو " + escapeHtml(activeGenre) + "</button>";
+  document.getElementById("genreRadioBtn").addEventListener("click", () => {
+    const tracks = visibleTracks();
+    if (!tracks.length) return;
+    if (!shuffleOn) els.shuffleBtn.click();
+    playTrack(tracks[Math.floor(Math.random() * tracks.length)]);
+    showToast("رادیو " + activeGenre + " شروع شد");
+  });
+}
+
 /* ---------- theme ---------- */
 
 function renderThemeIcon() {
@@ -630,6 +741,7 @@ function renderArtists() {
 }
 
 function renderTracks() {
+  renderGenreTools();
   const visible = visibleTracks();
   if (els.sectionTitle) {
     const query = els.search ? els.search.value.trim() : "";
@@ -723,7 +835,9 @@ async function loadCatalog() {
     renderGenreFilter();
     renderArtists();
     renderPlaylists();
+    renderRecent();
     renderTracks();
+    restoreLastTrack();
     const wanted = new URLSearchParams(location.search).get("track");
     if (wanted) {
       const track = allTracks.find((t) => String(t.id) === wanted);
@@ -775,11 +889,13 @@ function paintProgress() {
 }
 
 function playTrack(track, opts) {
+  playAttempted = true;
   if (shuffleOn && currentTrack && String(currentTrack.id) !== String(track.id) && !(opts && opts.fromHistory)) {
     playHistory.push(currentTrack.id);
     if (playHistory.length > 100) playHistory.shift();
   }
   currentTrack = track;
+  noteRecent(track);
   const vis = visibleTracks();
   queueIds = (vis.some((t) => t.id === track.id) ? vis : allTracks).map((t) => t.id);
   updateSkipButtons();
@@ -940,7 +1056,7 @@ els.retryBtn.addEventListener("click", () => {
 });
 
 els.audio.addEventListener("play", () => { hidePlayerError(); setPlayIcon(); renderTracks(); });
-els.audio.addEventListener("pause", () => { setPlayIcon(); renderTracks(); });
+els.audio.addEventListener("pause", () => { lastSaveAt = 0; saveLastPosition(); setPlayIcon(); renderTracks(); });
 els.audio.addEventListener("ended", () => {
   if (!currentTrack) { setPlayIcon(); renderTracks(); return; }
   if (repeatMode === "one") {
@@ -961,7 +1077,7 @@ els.audio.addEventListener("ended", () => {
   setPlayIcon(); renderTracks();
 });
 els.audio.addEventListener("error", () => {
-  if (!currentTrack) return;
+  if (!currentTrack || !playAttempted) return;
   showPlayerError("پخش این آهنگ با خطا روبه‌رو شد. شاید لینک منبع در دسترس نیست.");
   setPlayIcon();
   renderTracks();
@@ -980,6 +1096,7 @@ els.audio.addEventListener("timeupdate", () => {
     els.remaining.textContent = "-" + formatTime(duration - els.audio.currentTime);
   }
   els.elapsed.textContent = formatTime(els.audio.currentTime);
+  saveLastPosition();
 });
 
 els.progress.addEventListener("input", () => {
