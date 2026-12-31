@@ -66,6 +66,8 @@ let activeGenre = "";
 let activeArtist = "";
 let activeAlbum = "";
 let sortMode = "catalog";
+let displayLimit = 60;
+let displaySignature = "";
 try { const sm = localStorage.getItem("om-sort"); if (["catalog","new","old","title","artist","short","long"].includes(sm)) sortMode = sm; } catch (e) {}
 let currentTrack = null;
 let seeking = false;
@@ -1535,6 +1537,8 @@ function renderTracks() {
   renderGenreTools();
   renderArtistTools();
   const visible = visibleTracks();
+  const signature = [els.search ? els.search.value.trim() : "", activeGenre, activeArtist, activeAlbum, sortMode].join("|");
+  if (signature !== displaySignature) { displaySignature = signature; displayLimit = 60; }
   if (els.sectionTitle) {
     const query = els.search ? els.search.value.trim() : "";
     els.sectionTitle.textContent = activeAlbum && !query
@@ -1569,7 +1573,7 @@ function renderTracks() {
   }
 
   els.stateBox.classList.add("hidden");
-  els.grid.innerHTML = visible.map((t) => {
+  els.grid.innerHTML = visible.slice(0, displayLimit).map((t) => {
     const isCurrent = currentTrack && currentTrack.id === t.id;
     const isPlaying = isCurrent && !els.audio.paused;
     const isFav = favorites.has(String(t.id));
@@ -1604,6 +1608,17 @@ function renderTracks() {
     );
   }).join("");
 
+  if (visible.length > displayLimit) {
+    const wrap = document.createElement("div");
+    wrap.className = "show-more-wrap";
+    wrap.innerHTML = '<button class="pill-btn secondary" id="showMoreBtn" type="button">نمایش بیشتر (' +
+      faNum(visible.length - displayLimit) + " آهنگ دیگر)</button>";
+    els.grid.appendChild(wrap);
+    document.getElementById("showMoreBtn").addEventListener("click", () => {
+      displayLimit += 60;
+      renderTracks();
+    });
+  }
   els.grid.querySelectorAll(".track-card").forEach((card) => {
     card.addEventListener("keydown", (e) => {
       if (e.target !== card) return;

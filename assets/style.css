@@ -1871,3 +1871,5 @@ body.no-scroll { overflow: hidden; }
   width: 44px; height: 5px; border-radius: 999px; background: var(--glass-border); z-index: 2;
 }
 .track-card { -webkit-touch-callout: none; }
+
+.show-more-wrap { grid-column: 1 / -1; display: flex; justify-content: center; padding: 6px 0 2px; }
