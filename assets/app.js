@@ -17,6 +17,7 @@ const ICONS = {
   shuffle: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>',
   repeat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>',
   search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>',
+  sleep: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5"/><path d="M9 2.5h6"/></svg>',
   heartFilled: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>',
 };
 
@@ -50,6 +51,7 @@ const els = {
   shuffleBtn: document.getElementById("shuffleBtn"),
   repeatBtn: document.getElementById("repeatBtn"),
   playerFavBtn: document.getElementById("playerFavBtn"),
+  sleepBtn: document.getElementById("sleepBtn"),
 };
 
 let allTracks = [];
@@ -596,7 +598,82 @@ paintProgress();
 
 els.volume.addEventListener("input", () => {
   els.audio.volume = Number(els.volume.value);
+  if (sleepPreFadeVolume !== null) sleepPreFadeVolume = els.audio.volume;
 });
+
+/* ---------- sleep timer (v26) ---------- */
+
+const SLEEP_OPTIONS = [0, 15, 30, 45, 60]; // minutes; 0 = off
+let sleepMinutes = 0;
+let sleepEndsAt = 0;
+let sleepInterval = null;
+let sleepPreFadeVolume = null;
+
+function faNum(n) {
+  return Number(n).toLocaleString("fa-IR");
+}
+
+function renderSleepBtn() {
+  if (!els.sleepBtn) return;
+  const on = sleepMinutes > 0;
+  const remainMin = on ? Math.max(1, Math.ceil((sleepEndsAt - Date.now()) / 60000)) : 0;
+  els.sleepBtn.innerHTML = ICONS.sleep +
+    (on ? '<span class="sleep-badge" aria-hidden="true">' + faNum(remainMin) + "</span>" : "");
+  els.sleepBtn.classList.toggle("is-on", on);
+  els.sleepBtn.setAttribute("aria-pressed", String(on));
+  els.sleepBtn.setAttribute("aria-label", on
+    ? "تایمر خواب روشن است؛ " + faNum(remainMin) + " دقیقه مانده. برای تغییر بزن"
+    : "تایمر خواب");
+}
+
+function restoreSleepVolume() {
+  if (sleepPreFadeVolume !== null) {
+    els.audio.volume = sleepPreFadeVolume;
+    sleepPreFadeVolume = null;
+  }
+}
+
+function stopSleepTimer(pausePlayback) {
+  if (sleepInterval) { clearInterval(sleepInterval); sleepInterval = null; }
+  sleepMinutes = 0;
+  sleepEndsAt = 0;
+  restoreSleepVolume();
+  if (pausePlayback) els.audio.pause();
+  renderSleepBtn();
+}
+
+function sleepTick() {
+  const remaining = sleepEndsAt - Date.now();
+  if (remaining <= 0) { stopSleepTimer(true); return; }
+  if (remaining <= 5000) {
+    if (sleepPreFadeVolume === null) sleepPreFadeVolume = els.audio.volume;
+    els.audio.volume = sleepPreFadeVolume * (remaining / 5000);
+  } else {
+    restoreSleepVolume();
+  }
+  renderSleepBtn();
+}
+
+function setSleepTimer(minutes) {
+  if (sleepInterval) { clearInterval(sleepInterval); sleepInterval = null; }
+  restoreSleepVolume();
+  sleepMinutes = minutes;
+  if (minutes > 0) {
+    sleepEndsAt = Date.now() + minutes * 60000;
+    sleepInterval = setInterval(sleepTick, 500);
+  } else {
+    sleepEndsAt = 0;
+  }
+  renderSleepBtn();
+}
+
+if (els.sleepBtn) {
+  els.sleepBtn.addEventListener("click", () => {
+    const i = SLEEP_OPTIONS.indexOf(sleepMinutes);
+    setSleepTimer(SLEEP_OPTIONS[(i + 1) % SLEEP_OPTIONS.length]);
+  });
+}
+renderSleepBtn();
 
 /* ---------- pili hero ---------- */
 
