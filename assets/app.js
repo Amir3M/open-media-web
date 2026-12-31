@@ -1696,17 +1696,19 @@ window.__omCoverFallback = function (cls) {
 
 /* ---------- catalog ---------- */
 
-function showState(kind, title, text, withRetry) {
+function showState(kind, title, text, withRetry, action) {
   els.grid.innerHTML = "";
   els.stateBox.classList.remove("hidden");
   els.stateBox.innerHTML =
     (kind === "error" ? ICONS.alert : ICONS.empty) +
     '<div class="state-title">' + escapeHtml(title) + "</div>" +
     "<div>" + escapeHtml(text) + "</div>" +
-    (withRetry ? '<button class="pill-btn" id="stateRetry" type="button">تلاش دوباره</button>' : "");
+    (withRetry ? '<button class="pill-btn" id="stateRetry" type="button">تلاش دوباره</button>' : "") +
+    (action ? '<button class="pill-btn" id="stateAction" type="button">' + escapeHtml(action.label) + "</button>" : "");
   if (withRetry) {
     document.getElementById("stateRetry").addEventListener("click", loadCatalog);
   }
+  if (action) document.getElementById("stateAction").addEventListener("click", action.fn);
 }
 
 function renderGenreFilter() {
@@ -1970,6 +1972,14 @@ function renderArtists() {
   });
 }
 
+function clearAllFilters() {
+  activeGenre = ""; activeArtist = ""; activeAlbum = ""; searchFavOnly = false;
+  if (els.search) els.search.value = "";
+  if (els.searchClear) els.searchClear.classList.add("hidden");
+  const favBtn = document.getElementById("searchFav");
+  if (favBtn) { favBtn.classList.remove("is-on"); favBtn.innerHTML = ICONS.heart; favBtn.setAttribute("aria-pressed", "false"); }
+  renderAlbums(); renderGenreFilter(); renderPlaylists(); renderArtists(); renderTracks();
+}
 function renderTracks() {
   renderGenreTools();
   renderArtistTools();
@@ -2000,13 +2010,13 @@ function renderTracks() {
   }
   if (visible.length === 0) {
     if (activeGenre === FAV_FILTER) {
-      showState("empty", "هنوز علاقه‌مندی نداری", "روی قلب هر آهنگ بزن تا اینجا جمع شوند؛ روی همین دستگاه ذخیره می‌شوند.", false);
+      showState("empty", "هنوز علاقه‌مندی نداری", "روی قلب هر آهنگ بزن تا اینجا جمع شوند؛ روی همین دستگاه ذخیره می‌شوند.", false, { label: "نمایش همه آهنگ‌ها", fn: clearAllFilters });
     } else if (activePlaylist()) {
-      showState("empty", "این پلی‌لیست خالی است", "روی هر آهنگ بزن و از صفحه پخش «افزودن به پلی‌لیست» را انتخاب کن.", false);
+      showState("empty", "این پلی‌لیست خالی است", "روی هر آهنگ بزن و از صفحه پخش «افزودن به پلی‌لیست» را انتخاب کن.", false, { label: "نمایش همه آهنگ‌ها", fn: clearAllFilters });
     } else if (activeGenre === FOLLOW_FILTER) {
-      showState("empty", "هنوز خواننده‌ای را دنبال نکردی", "از ردیف خواننده‌ها روی «دنبال کن» بزن تا آهنگ‌هایش اینجا جمع شوند؛ روی همین دستگاه ذخیره می‌شود.", false);
+      showState("empty", "هنوز خواننده‌ای را دنبال نکردی", "از ردیف خواننده‌ها روی «دنبال کن» بزن تا آهنگ‌هایش اینجا جمع شوند؛ روی همین دستگاه ذخیره می‌شود.", false, { label: "نمایش همه آهنگ‌ها", fn: clearAllFilters });
     } else {
-      showState("empty", "چیزی پیدا نشد", "برای این جست‌وجو آهنگی نیست؛ عبارت دیگری امتحان کن.", false);
+      showState("empty", "چیزی پیدا نشد", "برای این جست‌وجو آهنگی نیست؛ عبارت دیگری امتحان کن.", false, { label: "نمایش همه آهنگ‌ها", fn: clearAllFilters });
     }
     return;
   }
