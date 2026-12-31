@@ -978,7 +978,8 @@ function renderStats() {
     weekSec += Number(dailySec[dayKey(d)]) || 0;
   }
   const weekMins = Math.floor(weekSec / 60);
-  const goalMins = 60;
+  let goalMins = 60;
+  try { const g = Number(localStorage.getItem("om-weekly-goal")); if ([30,60,90,120,180].includes(g)) goalMins = g; } catch (e) {}
   const goalPct = Math.min(100, Math.round((weekMins / goalMins) * 100));
   const goalHtml = weekSec >= 30
     ? '<div class="goal-box"><div class="goal-head"><span>هدف هفته: ' + faNum(goalMins) +
@@ -987,7 +988,7 @@ function renderStats() {
       goalPct + '" aria-label="پیشرفت هدف هفتگی"><span class="goal-fill" style="width:' + goalPct + '%"></span></div>' +
       (streak >= 2 ? '<p class="goal-streak">' + faNum(streak) + ' روز پشت سر هم گوش دادی</p>' : "") +
       (goalPct >= 100 ? '<p class="goal-streak">هدف این هفته کامل شد</p>' : "") +
-      "</div>"
+      '<button class="tool-btn goal-change" id="goalChangeBtn" type="button">تغییر هدف</button></div>'
     : "";
   box.innerHTML =
     '<div class="stats-grid">' +
@@ -1056,6 +1057,14 @@ function renderStats() {
   });
   const topBtn = document.getElementById("statTopBtn");
   if (topBtn && topTrack) topBtn.addEventListener("click", () => playTrack(topTrack));
+  const goalBtn = document.getElementById("goalChangeBtn");
+  if (goalBtn) goalBtn.addEventListener("click", () => {
+    const goals = [30, 60, 90, 120, 180];
+    const next = goals[(goals.indexOf(goalMins) + 1) % goals.length];
+    try { localStorage.setItem("om-weekly-goal", String(next)); } catch (e) {}
+    showToast("هدف هفته شد " + faNum(next) + " دقیقه");
+    renderStats();
+  });
   wireBackup();
 }
 

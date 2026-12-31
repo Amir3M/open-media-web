@@ -2183,3 +2183,5 @@ body::after {
     color-mix(in srgb, var(--bg) 45%, transparent) calc(58px + env(safe-area-inset-top, 0px)),
     color-mix(in srgb, var(--bg) 0%, transparent) 100%);
 }
+
+.goal-change { margin-top: 10px; }
