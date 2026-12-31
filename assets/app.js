@@ -334,11 +334,16 @@ function createPlaylist(name) {
   return playlist;
 }
 
+let playlistQuery = "";
 function renderPlaylists() {
   const row = document.getElementById("playlistRow");
   if (!row) return;
-  const ordered = playlists.slice().sort((a, b) =>
-    (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
+  const searchWrap = document.getElementById("playlistSearchWrap");
+  if (searchWrap) searchWrap.classList.toggle("hidden", playlists.length <= 3 && !playlistQuery);
+  const q = normalizeText(playlistQuery).replace(/\s+/g, "");
+  const ordered = playlists.slice()
+    .filter((p) => !q || normalizeText(p.name).replace(/\s+/g, "").includes(q))
+    .sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
   const cards = ordered.map((p) => {
     const tracks = playlistTracks(p);
     const coverTracks = tracks.filter((t) => t.cover).slice(0, 4);
@@ -361,7 +366,8 @@ function renderPlaylists() {
         ? " · " + faDuration(tracks.reduce((sum, t) => sum + durationSecOf(t), 0))
         : "") + "</span></button>";
   }).join("");
-  row.innerHTML = cards +
+  row.innerHTML = (q && !ordered.length
+      ? '<p class="playlist-empty">پلی‌لیستی با این اسم پیدا نشد.</p>' : "") + cards +
     '<button class="playlist-card playlist-new" type="button" id="newPlaylistBtn">' +
     '<span class="playlist-cover playlist-plus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>' +
     '<span class="playlist-name">پلی‌لیست جدید</span>' +
@@ -389,6 +395,12 @@ function renderPlaylists() {
   });
   renderPlaylistTools();
 }
+
+const playlistSearchInput = document.getElementById("playlistSearch");
+if (playlistSearchInput) playlistSearchInput.addEventListener("input", () => {
+  playlistQuery = playlistSearchInput.value.trim();
+  renderPlaylists();
+});
 
 function renderPlaylistTools() {
   const tools = document.getElementById("playlistTools");

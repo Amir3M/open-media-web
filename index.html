@@ -19,7 +19,7 @@
   <meta property="og:image" content="icons/icon-512.png">
   <meta name="twitter:card" content="summary">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
-  <link rel="stylesheet" href="assets/style.css?v=201">
+  <link rel="stylesheet" href="assets/style.css?v=202">
   <script>
     (function () {
       var saved = null;
@@ -141,6 +141,7 @@
         <input type="file" id="importM3uFile" accept=".m3u,.m3u8,audio/x-mpegurl,text/plain" hidden>
       </div>
     </div>
+    <div class="playlist-search hidden" id="playlistSearchWrap"><input type="search" id="playlistSearch" placeholder="جست‌وجو در پلی‌لیست‌ها…" autocomplete="off" aria-label="جست‌وجو در پلی‌لیست‌ها"></div>
     <nav id="playlistRow" class="playlist-row" aria-label="پلی‌لیست‌های من"></nav>
     <h2 class="section-title">دسته‌بندی</h2>
     <nav id="genreRow" class="genre-row" aria-label="مرور ژانرها"></nav>
@@ -227,7 +228,7 @@
   <div class="toast hidden" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 
   <audio id="audio" preload="metadata"></audio>
-  <script src="assets/app.js?v=201"></script>
+  <script src="assets/app.js?v=202"></script>
   <script>
     document.addEventListener("click", function (e) {
       if (e.target.closest && e.target.closest("[data-play]")) {
