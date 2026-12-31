@@ -2164,6 +2164,51 @@ async function loadCatalog() {
   }
 }
 
+/* ---------- catalog auto-refresh (new dashboard posts appear without reload) ---------- */
+let catalogSignature = "";
+let catalogRefreshAt = 0;
+let catalogRefreshing = false;
+function signatureOf(tracks) {
+  return tracks.map((t) => String(t.id) + ":" + (t.updatedAt || "")).join("|");
+}
+async function refreshCatalog() {
+  if (catalogRefreshing || !allTracks.length) return;
+  const now = Date.now();
+  if (now - catalogRefreshAt < 60000) return;
+  catalogRefreshAt = now;
+  catalogRefreshing = true;
+  try {
+    const res = await fetch("tracks.json?v=" + now, { cache: "no-store" });
+    if (!res.ok) return;
+    const data = await res.json();
+    const tracks = (Array.isArray(data.tracks) ? data.tracks : [])
+      .filter((t) => t && t.status === "published" && t.streamUrl);
+    if (!tracks.length) return;
+    const sig = signatureOf(tracks);
+    if (!catalogSignature) { catalogSignature = signatureOf(allTracks); }
+    if (sig === catalogSignature) return;
+    const known = new Set(allTracks.map((t) => String(t.id)));
+    const fresh = tracks.filter((t) => !known.has(String(t.id)));
+    allTracks = tracks;
+    catalogSignature = sig;
+    try {
+      localStorage.setItem("om-seen-ids", JSON.stringify(allTracks.map((t) => String(t.id))));
+    } catch (e) { /* ignore */ }
+    renderGenreFilter(); renderArtists(); renderAlbums(); renderPlaylists();
+    renderNewest(); renderRecent(); renderStats(); renderForYou(); renderTracks();
+    if (fresh.length) {
+      showToast(fresh.length === 1
+        ? "آهنگ تازه اضافه شد: «" + (fresh[0].title || "") + "»"
+        : faNum(fresh.length) + " آهنگ تازه اضافه شد");
+    }
+  } catch (e) { /* offline: keep current catalog */ }
+  finally { catalogRefreshing = false; }
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") refreshCatalog();
+});
+setInterval(() => { if (document.visibilityState === "visible") refreshCatalog(); }, 10 * 60 * 1000);
+
 /* ---------- player ---------- */
 
 function setPlayIcon() {
