@@ -1392,3 +1392,10 @@ input[type="range"]::-moz-range-thumb {
 .artist-initial { font-size: 1.5rem; font-weight: 800; color: var(--accent); }
 .artist-name { font-size: 0.8rem; color: var(--muted); max-width: 76px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .genre-filter { margin-bottom: 20px; }
+.sheet-download {
+  margin-top: 18px; width: 100%; min-height: 52px; border-radius: 999px;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  background: var(--surface-2); color: var(--text);
+  font-weight: 700; text-decoration: none;
+}
+.sheet-download svg { width: 20px; height: 20px; }

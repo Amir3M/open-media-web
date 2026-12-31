@@ -740,6 +740,9 @@ function openSheet(track) {
     '<div class="sheet-progress" dir="ltr"><span id="sheetElapsed">0:00</span>' +
       '<input type="range" id="sheetSeek" min="0" max="100" step="0.1" value="0" aria-label="پیشرفت پخش">' +
       '<span id="sheetRemaining">-0:00</span></div>' +
+    '<a class="sheet-download" href="' + escapeHtml(track.streamUrl) + '" download target="_blank" rel="noopener noreferrer">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0 4.5-4.5M12 15 7.5 10.5"/><path d="M4 19h16"/></svg>' +
+      "دانلود آهنگ</a>" +
     '<div class="sheet-controls" dir="ltr">' +
       '<button class="mode-btn" id="sheetShuffle" type="button" aria-label="پخش تصادفی"></button>' +
       '<button class="skip-btn" id="sheetPrev" type="button" aria-label="آهنگ قبلی"></button>' +
