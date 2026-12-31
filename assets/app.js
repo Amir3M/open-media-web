@@ -1585,11 +1585,13 @@ function renderArtists() {
       ? '<img src="' + escapeHtml(track.cover) + '" alt="" loading="lazy" decoding="async" onerror="this.outerHTML=\'<span class=&quot;artist-initial&quot;>' + escapeHtml(name.charAt(0)) + '</span>\'">'
       : '<span class="artist-initial">' + escapeHtml(name.charAt(0)) + "</span>";
     const followed = isFollowedArtist(name);
+    const count = allTracks.filter((t) => String(t.artist || "").trim() === name).length;
     return '<div class="artist-item' + (followed ? " is-followed" : "") + '">' +
       '<button class="artist-main" type="button" data-artist="' + escapeHtml(name) +
       '" aria-label="آهنگ‌های ' + escapeHtml(name) + '">' +
       '<span class="artist-avatar">' + img + "</span>" +
-      '<span class="artist-name">' + escapeHtml(name) + "</span></button>" +
+      '<span class="artist-name">' + escapeHtml(name) + "</span>" +
+      '<span class="artist-count">' + faNum(count) + " آهنگ</span></button>" +
       '<button class="artist-follow' + (followed ? " is-on" : "") + '" type="button" data-follow="' +
       escapeHtml(name) + '" aria-pressed="' + followed + '">' +
       (followed ? ICONS.check + "دنبال می‌کنی" : "دنبال کن") + "</button></div>";
@@ -2358,6 +2360,7 @@ try {
 els.volume.addEventListener("input", () => {
   els.audio.volume = Number(els.volume.value);
   if (sleepPreFadeVolume !== null) sleepPreFadeVolume = els.audio.volume;
+  if (typeof fadeBaseVolume !== "undefined" && fadeBaseVolume !== null) fadeBaseVolume = els.audio.volume;
   try { localStorage.setItem("om-volume", String(els.audio.volume)); } catch (e) { /* ignore */ }
 });
 
