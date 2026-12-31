@@ -4374,6 +4374,10 @@ document.addEventListener("keydown", (e) => {
     if (currentTrack && sheet.classList.contains("hidden")) openSheet(currentTrack);
   } else if (key === "b") {
     if (currentTrack) toggleLater(currentTrack.id);
+  } else if (key === "x") {
+    if (currentTrack) toggleHide(currentTrack.id);
+  } else if (key === "e") {
+    if (currentTrack) openNoteEditor(currentTrack);
   } else if (key === "m") {
     toggleMute();
   } else if (key === "escape" && !sheet.classList.contains("hidden")) {
@@ -4397,7 +4401,7 @@ function openShortcutsHelp() {
     ["N / P", "آهنگ بعدی / قبلی"], ["F / L", "علاقه‌مندی آهنگ جاری"],
     ["C", "اشتراک‌گذاری آهنگ جاری"], ["O", "صفحه پخش آهنگ جاری"], ["H", "پروفایل من"],
     ["M", "قطع / وصل صدا"], ["↑ / ↓", "کم و زیاد کردن صدا"], ["S", "پخش تصادفی"], ["R", "تکرار"],
-    ["Q", "صف پخش"], ["T", "تایمر خواب"], ["[ / ]", "کم و زیاد کردن سرعت پخش"], ["B", "بعداً گوش بده"], ["0 تا 9", "پرش به درصد آهنگ"], ["/", "جست‌وجو"], ["?", "همین راهنما"], ["Esc", "بستن"]
+    ["Q", "صف پخش"], ["T", "تایمر خواب"], ["[ / ]", "کم و زیاد کردن سرعت پخش"], ["B", "بعداً گوش بده"], ["X", "مخفی‌کردن آهنگ جاری"], ["E", "یادداشت آهنگ جاری"], ["0 تا 9", "پرش به درصد آهنگ"], ["/", "جست‌وجو"], ["?", "همین راهنما"], ["Esc", "بستن"]
   ].map((r) => '<div class="shortcut-row"><span>' + r[1] + '</span><kbd dir="ltr">' + r[0] + "</kbd></div>").join("");
   openModal('<h3 class="modal-title">میان‌برهای کیبورد</h3>' + rows +
     '<div class="modal-actions"><button class="pill-btn" id="modalCancel" type="button">بستن</button></div>');
