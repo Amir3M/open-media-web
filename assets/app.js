@@ -3947,3 +3947,10 @@ function renderProfile() {
   window.addEventListener("scroll", onScroll, { passive: true });
   onScroll();
 })();
+
+/* OFFSOO top fade toggle */
+(function topFade() {
+  const onScroll = () => document.body.classList.toggle("is-scrolled", window.scrollY > 10);
+  window.addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
+})();
