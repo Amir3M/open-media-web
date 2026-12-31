@@ -1597,6 +1597,14 @@ input[type="range"]::-moz-range-thumb {
 .suggest-item svg { width: 18px; height: 18px; flex: none; color: var(--muted); }
 .suggest-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .suggest-sub { color: var(--muted); font-size: 0.82rem; flex: none; }
+.suggest-row { display: flex; align-items: center; }
+.suggest-row .suggest-item { flex: 1; min-width: 0; }
+.suggest-remove {
+  flex: none; width: 40px; height: 40px; border-radius: 50%;
+  display: grid; place-items: center; color: var(--muted);
+}
+.suggest-remove svg { width: 16px; height: 16px; }
+.suggest-remove:hover, .suggest-remove:focus-visible { background: var(--surface-2); color: var(--text); }
 
 /* ---------- v44: accessibility ---------- */
 body.no-scroll { overflow: hidden; }

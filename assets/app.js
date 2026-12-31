@@ -3907,11 +3907,18 @@ function renderSuggest() {
     });
     if (!items.length) { hideSuggest(); return; }
   }
-  box.innerHTML = head + items.map((it, i) =>
-    '<button class="suggest-item" type="button" role="option" data-suggest="' + i + '">' +
-    ICONS.search + '<span class="suggest-label">' + escapeHtml(it.label) + "</span>" +
-    (it.sub ? '<span class="suggest-sub">' + escapeHtml(it.sub) + "</span>" : "") + "</button>"
-  ).join("");
+  box.innerHTML = head + items.map((it, i) => {
+    const inner = ICONS.search + '<span class="suggest-label">' + escapeHtml(it.label) + "</span>" +
+      (it.sub ? '<span class="suggest-sub">' + escapeHtml(it.sub) + "</span>" : "");
+    if (it.kind === "recent") {
+      return '<div class="suggest-row"><button class="suggest-item" type="button" role="option" data-suggest="' + i + '">' +
+        inner + "</button>" +
+        '<button class="suggest-remove" type="button" data-suggest-remove="' + i +
+        '" aria-label="حذف «' + escapeHtml(it.label) + '» از جست‌وجوهای اخیر">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>';
+    }
+    return '<button class="suggest-item" type="button" role="option" data-suggest="' + i + '">' + inner + "</button>";
+  }).join("");
   suggestActive = -1;
   box.classList.remove("hidden");
   els.search.setAttribute("aria-expanded", "true");
@@ -3933,6 +3940,20 @@ function renderSuggest() {
       } else {
         applySearch(it.value);
       }
+    });
+  });
+  box.querySelectorAll("[data-suggest-remove]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const it = items[Number(btn.getAttribute("data-suggest-remove"))];
+      if (!it) return;
+      recentSearches = recentSearches.filter((x) => normalizeText(x) !== normalizeText(it.value));
+      try {
+        if (recentSearches.length) localStorage.setItem("om-searches", JSON.stringify(recentSearches));
+        else localStorage.removeItem("om-searches");
+      } catch (e) { /* ignore */ }
+      renderSuggest();
+      if (els.search) els.search.focus();
     });
   });
   const clearBtn = document.getElementById("suggestClear");
