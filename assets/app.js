@@ -208,13 +208,29 @@ function playlistTracks(playlist) {
 }
 
 let toastTimer = null;
-function showToast(message) {
+function showToast(message, action) {
   const toast = document.getElementById("toast");
   if (!toast) return;
-  toast.textContent = message;
+  toast.innerHTML = "";
+  const label = document.createElement("span");
+  label.textContent = message;
+  toast.appendChild(label);
+  toast.classList.toggle("has-action", !!(action && action.fn));
+  if (action && action.fn) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "toast-action";
+    btn.textContent = action.label || "برگردان";
+    btn.addEventListener("click", () => {
+      clearTimeout(toastTimer);
+      toast.classList.add("hidden");
+      action.fn();
+    });
+    toast.appendChild(btn);
+  }
   toast.classList.remove("hidden");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.classList.add("hidden"), 2600);
+  toastTimer = setTimeout(() => toast.classList.add("hidden"), action && action.fn ? 5500 : 2600);
 }
 
 /* ---------- focus management (sheet + modal) ---------- */
@@ -576,11 +592,20 @@ function moveInActivePlaylist(trackId, dir) {
 function removeFromActivePlaylist(trackId) {
   const playlist = activePlaylist();
   if (!playlist) return;
-  playlist.trackIds = playlist.trackIds.filter((id) => id !== String(trackId));
+  const removedAt = playlist.trackIds.indexOf(String(trackId));
+  if (removedAt < 0) return;
+  playlist.trackIds.splice(removedAt, 1);
   savePlaylists();
   renderPlaylists();
   renderTracks();
-  showToast("از «" + playlist.name + "» حذف شد");
+  showToast("از «" + playlist.name + "» حذف شد", { label: "برگردان", fn: () => {
+    if (!playlist.trackIds.includes(String(trackId))) {
+      playlist.trackIds.splice(Math.min(removedAt, playlist.trackIds.length), 0, String(trackId));
+      savePlaylists();
+      renderPlaylists();
+      renderTracks();
+    }
+  } });
 }
 
 /* backup export / import (playlists + favorites + followed artists) */
@@ -930,11 +955,17 @@ function noteRecent(track) {
 
 const clearRecentBtn = document.getElementById("clearRecentBtn");
 if (clearRecentBtn) clearRecentBtn.addEventListener("click", () => {
+  const previousRecent = recentIds.slice();
   recentIds = [];
   try { localStorage.removeItem("om-recent"); } catch (e) { /* ignore */ }
   renderRecent();
   renderForYou();
-  showToast("اخیراً گوش دادی پاک شد");
+  showToast("اخیراً گوش دادی پاک شد", { label: "برگردان", fn: () => {
+    recentIds = previousRecent;
+    try { localStorage.setItem("om-recent", JSON.stringify(recentIds)); } catch (e) { /* ignore */ }
+    renderRecent();
+    renderForYou();
+  } });
 });
 const playRecentBtn = document.getElementById("playRecentBtn");
 if (playRecentBtn) playRecentBtn.addEventListener("click", () => {
