@@ -4079,6 +4079,8 @@ document.addEventListener("keydown", (e) => {
     try { localStorage.setItem("om-rate", String(playbackRate)); } catch (err) { /* ignore */ }
     showToast("سرعت پخش: " + faNum(playbackRate) + "×");
     if (!sheet.classList.contains("hidden") && sheetTrack) openSheet(sheetTrack);
+  } else if (key === "o") {
+    if (currentTrack && sheet.classList.contains("hidden")) openSheet(currentTrack);
   } else if (key === "b") {
     if (currentTrack) toggleLater(currentTrack.id);
   } else if (key === "m") {
@@ -4101,7 +4103,7 @@ function openShortcutsHelp() {
   const rows = [
     ["Space", "پخش / مکث"], ["← / →", "۱۰ ثانیه جلو / عقب"],
     ["N / P", "آهنگ بعدی / قبلی"], ["F / L", "علاقه‌مندی آهنگ جاری"],
-    ["C", "اشتراک‌گذاری آهنگ جاری"], ["H", "پروفایل من"],
+    ["C", "اشتراک‌گذاری آهنگ جاری"], ["O", "صفحه پخش آهنگ جاری"], ["H", "پروفایل من"],
     ["M", "قطع / وصل صدا"], ["↑ / ↓", "کم و زیاد کردن صدا"], ["S", "پخش تصادفی"], ["R", "تکرار"],
     ["Q", "صف پخش"], ["T", "تایمر خواب"], ["[ / ]", "کم و زیاد کردن سرعت پخش"], ["B", "بعداً گوش بده"], ["0 تا 9", "پرش به درصد آهنگ"], ["/", "جست‌وجو"], ["?", "همین راهنما"], ["Esc", "بستن"]
   ].map((r) => '<div class="shortcut-row"><span>' + r[1] + '</span><kbd dir="ltr">' + r[0] + "</kbd></div>").join("");
