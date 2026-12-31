@@ -24,6 +24,7 @@ const ICONS = {
   up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 14 6-6 6 6"/></svg>',
   down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 10 6 6 6-6"/></svg>',
   x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  radio: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/><path d="M7.5 7.5a6.4 6.4 0 0 0 0 9M16.5 7.5a6.4 6.4 0 0 1 0 9M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></svg>',
   heartFilled: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>',
 };
 
@@ -926,6 +927,7 @@ function renderArtistTools() {
     '<span class="artist-hero-actions">' +
     '<button class="pill-btn" id="artistPlayAll" type="button">' + ICONS.play + "پخش همه</button>" +
     '<button class="pill-btn secondary" id="artistShuffle" type="button">' + ICONS.shuffle + "تصادفی</button>" +
+    '<button class="pill-btn secondary" id="artistRadio" type="button">' + ICONS.radio + "رادیو خواننده</button>" +
     '<button class="artist-follow' + (followed ? " is-on" : "") + '" id="artistFollow" type="button" aria-pressed="' + followed + '">' +
     (followed ? ICONS.check + "دنبال می‌کنی" : "دنبال کن") + "</button>" +
     '<button class="pill-btn secondary" id="artistClear" type="button">همه آهنگ‌ها</button></span>' +
@@ -940,6 +942,20 @@ function renderArtistTools() {
   document.getElementById("artistShuffle").addEventListener("click", () => {
     playList(tracks, true);
     showToast("پخش تصادفی " + activeArtist);
+  });
+  document.getElementById("artistRadio").addEventListener("click", () => {
+    const seen = new Set();
+    const pool = [];
+    const push = (t) => { if (!seen.has(String(t.id))) { seen.add(String(t.id)); pool.push(t); } };
+    tracks.forEach(push);
+    allTracks.filter((t) => similarArtists.includes(String(t.artist || "").trim())).forEach(push);
+    allTracks.filter((t) => {
+      const g = String(t.genre || "").trim();
+      return g && (genres.includes(g) || families.has(genreFamily(g)));
+    }).forEach(push);
+    if (pool.length < 3) allTracks.forEach(push);
+    playList(pool.slice(0, 30), true);
+    showToast("رادیو " + activeArtist + " شروع شد");
   });
   document.getElementById("artistFollow").addEventListener("click", () => toggleFollowArtist(activeArtist));
   box.querySelectorAll("[data-similar-artist]").forEach((btn) => {
