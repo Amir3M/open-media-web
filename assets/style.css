@@ -9,8 +9,8 @@
   --glass-border: rgba(255, 255, 255, 0.09);
   --text: #f5f5f5;
   --muted: #90939b;
-  --accent: #ffd600;
-  --accent-text: #101114;
+  --accent: #2dd4bf;
+  --accent-text: #06231f;
   --danger: #ff6b6b;
   --ok: #4ade80;
   --shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
@@ -27,8 +27,8 @@
   --glass-border: rgba(16, 17, 20, 0.08);
   --text: #101114;
   --muted: #6b6e76;
-  --accent: #ffd600;
-  --accent-text: #101114;
+  --accent: #0d9488;
+  --accent-text: #ffffff;
   --danger: #d93a3a;
   --ok: #1d9e57;
   --shadow: 0 12px 40px rgba(16, 17, 20, 0.12);
