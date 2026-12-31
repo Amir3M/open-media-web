@@ -82,5 +82,13 @@
 
   <audio id="audio" preload="metadata"></audio>
   <script src="assets/app.js"></script>
+  <script>
+    document.addEventListener("click", function (e) {
+      if (e.target.closest && e.target.closest("[data-play]")) {
+        var wrap = document.getElementById("playerWrap");
+        if (wrap) wrap.classList.remove("hidden");
+      }
+    }, true);
+  </script>
 </body>
 </html>
