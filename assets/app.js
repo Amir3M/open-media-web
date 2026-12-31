@@ -1243,12 +1243,26 @@ function renderThemeIcon() {
   els.themeToggle.setAttribute("aria-pressed", String(isLight));
 }
 
-els.themeToggle.addEventListener("click", () => {
-  const next = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";
-  document.documentElement.setAttribute("data-theme", next);
-  try { localStorage.setItem("om-theme", next); } catch (e) { /* ignore */ }
+function applyThemeChoice(choice) {
+  const resolved = choice === "auto"
+    ? (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark")
+    : choice;
+  document.documentElement.setAttribute("data-theme", resolved);
+  try { localStorage.setItem("om-theme", choice); } catch (e) { /* ignore */ }
   renderThemeIcon();
+}
+els.themeToggle.addEventListener("click", () => {
+  applyThemeChoice(document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light");
 });
+if (window.matchMedia) {
+  const schemeQuery = window.matchMedia("(prefers-color-scheme: light)");
+  const onSchemeChange = () => {
+    let saved = null;
+    try { saved = localStorage.getItem("om-theme"); } catch (e) { /* ignore */ }
+    if (saved === "auto") applyThemeChoice("auto");
+  };
+  if (schemeQuery.addEventListener) schemeQuery.addEventListener("change", onSchemeChange);
+}
 
 /* ---------- helpers ---------- */
 
@@ -3009,8 +3023,14 @@ function openSettings() {
     '<span class="setting-desc">' + desc + '</span></span>' +
     '<span class="setting-state' + (omSettings[key] ? " is-on" : "") + '">' +
     (omSettings[key] ? "روشن" : "خاموش") + "</span></button>";
+  let themeChoice = "dark";
+  try { themeChoice = localStorage.getItem("om-theme") || "dark"; } catch (e) { /* ignore */ }
+  const themeLabel = themeChoice === "auto" ? "خودکار" : themeChoice === "light" ? "روشن" : "تیره";
   openModal(
     '<h3 class="modal-title">تنظیمات</h3>' +
+    '<button class="modal-item setting-row" type="button" id="themeSettingBtn"><span>تم برنامه' +
+    '<span class="setting-desc">روشن، تیره یا هماهنگ با سیستم گوشی</span></span>' +
+    '<span class="setting-state is-on">' + themeLabel + "</span></button>" +
     row("autoplayNext", "پخش خودکار آهنگ بعدی", "بعد از پایان هر آهنگ، بعدی شروع شود") +
     row("resume", "ادامه از جای قبلی", "هر آهنگ از جایی که رها شد ادامه پیدا کند") +
     row("dataSaver", "صرفه‌جویی در داده", "پیش‌بارگذاری آهنگ بعدی خاموش شود") +
@@ -3019,6 +3039,13 @@ function openSettings() {
     '<p class="modal-text">علاقه‌مندی‌ها، پلی‌لیست‌ها، آمار و سابقه روی همین دستگاه پاک می‌شوند؛ تم می‌ماند.</p>' +
     '<div class="modal-actions"><button class="pill-btn secondary" id="modalCancel" type="button">بستن</button></div>'
   );
+  document.getElementById("themeSettingBtn").addEventListener("click", () => {
+    const order = ["dark", "light", "auto"];
+    let current = "dark";
+    try { current = localStorage.getItem("om-theme") || "dark"; } catch (e) { /* ignore */ }
+    applyThemeChoice(order[(order.indexOf(current) + 1) % order.length]);
+    openSettings();
+  });
   const keys = { autoplayNext: "om-autoplay-next", resume: "om-resume", dataSaver: "om-data-saver", endlessSimilar: "om-endless-similar" };
   modalCard.querySelectorAll("[data-setting]").forEach((btn) => {
     btn.addEventListener("click", () => {
