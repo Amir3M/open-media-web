@@ -339,6 +339,7 @@ function renderPlaylistTools() {
     '<button class="pill-btn" id="plPlayAll" type="button">' + ICONS.play + "پخش پلی‌لیست</button>" +
     '<button class="pill-btn secondary" id="plShuffle" type="button">' + ICONS.shuffle + "تصادفی</button>" +
     '<button class="pill-btn secondary" id="plRename" type="button">تغییر اسم</button>' +
+    '<button class="pill-btn secondary" id="plDuplicate" type="button">تکثیر</button>' +
     '<button class="pill-btn danger" id="plDelete" type="button">حذف پلی‌لیست</button>';
   document.getElementById("plPlayAll").addEventListener("click", () => {
     const tracks = playlistTracks(playlist);
@@ -357,6 +358,16 @@ function renderPlaylistTools() {
       renderPlaylists();
       renderTracks();
     });
+  });
+  document.getElementById("plDuplicate").addEventListener("click", () => {
+    const copy = createPlaylist(playlist.name + " (کپی)");
+    copy.trackIds = playlist.trackIds.slice();
+    savePlaylists();
+    activeGenre = PLAYLIST_PREFIX + copy.id;
+    renderGenreFilter();
+    renderPlaylists();
+    renderTracks();
+    showToast("پلی‌لیست تکثیر شد");
   });
   document.getElementById("plDelete").addEventListener("click", () => {
     openModal(
