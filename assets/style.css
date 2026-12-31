@@ -946,3 +946,23 @@ input[type="range"]::-moz-range-thumb {
 #progressRange::-moz-range-track {
   background: linear-gradient(to right, var(--accent) var(--fill), var(--surface-2) var(--fill));
 }
+
+/* ---------- Pili greeting in header ---------- */
+.pili-hello {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+  flex: none;
+  margin-inline-start: 6px;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* header island removed for now: plain top bar */
+.header-bar {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
