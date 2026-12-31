@@ -2543,6 +2543,9 @@ function openSheet(track) {
     '" aria-label="' + (isFav ? "حذف از علاقه‌مندی‌ها" : "افزودن به علاقه‌مندی‌ها") + '">' +
     (isFav ? ICONS.heartFilled : ICONS.heart) + "</button></div>" +
     '<div class="sheet-chips">' +
+    (savedPosition(track.id) > 0 || (isCurrent && els.audio.currentTime > 10)
+      ? '<button class="artist-follow sheet-follow" type="button" id="sheetRestart">از ابتدا</button>'
+      : "") +
     (track.artist ? '<button class="artist-follow sheet-follow' + (isFollowedArtist(track.artist) ? " is-on" : "") +
       '" type="button" id="sheetFollow" aria-pressed="' + isFollowedArtist(track.artist) + '">' +
       (isFollowedArtist(track.artist) ? ICONS.check + "دنبال می‌کنی" : "دنبال کن") + "</button>" : "") +
@@ -2696,6 +2699,21 @@ function openSheet(track) {
     if (!currentTrack || String(currentTrack.id) !== String(track.id)) playTrack(track);
     const d = els.audio.duration;
     els.audio.currentTime = Number.isFinite(d) && d > 0 ? Math.min(d, els.audio.currentTime + 10) : els.audio.currentTime + 10;
+  });
+  const sheetRestartBtn = document.getElementById("sheetRestart");
+  if (sheetRestartBtn) sheetRestartBtn.addEventListener("click", () => {
+    delete trackPositions[String(track.id)];
+    try { localStorage.setItem("om-positions", JSON.stringify(trackPositions)); } catch (e) { /* ignore */ }
+    if (currentTrack && String(currentTrack.id) === String(track.id)) {
+      els.audio.currentTime = 0;
+      const promise = els.audio.play();
+      if (promise && promise.catch) promise.catch(() => {});
+      paintProgress();
+    } else {
+      playTrack(track, { restart: true });
+    }
+    renderRecent();
+    if (sheetTrack) openSheet(sheetTrack);
   });
   document.getElementById("sheetAB").addEventListener("click", () => {
     if (!currentTrack || String(currentTrack.id) !== String(track.id)) {
