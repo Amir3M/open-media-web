@@ -1671,3 +1671,19 @@ body.no-scroll { overflow: hidden; }
 }
 .bulk-genre:focus { border-color: var(--accent); }
 .row-check { width: 22px; height: 22px; flex: none; accent-color: var(--accent); }
+
+/* ---------- v52: playlist track reorder ---------- */
+.pl-move-btn {
+  position: absolute; inset-inline-start: 24px;
+  width: 36px; height: 36px; min-height: 36px; border-radius: 50%;
+  display: grid; place-items: center; color: #ffffff;
+  background: rgba(6, 35, 31, 0.45); backdrop-filter: blur(6px);
+}
+.pl-move-btn svg { width: 16px; height: 16px; }
+.pl-move-up { top: 68px; }
+.pl-move-down { top: 110px; }
+@media (max-width: 640px) {
+  .pl-remove-btn, .pl-move-btn { inset-inline-start: 20px; }
+  .pl-move-up { top: 62px; }
+  .pl-move-down { top: 104px; }
+}

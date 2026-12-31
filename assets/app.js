@@ -423,6 +423,18 @@ function addTrackToPlaylist(track) {
   document.getElementById("modalCancel").addEventListener("click", closeModal);
 }
 
+function moveInActivePlaylist(trackId, dir) {
+  const playlist = activePlaylist();
+  if (!playlist) return;
+  const i = playlist.trackIds.indexOf(String(trackId));
+  const j = i + dir;
+  if (i < 0 || j < 0 || j >= playlist.trackIds.length) return;
+  const tmp = playlist.trackIds[i];
+  playlist.trackIds[i] = playlist.trackIds[j];
+  playlist.trackIds[j] = tmp;
+  savePlaylists();
+  renderTracks();
+}
 function removeFromActivePlaylist(trackId) {
   const playlist = activePlaylist();
   if (!playlist) return;
@@ -1022,7 +1034,11 @@ function renderTracks() {
       "</button>" +
       (activePlaylist()
         ? '<button class="pl-remove-btn" type="button" data-pl-remove="' + escapeHtml(t.id) +
-          '" aria-label="حذف از این پلی‌لیست"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>'
+          '" aria-label="حذف از این پلی‌لیست">' + ICONS.x + "</button>" +
+          '<button class="pl-move-btn pl-move-up" type="button" data-pl-move="-1" data-pl-id="' + escapeHtml(t.id) +
+          '" aria-label="بردن بالاتر در پلی‌لیست">' + ICONS.up + "</button>" +
+          '<button class="pl-move-btn pl-move-down" type="button" data-pl-move="1" data-pl-id="' + escapeHtml(t.id) +
+          '" aria-label="بردن پایین‌تر در پلی‌لیست">' + ICONS.down + "</button>"
         : "") +
       "<div>" +
       '<div class="track-title">' + escapeHtml(t.title) + "</div>" +
@@ -1045,7 +1061,7 @@ function renderTracks() {
       }
     });
     card.addEventListener("click", (e) => {
-      if (e.target.closest("[data-play]") || e.target.closest("[data-fav]") || e.target.closest("[data-pl-remove]")) return;
+      if (e.target.closest("[data-play]") || e.target.closest("[data-fav]") || e.target.closest("[data-pl-remove]") || e.target.closest("[data-pl-move]")) return;
       const track = allTracks.find((t) => String(t.id) === card.getAttribute("data-id"));
       if (track) openSheet(track);
     });
@@ -1061,6 +1077,10 @@ function renderTracks() {
   });
   els.grid.querySelectorAll("[data-pl-remove]").forEach((btn) => {
     btn.addEventListener("click", () => removeFromActivePlaylist(btn.getAttribute("data-pl-remove")));
+  });
+  els.grid.querySelectorAll("[data-pl-move]").forEach((btn) => {
+    btn.addEventListener("click", () =>
+      moveInActivePlaylist(btn.getAttribute("data-pl-id"), Number(btn.getAttribute("data-pl-move"))));
   });
 }
 
