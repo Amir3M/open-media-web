@@ -86,7 +86,7 @@ try {
   const savedRepeat = localStorage.getItem("om-repeat");
   if (savedRepeat === "all" || savedRepeat === "one") repeatMode = savedRepeat;
 } catch (e) { /* ignore */ }
-const omSettings = { autoplayNext: true, resume: true, dataSaver: false, endlessSimilar: false, crossfade: false, reduceMotion: false, showNew: true, showRecent: true, showForYou: true };
+const omSettings = { autoplayNext: true, resume: true, dataSaver: false, endlessSimilar: false, crossfade: false, reduceMotion: false, showNew: true, showRecent: true, showForYou: true, showArtists: true, showAlbums: true };
 try {
   omSettings.autoplayNext = localStorage.getItem("om-autoplay-next") !== "0";
   omSettings.resume = localStorage.getItem("om-resume") !== "0";
@@ -97,6 +97,8 @@ try {
   omSettings.showNew = localStorage.getItem("om-show-new") !== "0";
   omSettings.showRecent = localStorage.getItem("om-show-recent") !== "0";
   omSettings.showForYou = localStorage.getItem("om-show-foryou") !== "0";
+  omSettings.showArtists = localStorage.getItem("om-show-artists") !== "0";
+  omSettings.showAlbums = localStorage.getItem("om-show-albums") !== "0";
 } catch (e) { /* ignore */ }
 document.documentElement.classList.toggle("reduce-motion", !!omSettings.reduceMotion);
 let textSize = "normal";
@@ -743,7 +745,7 @@ function importBackup(file) {
     }
     if (data.profile && typeof data.profile === "object") saveProfile(data.profile);
     if (data.settings && typeof data.settings === "object") {
-      const settingKeys = { autoplayNext: "om-autoplay-next", resume: "om-resume", dataSaver: "om-data-saver", endlessSimilar: "om-endless-similar", crossfade: "om-crossfade", reduceMotion: "om-reduce-motion", showNew: "om-show-new", showRecent: "om-show-recent", showForYou: "om-show-foryou" };
+      const settingKeys = { autoplayNext: "om-autoplay-next", resume: "om-resume", dataSaver: "om-data-saver", endlessSimilar: "om-endless-similar", crossfade: "om-crossfade", reduceMotion: "om-reduce-motion", showNew: "om-show-new", showRecent: "om-show-recent", showForYou: "om-show-foryou", showArtists: "om-show-artists", showAlbums: "om-show-albums" };
       Object.entries(settingKeys).forEach(([key, storageKey]) => {
         if (typeof data.settings[key] === "boolean") {
           omSettings[key] = data.settings[key];
@@ -1918,7 +1920,7 @@ function renderAlbums() {
     if (!albums.has(name)) albums.set(name, []);
     albums.get(name).push(t);
   });
-  if (!albums.size) { section.classList.add("hidden"); row.innerHTML = ""; activeAlbum = ""; return; }
+  if (!albums.size || !omSettings.showAlbums) { section.classList.add("hidden"); if (!albums.size) { row.innerHTML = ""; activeAlbum = ""; } return; }
   section.classList.remove("hidden");
   row.innerHTML = Array.from(albums.entries()).map(([name, tracks]) => {
     const sample = tracks.find((t) => t.cover) || tracks[0];
@@ -1951,6 +1953,8 @@ function renderAlbums() {
 }
 function renderArtists() {
   const row = document.getElementById("artistRow");
+  const section = document.getElementById("artistSection");
+  if (section) section.classList.toggle("hidden", !omSettings.showArtists);
   if (!row) return;
   const names = [...new Set(allTracks.map((t) => String(t.artist || "").trim()).filter(Boolean))];
   // followed artists first, original order kept inside each group
@@ -3788,6 +3792,8 @@ function openSettings() {
     row("showNew", "بخش تازه‌ها", "نمایش تازه‌ترین آهنگ‌ها در خانه") +
     row("showRecent", "بخش اخیراً گوش دادی", "نمایش سابقه گوش دادن در خانه") +
     row("showForYou", "بخش برای تو", "پیشنهادها و میکس‌های شخصی در خانه") +
+    row("showArtists", "بخش خواننده‌ها", "ردیف خواننده‌ها در خانه") +
+    row("showAlbums", "بخش آلبوم‌ها", "کارت آلبوم‌ها در خانه، وقتی آلبومی باشد") +
     '<button class="modal-item setting-row" type="button" id="textSizeBtn"><span>اندازه متن' +
     '<span class="setting-desc">برای خوانایی بهتر روی گوشی</span></span>' +
     '<span class="setting-state is-on">' + (textSize === "xlarge" ? "خیلی بزرگ" : textSize === "large" ? "بزرگ" : "معمولی") + "</span></button>" +
@@ -3809,7 +3815,7 @@ function openSettings() {
     applyTextSize();
     openSettings();
   });
-  const keys = { autoplayNext: "om-autoplay-next", resume: "om-resume", dataSaver: "om-data-saver", endlessSimilar: "om-endless-similar", crossfade: "om-crossfade", reduceMotion: "om-reduce-motion", showNew: "om-show-new", showRecent: "om-show-recent", showForYou: "om-show-foryou" };
+  const keys = { autoplayNext: "om-autoplay-next", resume: "om-resume", dataSaver: "om-data-saver", endlessSimilar: "om-endless-similar", crossfade: "om-crossfade", reduceMotion: "om-reduce-motion", showNew: "om-show-new", showRecent: "om-show-recent", showForYou: "om-show-foryou", showArtists: "om-show-artists", showAlbums: "om-show-albums" };
   modalCard.querySelectorAll("[data-setting]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const key = btn.getAttribute("data-setting");
@@ -3818,8 +3824,8 @@ function openSettings() {
       if (key === "reduceMotion") {
         document.documentElement.classList.toggle("reduce-motion", omSettings.reduceMotion);
       }
-      if (key === "showNew" || key === "showRecent" || key === "showForYou") {
-        renderNewest(); renderRecent(); renderForYou();
+      if (key.startsWith("show")) {
+        renderNewest(); renderRecent(); renderForYou(); renderArtists(); renderAlbums();
       }
       openSettings();
     });

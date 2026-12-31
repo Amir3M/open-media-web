@@ -19,7 +19,7 @@
   <meta property="og:image" content="icons/icon-512.png">
   <meta name="twitter:card" content="summary">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
-  <link rel="stylesheet" href="assets/style.css?v=179">
+  <link rel="stylesheet" href="assets/style.css?v=180">
   <script>
     (function () {
       var saved = null;
@@ -126,8 +126,10 @@
       <h2 class="section-title">آلبوم‌ها</h2>
       <nav id="albumRow" class="genre-row" aria-label="آلبوم‌ها"></nav>
     </div>
-    <h2 class="section-title">خواننده‌ها</h2>
-    <nav id="artistRow" class="artist-row" aria-label="خواننده‌ها"></nav>
+    <div id="artistSection">
+      <h2 class="section-title">خواننده‌ها</h2>
+      <nav id="artistRow" class="artist-row" aria-label="خواننده‌ها"></nav>
+    </div>
     <div class="section-head">
       <h2 class="section-title">پلی‌لیست‌های من</h2>
       <div class="section-tools">
@@ -221,7 +223,7 @@
   <div class="toast hidden" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 
   <audio id="audio" preload="metadata"></audio>
-  <script src="assets/app.js?v=179"></script>
+  <script src="assets/app.js?v=180"></script>
   <script>
     document.addEventListener("click", function (e) {
       if (e.target.closest && e.target.closest("[data-play]")) {
