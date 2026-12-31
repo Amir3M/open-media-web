@@ -19,7 +19,7 @@
   <meta property="og:image" content="icons/icon-512.png">
   <meta name="twitter:card" content="summary">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
-  <link rel="stylesheet" href="assets/style.css?v=91">
+  <link rel="stylesheet" href="assets/style.css?v=92">
   <script>
     (function () {
       var saved = null;
@@ -131,6 +131,7 @@
 
   <div class="player-wrap hidden" id="playerWrap">
     <div class="player island" id="player">
+      <div class="mini-progress" aria-hidden="true"><span id="miniProgressFill"></span></div>
       <div class="player-main">
         <div id="playerCoverSlot"></div>
         <div class="player-info">
@@ -179,7 +180,7 @@
   <div class="toast hidden" id="toast" role="status"></div>
 
   <audio id="audio" preload="metadata"></audio>
-  <script src="assets/app.js?v=91"></script>
+  <script src="assets/app.js?v=92"></script>
   <script>
     document.addEventListener("click", function (e) {
       if (e.target.closest && e.target.closest("[data-play]")) {

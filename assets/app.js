@@ -1542,6 +1542,8 @@ function updatePlayerInfo(track) {
 function paintProgress() {
   const pct = Number(els.progress.value) || 0;
   els.progress.style.setProperty("--fill", pct + "%");
+  const fill = document.getElementById("miniProgressFill");
+  if (fill) fill.style.width = Math.min(100, Math.max(0, pct)) + "%";
 }
 
 function playTrack(track, opts) {
@@ -1902,6 +1904,19 @@ els.miniBtn.addEventListener("click", () => {
 });
 setMiniIcon();
 paintProgress();
+/* tap cover / title in the bottom player opens the full sheet */
+[els.playerCoverSlot, document.querySelector(".player-info")].forEach((el) => {
+  if (!el) return;
+  el.classList.add("player-open-sheet");
+  el.setAttribute("role", "button");
+  el.setAttribute("tabindex", "0");
+  el.setAttribute("aria-label", "باز کردن صفحه پخش");
+  const open = () => { if (currentTrack) openSheet(currentTrack); };
+  el.addEventListener("click", open);
+  el.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); }
+  });
+});
 
 els.volume.addEventListener("input", () => {
   els.audio.volume = Number(els.volume.value);

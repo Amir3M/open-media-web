@@ -1776,3 +1776,12 @@ body.no-scroll { overflow: hidden; }
   .card-menu-btn { top: 20px; inset-inline-start: 20px; width: 36px; height: 36px; min-height: 36px; }
   .track-card:has(.new-badge) .card-menu-btn { top: 54px; }
 }
+
+.player { position: relative; overflow: hidden; }
+.mini-progress { display: none; }
+.player.mini .mini-progress {
+  display: block; position: absolute; inset-inline: 28px; bottom: 3px;
+  height: 3px; border-radius: 999px; background: var(--surface-2); overflow: hidden;
+}
+.mini-progress > span { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 999px; }
+.player-open-sheet { cursor: pointer; }
