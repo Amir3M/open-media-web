@@ -1367,6 +1367,25 @@ function becauseListened() {
   }
   return null;
 }
+function weeklyMixTracks() {
+  const byId = new Map(allTracks.map((t) => [String(t.id), t]));
+  const counts = {};
+  (listenStats.history || []).forEach((e) => {
+    if (Date.now() - e.ts <= 7 * 86400000 && byId.has(String(e.id))) {
+      counts[String(e.id)] = (counts[String(e.id)] || 0) + 1;
+    }
+  });
+  const played = Object.entries(counts).sort((a, b) => b[1] - a[1])
+    .map(([id]) => byId.get(id)).filter(Boolean);
+  if (played.length < 2) return [];
+  const seen = new Set(played.map((t) => String(t.id)));
+  const weekGenres = new Set(played.map((t) => String(t.genre || "").trim()).filter(Boolean));
+  const fill = allTracks.filter((t) => !seen.has(String(t.id)) &&
+    (weekGenres.has(String(t.genre || "").trim()) || favorites.has(String(t.id))))
+    .sort((a, b) => (Number(listenStats.plays[String(b.id)]) || 0) -
+      (Number(listenStats.plays[String(a.id)]) || 0));
+  return played.concat(fill).slice(0, 20);
+}
 function playList(tracks, shuffle) {
   if (!tracks.length) return;
   queueIds = tracks.map((t) => t.id);
@@ -1414,6 +1433,11 @@ function renderForYou() {
         '<span class="foryou-title">نشنیده‌ها</span><span class="foryou-sub">پلی‌لیست هوشمند · ' +
         faNum(unheardTracks().length) + ' آهنگ</span></button>'
       : "") +
+    (weeklyMixTracks().length >= 2
+      ? '<button class="foryou-card" id="weeklyMixBtn" type="button">' + ICONS.shuffle +
+        '<span class="foryou-title">میکس هفته تو</span><span class="foryou-sub">از گوش‌دادن‌های ۷ روز گذشته · ' +
+        faNum(weeklyMixTracks().length) + ' آهنگ</span></button>'
+      : "") +
     (becauseListened()
       ? '<button class="foryou-card foryou-because" id="becauseBtn" type="button">' + ICONS.music +
         '<span class="foryou-title">چون گوش دادی به «' + escapeHtml(becauseListened().seed.title) + '»</span>' +
@@ -1426,6 +1450,7 @@ function renderForYou() {
   }
   if (topPlayedTracks().length >= 2) smartLists.push(["top", "پرپخش‌ترین‌ها"]);
   if (totalPlays() > 0 && unheardTracks().length) smartLists.push(["unheard", "نشنیده‌ها"]);
+  if (weeklyMixTracks().length >= 2) smartLists.push(["weekly", "میکس هفته تو"]);
   if (becauseListened()) smartLists.push(["because", "چون گوش دادی"]);
   if (smartLists.length) {
     box.innerHTML += '<div class="smart-save-row"><span class="fav-genres-label">ذخیره به‌صورت پلی‌لیست:</span>' +
@@ -1436,8 +1461,9 @@ function renderForYou() {
       btn.addEventListener("click", () => {
         const key = btn.getAttribute("data-smart-save");
         const names = { mix: "میکس تو", discover: "کشف کن", top: "پرپخش‌ترین‌ها",
-          unheard: "نشنیده‌ها", because: "چون گوش دادی" };
-        const tracks = key === "mix" ? mixTracks()
+          unheard: "نشنیده‌ها", because: "چون گوش دادی", weekly: "میکس هفته تو" };
+        const tracks = key === "weekly" ? weeklyMixTracks()
+          : key === "mix" ? mixTracks()
           : key === "discover" ? discoverTracks()
           : key === "top" ? topPlayedTracks()
           : key === "unheard" ? unheardTracks()
@@ -1477,6 +1503,11 @@ function renderForYou() {
   if (becauseBtn) becauseBtn.addEventListener("click", () => {
     const rec = becauseListened();
     if (rec) { playList(rec.tracks, true); showToast("پیشنهاد مشابه شروع شد"); }
+  });
+  const weeklyMixBtn = document.getElementById("weeklyMixBtn");
+  if (weeklyMixBtn) weeklyMixBtn.addEventListener("click", () => {
+    playList(weeklyMixTracks(), true);
+    showToast("میکس هفته تو شروع شد");
   });
   const discoverBtn = document.getElementById("discoverBtn");
   if (discoverBtn) discoverBtn.addEventListener("click", () => {
