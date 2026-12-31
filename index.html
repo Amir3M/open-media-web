@@ -19,7 +19,7 @@
   <meta property="og:image" content="icons/icon-512.png">
   <meta name="twitter:card" content="summary">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
-  <link rel="stylesheet" href="assets/style.css?v=242">
+  <link rel="stylesheet" href="assets/style.css?v=243">
   <script>
     (function () {
       var saved = null;
@@ -52,7 +52,7 @@
         </button>
       </div>
     </div>
-    <div class="search-row" id="searchRow">
+    <div class="search-row" id="searchRow" hidden>
       <div class="search-box topbar-search">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
         <input type="search" id="searchInput" placeholder="جست‌وجوی آهنگ، خواننده یا ژانر…" autocomplete="off" enterkeyhint="search" aria-label="جست‌وجو" aria-expanded="false" aria-controls="searchSuggest">
@@ -229,7 +229,7 @@
   <div class="toast hidden" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 
   <audio id="audio" preload="metadata"></audio>
-  <script src="assets/app.js?v=242"></script>
+  <script src="assets/app.js?v=243"></script>
   <script>
     document.addEventListener("click", function (e) {
       if (e.target.closest && e.target.closest("[data-play]")) {

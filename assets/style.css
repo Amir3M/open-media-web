@@ -2361,3 +2361,5 @@ body:not(.has-player) .to-top { bottom: calc(24px + env(safe-area-inset-bottom, 
   width: 100%; margin-top: 10px;
 }
 .similar-genres-label { color: var(--muted); font-size: 0.88rem; font-weight: 700; }
+
+.search-row[hidden] { display: none !important; }
