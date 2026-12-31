@@ -1536,3 +1536,17 @@ input[type="range"]::-moz-range-thumb {
 }
 
 .sheet-download, .sheet-sleep { white-space: nowrap; }
+
+/* ---------- v38: sort, skeleton, slimmer featured ---------- */
+.sort-select {
+  min-height: 40px; border-radius: 999px; padding: 6px 14px; margin-bottom: 14px;
+  background: var(--surface); border: 1px solid var(--glass-border);
+  color: var(--muted); font: inherit; font-size: 0.85rem; font-weight: 700; outline: none;
+}
+.skeleton { pointer-events: none; }
+.skeleton-block, .skeleton-line { background: var(--surface-2); border-radius: 12px; }
+.skeleton-line { height: 16px; }
+.skeleton-line.short { width: 55%; }
+.featured { padding: 24px 22px; margin-bottom: 22px; }
+.featured-title { font-size: 1.7rem; }
+.featured-play { margin-top: 14px; min-height: 46px; }

@@ -57,6 +57,8 @@ const els = {
 
 let allTracks = [];
 let activeGenre = "";
+let sortMode = "catalog";
+try { const sm = localStorage.getItem("om-sort"); if (["catalog","new","old","title","artist"].includes(sm)) sortMode = sm; } catch (e) {}
 let currentTrack = null;
 let seeking = false;
 let queueIds = [];
@@ -690,7 +692,7 @@ function visibleTracks() {
   const query = els.search ? normalizeText(els.search.value) : "";
   const playlist = activePlaylist();
   const base = playlist ? playlistTracks(playlist) : allTracks;
-  return base.filter((t) => {
+  const filtered = base.filter((t) => {
     if (playlist) {
       if (!query) return true;
       return [t.title, t.artist, t.genre, t.source]
@@ -703,6 +705,13 @@ function visibleTracks() {
     return [t.title, t.artist, t.genre, t.source]
       .some((field) => normalizeText(field).includes(query));
   });
+  if (playlist) return filtered;
+  const byDate = (a, b) => String(a.createdAt || "").localeCompare(String(b.createdAt || ""));
+  if (sortMode === "old") return filtered.slice().sort(byDate);
+  if (sortMode === "title") return filtered.slice().sort((a, b) => String(a.title || "").localeCompare(String(b.title || ""), "fa"));
+  if (sortMode === "artist") return filtered.slice().sort((a, b) => String(a.artist || "").localeCompare(String(b.artist || ""), "fa"));
+  if (sortMode === "new") return filtered.slice().sort((a, b) => byDate(b, a));
+  return filtered;
 }
 
 function renderArtists() {
@@ -824,8 +833,11 @@ function renderTracks() {
 }
 
 async function loadCatalog() {
-  els.stateBox.classList.remove("hidden");
-  els.stateBox.innerHTML = "<div>در حال بارگذاری…</div>";
+  els.stateBox.classList.add("hidden");
+  els.grid.innerHTML = Array.from({ length: 6 }, () =>
+    '<div class="track-card skeleton" aria-hidden="true"><div class="cover skeleton-block"></div>' +
+    '<div class="skeleton-line"></div><div class="skeleton-line short"></div></div>'
+  ).join("");
   try {
     const res = await fetch("tracks.json?v=" + Date.now(), { cache: "no-store" });
     if (!res.ok) throw new Error("HTTP " + res.status);
@@ -1414,6 +1426,19 @@ els.playerCoverSlot.innerHTML = window.__omCoverFallback("player-cover");
 setPlayIcon();
 renderThemeIcon();
 loadCatalog();
+
+/* ---------- sort + offline ---------- */
+const sortSelect = document.getElementById("sortSelect");
+if (sortSelect) {
+  sortSelect.value = sortMode;
+  sortSelect.addEventListener("change", () => {
+    sortMode = sortSelect.value;
+    try { localStorage.setItem("om-sort", sortMode); } catch (e) { /* ignore */ }
+    renderTracks();
+  });
+}
+window.addEventListener("offline", () => showToast("اینترنت قطع شد؛ پخش ممکن است متوقف شود"));
+window.addEventListener("online", () => showToast("اینترنت وصل شد"));
 
 /* ---------- keyboard shortcuts ---------- */
 document.addEventListener("keydown", (e) => {
