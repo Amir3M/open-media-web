@@ -639,8 +639,44 @@ if (genreRenameBtn) genreRenameBtn.addEventListener("click", async () => {
   renderList();
 });
 
+function renderArtistRename() {
+  const select = document.getElementById("artistRenameFrom");
+  if (!select) return;
+  const counts = {};
+  tracks.forEach((t) => {
+    const a = String(t.artist || "").trim();
+    if (a) counts[a] = (counts[a] || 0) + 1;
+  });
+  const current = select.value;
+  select.innerHTML = Object.keys(counts).sort().map((a) =>
+    '<option value="' + escapeHtml(a) + '">' + escapeHtml(a) + " (" + counts[a] + ")</option>").join("");
+  if (counts[current]) select.value = current;
+}
+const artistRenameBtn = document.getElementById("artistRenameBtn");
+if (artistRenameBtn) artistRenameBtn.addEventListener("click", async () => {
+  const from = document.getElementById("artistRenameFrom").value;
+  const to = document.getElementById("artistRenameTo").value.trim();
+  if (!from) { showNotice("error", "خواننده‌ای برای تغییر نام نیست."); return; }
+  if (!to || to === from) { showNotice("error", "نام تازه خواننده را بنویس."); return; }
+  const affected = tracks.filter((t) => String(t.artist || "").trim() === from);
+  if (!window.confirm("نام خواننده «" + from + "» در " + affected.length + " آهنگ به «" + to + "» تغییر کند؟")) return;
+  const previous = JSON.parse(JSON.stringify(tracks));
+  const now = new Date().toISOString();
+  affected.forEach((t) => { t.artist = to; t.updatedAt = now; });
+  try {
+    await saveTracks("Rename artist " + from + " -> " + to + " (" + affected.length + " tracks)");
+    showNotice("success", "نام خواننده در " + affected.length + " آهنگ عوض شد. انتشار سایت حدود یک دقیقه طول می‌کشد.");
+    document.getElementById("artistRenameTo").value = "";
+  } catch (err) {
+    tracks = previous;
+    showNotice("error", "تغییر نام خواننده ناموفق بود: " + err.message);
+  }
+  renderList();
+});
+
 function renderList() {
   renderGenreRename();
+  renderArtistRename();
   const query = els.listSearch.value.trim().toLowerCase();
   const status = els.statusFilter.value;
   const sortMode = els.listSort ? els.listSort.value : "catalog";

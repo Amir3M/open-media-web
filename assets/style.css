@@ -2099,3 +2099,12 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
 }
+
+/* aurora removed; fade/shadow only after scrolling; islands 2px lower */
+body::before { display: none !important; }
+.topbar::before { opacity: 0; transition: opacity .25s ease; }
+.topbar.is-scrolled::before { opacity: 1; }
+.topbar {
+  margin-top: calc(env(safe-area-inset-top, 0px) + 8px);
+  top: calc(env(safe-area-inset-top, 0px) + 8px);
+}

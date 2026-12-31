@@ -3797,3 +3797,12 @@ function renderProfile() {
     });
   }
 })();
+
+/* fade behind islands only once scrolled */
+(function scrolledFade() {
+  const bar = document.querySelector(".topbar");
+  if (!bar) return;
+  const onScroll = () => bar.classList.toggle("is-scrolled", window.scrollY > 10);
+  window.addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
+})();
