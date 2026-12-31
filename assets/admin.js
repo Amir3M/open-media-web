@@ -551,6 +551,8 @@ function ensureBulkBar() {
     '<button class="small-btn" type="button" id="bulkSourceBtn">اعمال منبع</button>' +
     '<input class="bulk-genre" id="bulkQuality" type="text" placeholder="کیفیت برای انتخاب‌شده‌ها (مثل 320)" aria-label="کیفیت گروهی">' +
     '<button class="small-btn" type="button" id="bulkQualityBtn">اعمال کیفیت</button>' +
+    '<input class="bulk-genre" id="bulkRelease" type="date" aria-label="تاریخ انتشار گروهی">' +
+    '<button class="small-btn" type="button" id="bulkReleaseBtn">اعمال تاریخ انتشار</button>' +
     '<button class="small-btn" type="button" id="bulkPublishBtn">منتشر کن</button>' +
     '<button class="small-btn" type="button" id="bulkDraftBtn">پیش‌نویس کن</button>' +
     '<button class="small-btn danger" type="button" id="bulkDeleteBtn">حذف انتخاب‌شده‌ها</button>' +
@@ -589,6 +591,11 @@ function ensureBulkBar() {
     const quality = document.getElementById("bulkQuality").value.trim();
     if (!quality) { showNotice("error", "اول کیفیت را بنویس."); return; }
     applyBulk((t) => { t.quality = quality; }, "Bulk set quality: " + quality, "کیفیت انتخاب‌شده‌ها به‌روز شد.");
+  });
+  document.getElementById("bulkReleaseBtn").addEventListener("click", () => {
+    const release = document.getElementById("bulkRelease").value.trim();
+    if (!release) { showNotice("error", "اول تاریخ انتشار را بنویس."); return; }
+    applyBulk((t) => { t.releaseDate = release; }, "Bulk set release date: " + release, "تاریخ انتشار انتخاب‌شده‌ها به‌روز شد.");
   });
   document.getElementById("bulkPublishBtn").addEventListener("click", () =>
     applyBulk((t) => { t.status = "published"; }, "Bulk publish", "انتخاب‌شده‌ها منتشر شدند."));
