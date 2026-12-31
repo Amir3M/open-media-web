@@ -1103,6 +1103,32 @@ if ("serviceWorker" in navigator) {
         problems.push("لینک پخش تکراری برای: " + byStream[url].join("، "));
       }
     });
+    var byCover = {};
+    var byTitleArtist = {};
+    tracks.forEach(function (t) {
+      var cover = String(t.cover || "").trim();
+      if (cover) {
+        if (!byCover[cover]) byCover[cover] = [];
+        byCover[cover].push(t.title || t.id);
+      }
+      var key = String(t.title || "").trim().toLowerCase() + "|" +
+        String(t.artist || "").trim().toLowerCase();
+      if (key !== "|") {
+        if (!byTitleArtist[key]) byTitleArtist[key] = [];
+        byTitleArtist[key].push((t.title || t.id) + (t.artist ? " — " + t.artist : ""));
+      }
+    });
+    Object.keys(byCover).forEach(function (cover) {
+      if (byCover[cover].length > 1) {
+        problems.push("کاور تکراری برای: " + byCover[cover].join("، "));
+      }
+    });
+    Object.keys(byTitleArtist).forEach(function (key) {
+      if (byTitleArtist[key].length > 1) {
+        problems.push("عنوان و خواننده تکراری: " + byTitleArtist[key][0] +
+          " (" + byTitleArtist[key].length.toLocaleString("fa-IR") + " بار)");
+      }
+    });
     for (var i = 0; i < tracks.length; i += 1) {
       var t = tracks[i];
       box.textContent = "در حال بررسی " + (i + 1).toLocaleString("fa-IR") +
