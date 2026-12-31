@@ -2203,7 +2203,7 @@ function normalizeText(value) {
 
 function matchesQuery(track, query) {
   if (!query) return true;
-  const fields = [track.title, track.artist, track.genre, track.album, track.language, track.source, track.description]
+  const fields = [track.title, track.artist, track.genre, track.album, track.language, track.source, track.description, track.lyrics, noteOf(track.id)]
     .map(normalizeText).filter(Boolean);
   const haystack = fields.join(" ");
   const compactHay = haystack.replace(/\s+/g, "");
