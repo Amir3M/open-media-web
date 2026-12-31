@@ -1627,3 +1627,14 @@ body.no-scroll { overflow: hidden; }
 .foryou-card svg { width: 26px; height: 26px; color: var(--accent); margin-bottom: 6px; }
 .foryou-title { font-size: 1.1rem; font-weight: 800; }
 .foryou-sub { color: var(--muted); font-size: 0.85rem; }
+
+/* ---------- v48: queue management ---------- */
+.queue-main { flex: 1; min-width: 0; display: flex; text-align: start; color: inherit; min-height: 44px; align-items: center; }
+.queue-tools { display: flex; gap: 4px; flex: none; }
+.queue-tool {
+  width: 40px; height: 40px; min-height: 40px; border-radius: 50%;
+  display: grid; place-items: center; color: var(--muted); background: var(--surface);
+}
+.queue-tool svg { width: 18px; height: 18px; }
+.queue-tool:disabled { opacity: 0.3; }
+.queue-tool:not(:disabled):hover { color: var(--accent); }

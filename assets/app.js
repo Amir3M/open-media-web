@@ -21,6 +21,9 @@ const ICONS = {
   queue: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h13M4 12h13M4 18h8"/><path d="m17 15 5 3-5 3z" fill="currentColor" stroke="none"/></svg>',
   share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>',
   check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.5 5 5 10-11"/></svg>',
+  up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 14 6-6 6 6"/></svg>',
+  down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 10 6 6 6-6"/></svg>',
+  x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
   heartFilled: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>',
 };
 
@@ -1196,18 +1199,18 @@ function stepTrack(dir) {
   if (!currentTrack || q.length === 0) return;
   if (shuffleOn && dir > 0) {
     const pick = randomNextTrack();
-    if (pick) playTrack(pick);
+    if (pick) playTrack(pick, { keepQueue: true });
     return;
   }
   if (shuffleOn && dir < 0 && playHistory.length) {
     const prevId = playHistory.pop();
     const prev = q.find((t) => String(t.id) === String(prevId)) ||
       allTracks.find((t) => String(t.id) === String(prevId));
-    if (prev) { playTrack(prev, { fromHistory: true }); return; }
+    if (prev) { playTrack(prev, { fromHistory: true, keepQueue: true }); return; }
   }
   const i = q.findIndex((t) => String(t.id) === String(currentTrack.id));
   const next = q[(i + dir + q.length) % q.length];
-  if (next) playTrack(next);
+  if (next) playTrack(next, { keepQueue: true });
 }
 
 function updateMediaSession(track) {
@@ -1320,7 +1323,7 @@ els.audio.addEventListener("ended", () => {
     setPlayIcon(); renderTracks();
     return;
   }
-  if (repeatMode === "all") { playTrack(currentTrack); return; }
+  if (repeatMode === "all") { playTrack(currentTrack, { keepQueue: true }); return; }
   setPlayIcon(); renderTracks();
 });
 els.audio.addEventListener("error", () => {
@@ -1786,25 +1789,60 @@ renderThemeIcon();
 loadCatalog();
 
 /* ---------- play queue ---------- */
+function materializeQueue() {
+  if (!queueIds.length) queueIds = queueTracks().map((t) => t.id);
+  return queueTracks();
+}
 function openQueue() {
-  const q = queueTracks();
+  const q = materializeQueue();
   const items = q.map((t, i) => {
     const isCurrent = currentTrack && String(currentTrack.id) === String(t.id);
-    return '<button class="modal-item queue-item' + (isCurrent ? " is-current" : "") +
-      '" type="button" data-queue-index="' + i + '">' +
+    const tools = isCurrent
+      ? '<span class="modal-item-count">در حال پخش</span>'
+      : '<span class="queue-tools">' +
+        '<button class="queue-tool" type="button" data-queue-move="-1" data-queue-i="' + i + '" aria-label="بردن بالاتر در صف"' + (i === 0 ? " disabled" : "") + ">" + ICONS.up + "</button>" +
+        '<button class="queue-tool" type="button" data-queue-move="1" data-queue-i="' + i + '" aria-label="بردن پایین‌تر در صف"' + (i === q.length - 1 ? " disabled" : "") + ">" + ICONS.down + "</button>" +
+        '<button class="queue-tool" type="button" data-queue-remove="' + i + '" aria-label="حذف از صف">' + ICONS.x + "</button></span>";
+    return '<div class="modal-item queue-item' + (isCurrent ? " is-current" : "") + '">' +
+      '<button class="queue-main" type="button" data-queue-index="' + i + '">' +
       '<span class="queue-text"><span class="queue-title">' + escapeHtml(t.title) + "</span>" +
-      '<span class="queue-artist">' + escapeHtml(t.artist || "") + "</span></span>" +
-      (isCurrent ? '<span class="modal-item-count">در حال پخش</span>' : "") + "</button>";
+      '<span class="queue-artist">' + escapeHtml(t.artist || "") + "</span></span></button>" +
+      tools + "</div>";
   }).join("");
   openModal('<h3 class="modal-title">صف پخش</h3>' +
     (items || '<p class="modal-text">صف خالی است.</p>') +
-    '<div class="modal-actions"><button class="pill-btn secondary" id="modalCancel" type="button">بستن</button></div>');
+    '<div class="modal-actions">' +
+    (q.length > 1 ? '<button class="pill-btn secondary" id="queueClear" type="button">پاک کردن صف</button>' : "") +
+    '<button class="pill-btn secondary" id="modalCancel" type="button">بستن</button></div>');
   modalCard.querySelectorAll("[data-queue-index]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const track = q[Number(btn.getAttribute("data-queue-index"))];
       closeModal();
       if (track) playTrack(track, { keepQueue: true });
     });
+  });
+  modalCard.querySelectorAll("[data-queue-move]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const i = Number(btn.getAttribute("data-queue-i"));
+      const j = i + Number(btn.getAttribute("data-queue-move"));
+      if (j < 0 || j >= queueIds.length) return;
+      const tmp = queueIds[i]; queueIds[i] = queueIds[j]; queueIds[j] = tmp;
+      openQueue();
+    });
+  });
+  modalCard.querySelectorAll("[data-queue-remove]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      queueIds.splice(Number(btn.getAttribute("data-queue-remove")), 1);
+      updateSkipButtons();
+      openQueue();
+    });
+  });
+  const clearBtn = document.getElementById("queueClear");
+  if (clearBtn) clearBtn.addEventListener("click", () => {
+    queueIds = currentTrack ? [currentTrack.id] : [];
+    updateSkipButtons();
+    openQueue();
+    showToast("صف پخش پاک شد");
   });
   document.getElementById("modalCancel").addEventListener("click", closeModal);
 }
