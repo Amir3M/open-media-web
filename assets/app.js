@@ -706,6 +706,14 @@ function noteRecent(track) {
   renderRecent();
 }
 
+const clearRecentBtn = document.getElementById("clearRecentBtn");
+if (clearRecentBtn) clearRecentBtn.addEventListener("click", () => {
+  recentIds = [];
+  try { localStorage.removeItem("om-recent"); } catch (e) { /* ignore */ }
+  renderRecent();
+  renderForYou();
+  showToast("اخیراً گوش دادی پاک شد");
+});
 function renderRecent() {
   const section = document.getElementById("recentSection");
   const row = document.getElementById("recentRow");

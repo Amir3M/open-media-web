@@ -1731,3 +1731,7 @@ body.no-scroll { overflow: hidden; }
 /* ---------- v70: playlist cover collage ---------- */
 .playlist-collage { display:grid; grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr; width:100%; height:100%; }
 .playlist-collage img { width:100%; height:100%; object-fit:cover; display:block; }
+
+/* ---------- v72: stats rows spacing ---------- */
+#statsBox .stat-top { margin-bottom: 10px; }
+#statsBox .stat-top:last-child { margin-bottom: 24px; }
