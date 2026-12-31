@@ -198,21 +198,49 @@ function showToast(message) {
   toastTimer = setTimeout(() => toast.classList.add("hidden"), 2600);
 }
 
+/* ---------- focus management (sheet + modal) ---------- */
+let lastFocusedEl = null;
+function lockScroll(on) { document.body.classList.toggle("no-scroll", !!on); }
+function trapTab(container, e) {
+  if (e.key !== "Tab") return;
+  const focusables = Array.from(container.querySelectorAll(
+    'button:not([disabled]), a[href], input:not([disabled]), select, [tabindex]:not([tabindex="-1"])'
+  )).filter((el) => el.offsetParent !== null || el === document.activeElement);
+  if (!focusables.length) return;
+  const first = focusables[0];
+  const last = focusables[focusables.length - 1];
+  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+}
+function rememberFocus() {
+  if (document.activeElement && document.activeElement !== document.body) lastFocusedEl = document.activeElement;
+}
+function restoreFocus() {
+  if (lastFocusedEl && document.contains(lastFocusedEl)) lastFocusedEl.focus();
+  lastFocusedEl = null;
+}
+
 /* modal */
 const modal = document.getElementById("modal");
 const modalCard = document.getElementById("modalCard");
 function openModal(html) {
+  if (modal.classList.contains("hidden")) rememberFocus();
   modalCard.innerHTML = html;
   modal.classList.remove("hidden");
+  lockScroll(true);
   const input = modalCard.querySelector("input");
   if (input) { input.focus(); input.select(); }
+  else { const firstBtn = modalCard.querySelector("button"); if (firstBtn) firstBtn.focus(); }
 }
 function closeModal() {
   modal.classList.add("hidden");
   modalCard.innerHTML = "";
+  if (typeof sheet !== "undefined" && sheet.classList.contains("hidden")) lockScroll(false);
+  restoreFocus();
 }
 if (modal) {
   modal.addEventListener("click", (e) => { if (e.target === modal) closeModal(); });
+  modal.addEventListener("keydown", (e) => trapTab(modalCard, e));
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && !modal.classList.contains("hidden")) closeModal();
   });
@@ -621,6 +649,7 @@ function renderThemeIcon() {
   const isLight = document.documentElement.getAttribute("data-theme") === "light";
   els.themeToggle.innerHTML = isLight ? ICONS.moon : ICONS.sun;
   els.themeToggle.setAttribute("aria-label", isLight ? "تم تیره" : "تم روشن");
+  els.themeToggle.setAttribute("aria-pressed", String(isLight));
 }
 
 els.themeToggle.addEventListener("click", () => {
@@ -849,7 +878,8 @@ function renderTracks() {
     const isPlaying = isCurrent && !els.audio.paused;
     const isFav = favorites.has(String(t.id));
     return (
-      '<article class="track-card' + (isCurrent ? " is-playing" : "") + '" data-id="' + escapeHtml(t.id) + '">' +
+      '<article class="track-card' + (isCurrent ? " is-playing" : "") + '" data-id="' + escapeHtml(t.id) +
+      '" tabindex="0" role="button" aria-label="صفحه پخش ' + escapeHtml(t.title) + '">' +
       coverHtml(t, "cover") +
       '<button class="fav-btn' + (isFav ? " is-fav" : "") + '" type="button" data-fav="' + escapeHtml(t.id) +
       '" aria-pressed="' + isFav + '" aria-label="' + (isFav ? "حذف از علاقه‌مندی‌ها" : "افزودن به علاقه‌مندی‌ها") + '">' +
@@ -871,6 +901,14 @@ function renderTracks() {
   }).join("");
 
   els.grid.querySelectorAll(".track-card").forEach((card) => {
+    card.addEventListener("keydown", (e) => {
+      if (e.target !== card) return;
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        const track = allTracks.find((t) => String(t.id) === card.getAttribute("data-id"));
+        if (track) openSheet(track);
+      }
+    });
     card.addEventListener("click", (e) => {
       if (e.target.closest("[data-play]") || e.target.closest("[data-fav]") || e.target.closest("[data-pl-remove]")) return;
       const track = allTracks.find((t) => String(t.id) === card.getAttribute("data-id"));
@@ -1196,6 +1234,7 @@ function setMiniIcon() {
   const mini = els.player.classList.contains("mini");
   els.miniBtn.innerHTML = mini ? CHEVRON_UP : CHEVRON_DOWN;
   els.miniBtn.setAttribute("aria-label", mini ? "بزرگ کردن پلیر" : "کوچک کردن پلیر");
+  els.miniBtn.setAttribute("aria-expanded", String(!mini));
 }
 els.miniBtn.addEventListener("click", () => {
   els.player.classList.toggle("mini");
@@ -1283,7 +1322,7 @@ if (els.sleepBtn) {
 }
 renderSleepBtn();
 
-/* ---------- pili hero ---------- */
+/* ---------- play all ---------- */
 
 const playAllBtn = document.getElementById("playAllBtn");
 if (playAllBtn) playAllBtn.addEventListener("click", () => {
@@ -1296,7 +1335,10 @@ const sheet = document.getElementById("sheet");
 const sheetBody = document.getElementById("sheetBody");
 let sheetTrack = null;
 function openSheet(track) {
+  const wasHidden = sheet.classList.contains("hidden");
+  if (wasHidden) rememberFocus();
   sheetTrack = track;
+  sheet.setAttribute("aria-label", "صفحه پخش " + (track.title || ""));
   const rows = [];
   if (track.album) rows.push(["آلبوم", track.album]);
   if (track.genre) rows.push(["ژانر", track.genre]);
@@ -1357,6 +1399,8 @@ function openSheet(track) {
     try { history.replaceState({ omSheet: true }, "", "?track=" + encodeURIComponent(track.id)); } catch (e) { /* ignore */ }
   }
   sheet.classList.remove("hidden");
+  lockScroll(true);
+  if (wasHidden) { const cb = document.getElementById("sheetClose"); if (cb) cb.focus(); }
   const ensureCurrent = () => {
     if (!currentTrack || currentTrack.id !== track.id) playTrack(track);
   };
@@ -1441,6 +1485,8 @@ function openSheet(track) {
 function closeSheet() {
   sheet.classList.add("hidden");
   sheetTrack = null;
+  if (modal.classList.contains("hidden")) lockScroll(false);
+  restoreFocus();
   try { history.replaceState({}, "", location.pathname); } catch (e) { /* ignore */ }
 }
 function shareTrack(track) {
@@ -1462,6 +1508,7 @@ window.addEventListener("popstate", () => {
   if (!sheet.classList.contains("hidden")) closeSheet();
 });
 document.getElementById("sheetClose").addEventListener("click", closeSheet);
+sheet.addEventListener("keydown", (e) => trapTab(sheet, e));
 sheet.addEventListener("click", (e) => { if (e.target === sheet) closeSheet(); });
 
 /* ---------- init ---------- */
