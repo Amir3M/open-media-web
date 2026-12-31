@@ -1117,3 +1117,11 @@ input[type="range"]::-moz-range-thumb {
   border: 1px solid var(--glass-border);
   box-shadow: var(--shadow);
 }
+
+/* hero full width */
+.site-header { display: block; padding-inline: 0; }
+.hero {
+  width: 100%;
+  justify-content: flex-start;
+  padding: 28px 22px 22px;
+}
