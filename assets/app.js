@@ -4160,9 +4160,17 @@ document.addEventListener("keydown", (e) => {
   if (key === " " && tag !== "BUTTON" && tag !== "A") {
     if (currentTrack) { e.preventDefault(); toggleTrack(currentTrack); }
   } else if (key === "arrowleft") {
-    if (currentTrack && Number.isFinite(els.audio.duration)) els.audio.currentTime = Math.min(els.audio.duration, els.audio.currentTime + 10);
+    const step = e.shiftKey ? 30 : 10;
+    if (currentTrack && Number.isFinite(els.audio.duration)) {
+      els.audio.currentTime = Math.min(els.audio.duration, els.audio.currentTime + step);
+      if (e.shiftKey) showToast(faNum(step) + " ثانیه جلو");
+    }
   } else if (key === "arrowright") {
-    if (currentTrack) els.audio.currentTime = Math.max(0, els.audio.currentTime - 10);
+    const step = e.shiftKey ? 30 : 10;
+    if (currentTrack) {
+      els.audio.currentTime = Math.max(0, els.audio.currentTime - step);
+      if (e.shiftKey) showToast(faNum(step) + " ثانیه عقب");
+    }
   } else if (key === "n") {
     if (currentTrack) stepTrack(1);
   } else if (key === "p") {
@@ -4228,6 +4236,7 @@ document.addEventListener("keydown", (e) => {
 function openShortcutsHelp() {
   const rows = [
     ["Space", "پخش / مکث"], ["← / →", "۱۰ ثانیه جلو / عقب"],
+    ["Shift + ← / →", "۳۰ ثانیه جلو / عقب"],
     ["N / P", "آهنگ بعدی / قبلی"], ["F / L", "علاقه‌مندی آهنگ جاری"],
     ["C", "اشتراک‌گذاری آهنگ جاری"], ["O", "صفحه پخش آهنگ جاری"], ["H", "پروفایل من"],
     ["M", "قطع / وصل صدا"], ["↑ / ↓", "کم و زیاد کردن صدا"], ["S", "پخش تصادفی"], ["R", "تکرار"],
