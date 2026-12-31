@@ -2146,3 +2146,7 @@ body:has(.profile-page:not(.hidden)) .topbar { visibility: hidden; pointer-event
   background: linear-gradient(to bottom, var(--bg) 78%, transparent) !important;
 }
 .topbar-row, .topbar .search-row { margin-left: auto; margin-right: auto; }
+
+/* no horizontal drift / zoom pan */
+html, body { overflow-x: hidden; max-width: 100%; }
+body { position: relative; }
