@@ -326,7 +326,9 @@ function createPlaylist(name) {
 function renderPlaylists() {
   const row = document.getElementById("playlistRow");
   if (!row) return;
-  const cards = playlists.map((p) => {
+  const ordered = playlists.slice().sort((a, b) =>
+    (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
+  const cards = ordered.map((p) => {
     const tracks = playlistTracks(p);
     const coverTracks = tracks.filter((t) => t.cover).slice(0, 4);
     const cover = coverTracks.length >= 4
@@ -340,8 +342,8 @@ function renderPlaylists() {
       escapeHtml(p.id) + '" aria-pressed="' + isActive + '">' +
       '<span class="playlist-cover">' + cover + "</span>" +
       '<span class="playlist-name">' + escapeHtml(p.name) + "</span>" +
-      '<span class="playlist-count">' + faNum(tracks.length) + " آهنگ" +
-      (tracks.reduce((sum, t) => sum + durationSecOf(t), 0) > 0
+      '<span class="playlist-count">' + (p.pinned ? "سنجاق · " : "") + faNum(tracks.length) + " آهنگ" +
+      (!p.pinned && tracks.reduce((sum, t) => sum + durationSecOf(t), 0) > 0
         ? " · " + faDuration(tracks.reduce((sum, t) => sum + durationSecOf(t), 0))
         : "") + "</span></button>";
   }).join("");
@@ -393,11 +395,19 @@ function renderPlaylistTools() {
     '<button class="pill-btn secondary" id="plCopyList" type="button">کپی فهرست</button>' +
     '<button class="pill-btn secondary" id="plExportM3u" type="button">خروجی M3U</button>' +
     '<button class="pill-btn secondary" id="plSortTitle" type="button">مرتب‌سازی الفبایی</button>' +
+    '<button class="pill-btn secondary" id="plPin" type="button" aria-pressed="' + !!playlist.pinned + '">' +
+    (playlist.pinned ? "برداشتن سنجاق" : "سنجاق بالا") + "</button>" +
     '<button class="pill-btn danger" id="plDelete" type="button">حذف پلی‌لیست</button>';
   document.getElementById("plPlayAll").addEventListener("click", () => {
     const tracks = playlistTracks(playlist);
     if (tracks.length) playList(tracks, false);
     else showToast("این پلی‌لیست هنوز آهنگی ندارد");
+  });
+  document.getElementById("plPin").addEventListener("click", () => {
+    playlist.pinned = !playlist.pinned;
+    savePlaylists();
+    renderPlaylists();
+    showToast(playlist.pinned ? "پلی‌لیست سنجاق شد" : "سنجاق برداشته شد");
   });
   document.getElementById("plShuffle").addEventListener("click", () => {
     const tracks = playlistTracks(playlist);
