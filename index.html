@@ -14,7 +14,7 @@
   <title>OPEN MEDIA</title>
   <meta name="description" content="OPEN MEDIA — گوش دادن به موسیقی با منبع مشخص، بدون نیاز به حساب کاربری.">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
-  <link rel="stylesheet" href="assets/style.css?v=34">
+  <link rel="stylesheet" href="assets/style.css?v=35">
   <script>
     (function () {
       var saved = null;
@@ -62,10 +62,20 @@
     </section>
     <h2 class="section-title">خواننده‌ها</h2>
     <nav id="artistRow" class="artist-row" aria-label="خواننده‌ها"></nav>
+    <div class="section-head">
+      <h2 class="section-title">پلی‌لیست‌های من</h2>
+      <div class="section-tools">
+        <button class="tool-btn" id="exportBtn" type="button">خروجی پشتیبان</button>
+        <button class="tool-btn" id="importBtn" type="button">ورودی</button>
+        <input type="file" id="importFile" accept="application/json,.json" hidden>
+      </div>
+    </div>
+    <nav id="playlistRow" class="playlist-row" aria-label="پلی‌لیست‌های من"></nav>
     <h2 class="section-title">دسته‌بندی</h2>
     <nav id="genreFilter" class="genre-filter hidden" aria-label="فیلتر ژانر"></nav>
 
     <h2 class="section-title" id="sectionTitle">همه آهنگ‌ها</h2>
+    <div id="playlistTools" class="playlist-tools hidden"></div>
     <section id="trackGrid" class="track-grid" aria-live="polite"></section>
 
     <div id="stateBox" class="state-box hidden"></div>
@@ -114,8 +124,13 @@
     </div>
   </div>
 
+  <div class="modal hidden" id="modal" role="dialog" aria-modal="true">
+    <div class="modal-card" id="modalCard"></div>
+  </div>
+  <div class="toast hidden" id="toast" role="status"></div>
+
   <audio id="audio" preload="metadata"></audio>
-  <script src="assets/app.js?v=34"></script>
+  <script src="assets/app.js?v=35"></script>
   <script>
     document.addEventListener("click", function (e) {
       if (e.target.closest && e.target.closest("[data-play]")) {

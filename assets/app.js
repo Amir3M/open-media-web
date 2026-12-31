@@ -146,6 +146,310 @@ function toggleFollowArtist(name) {
   renderTracks();
 }
 
+/* ---------- personal playlists (on-device, with file backup) ---------- */
+
+const PLAYLIST_PREFIX = "__pl:";
+let playlists = [];
+try {
+  const savedPlaylists = JSON.parse(localStorage.getItem("om-playlists") || "[]");
+  if (Array.isArray(savedPlaylists)) {
+    playlists = savedPlaylists
+      .filter((p) => p && p.id && p.name)
+      .map((p) => ({
+        id: String(p.id),
+        name: String(p.name),
+        trackIds: Array.isArray(p.trackIds) ? p.trackIds.map(String) : [],
+      }));
+  }
+} catch (e) { /* ignore */ }
+
+function savePlaylists() {
+  try { localStorage.setItem("om-playlists", JSON.stringify(playlists)); } catch (e) { /* ignore */ }
+  if (navigator.storage && navigator.storage.persist) {
+    navigator.storage.persist().catch(() => {});
+  }
+}
+
+function activePlaylist() {
+  if (!activeGenre.startsWith(PLAYLIST_PREFIX)) return null;
+  return playlists.find((p) => p.id === activeGenre.slice(PLAYLIST_PREFIX.length)) || null;
+}
+
+function playlistTracks(playlist) {
+  const byId = new Map(allTracks.map((t) => [String(t.id), t]));
+  return playlist.trackIds.map((id) => byId.get(id)).filter(Boolean);
+}
+
+let toastTimer = null;
+function showToast(message) {
+  const toast = document.getElementById("toast");
+  if (!toast) return;
+  toast.textContent = message;
+  toast.classList.remove("hidden");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.add("hidden"), 2600);
+}
+
+/* modal */
+const modal = document.getElementById("modal");
+const modalCard = document.getElementById("modalCard");
+function openModal(html) {
+  modalCard.innerHTML = html;
+  modal.classList.remove("hidden");
+  const input = modalCard.querySelector("input");
+  if (input) { input.focus(); input.select(); }
+}
+function closeModal() {
+  modal.classList.add("hidden");
+  modalCard.innerHTML = "";
+}
+if (modal) {
+  modal.addEventListener("click", (e) => { if (e.target === modal) closeModal(); });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !modal.classList.contains("hidden")) closeModal();
+  });
+}
+
+function promptPlaylistName(title, initial, onSave) {
+  openModal(
+    '<h3 class="modal-title">' + escapeHtml(title) + "</h3>" +
+    '<input class="modal-input" id="modalInput" type="text" maxlength="60" placeholder="اسم پلی‌لیست" value="' + escapeHtml(initial || "") + '">' +
+    '<div class="modal-actions">' +
+    '<button class="pill-btn secondary" id="modalCancel" type="button">انصراف</button>' +
+    '<button class="pill-btn" id="modalSave" type="button">ذخیره</button></div>'
+  );
+  const input = document.getElementById("modalInput");
+  const save = () => {
+    const name = input.value.trim();
+    if (!name) { input.focus(); return; }
+    closeModal();
+    onSave(name);
+  };
+  document.getElementById("modalCancel").addEventListener("click", closeModal);
+  document.getElementById("modalSave").addEventListener("click", save);
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter") save(); });
+}
+
+function createPlaylist(name) {
+  const playlist = { id: "pl" + Date.now().toString(36), name, trackIds: [] };
+  playlists.push(playlist);
+  savePlaylists();
+  renderPlaylists();
+  return playlist;
+}
+
+function renderPlaylists() {
+  const row = document.getElementById("playlistRow");
+  if (!row) return;
+  const cards = playlists.map((p) => {
+    const tracks = playlistTracks(p);
+    const coverTrack = tracks.find((t) => t.cover);
+    const cover = coverTrack
+      ? '<img src="' + escapeHtml(coverTrack.cover) + '" alt="" loading="lazy" onerror="this.src=\'assets/default-cover.svg\'">'
+      : '<img src="assets/default-cover.svg" alt="" loading="lazy">';
+    const isActive = activeGenre === PLAYLIST_PREFIX + p.id;
+    return '<button class="playlist-card' + (isActive ? " is-active" : "") + '" type="button" data-playlist="' +
+      escapeHtml(p.id) + '" aria-pressed="' + isActive + '">' +
+      '<span class="playlist-cover">' + cover + "</span>" +
+      '<span class="playlist-name">' + escapeHtml(p.name) + "</span>" +
+      '<span class="playlist-count">' + faNum(tracks.length) + " آهنگ</span></button>";
+  }).join("");
+  row.innerHTML = cards +
+    '<button class="playlist-card playlist-new" type="button" id="newPlaylistBtn">' +
+    '<span class="playlist-cover playlist-plus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>' +
+    '<span class="playlist-name">پلی‌لیست جدید</span>' +
+    '<span class="playlist-count">روی همین دستگاه</span></button>';
+  row.querySelectorAll("[data-playlist]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const value = PLAYLIST_PREFIX + btn.getAttribute("data-playlist");
+      activeGenre = activeGenre === value ? "" : value;
+      renderGenreFilter();
+      renderPlaylists();
+      renderTracks();
+      document.getElementById("sectionTitle").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  });
+  document.getElementById("newPlaylistBtn").addEventListener("click", () => {
+    promptPlaylistName("پلی‌لیست جدید", "", (name) => {
+      const playlist = createPlaylist(name);
+      activeGenre = PLAYLIST_PREFIX + playlist.id;
+      renderGenreFilter();
+      renderPlaylists();
+      renderTracks();
+      showToast("پلی‌لیست «" + name + "» ساخته شد");
+    });
+  });
+  renderPlaylistTools();
+}
+
+function renderPlaylistTools() {
+  const tools = document.getElementById("playlistTools");
+  if (!tools) return;
+  const playlist = activePlaylist();
+  if (!playlist) {
+    tools.classList.add("hidden");
+    tools.innerHTML = "";
+    return;
+  }
+  tools.classList.remove("hidden");
+  tools.innerHTML =
+    '<button class="pill-btn" id="plPlayAll" type="button">' + ICONS.play + "پخش پلی‌لیست</button>" +
+    '<button class="pill-btn secondary" id="plRename" type="button">تغییر اسم</button>' +
+    '<button class="pill-btn danger" id="plDelete" type="button">حذف پلی‌لیست</button>';
+  document.getElementById("plPlayAll").addEventListener("click", () => {
+    const tracks = playlistTracks(playlist);
+    if (tracks.length) playTrack(tracks[0]);
+    else showToast("این پلی‌لیست هنوز آهنگی ندارد");
+  });
+  document.getElementById("plRename").addEventListener("click", () => {
+    promptPlaylistName("تغییر اسم پلی‌لیست", playlist.name, (name) => {
+      playlist.name = name;
+      savePlaylists();
+      renderPlaylists();
+      renderTracks();
+    });
+  });
+  document.getElementById("plDelete").addEventListener("click", () => {
+    openModal(
+      '<h3 class="modal-title">حذف «' + escapeHtml(playlist.name) + "»؟</h3>" +
+      '<p class="modal-text">فقط پلی‌لیست حذف می‌شود؛ آهنگ‌ها سر جایشان می‌مانند.</p>' +
+      '<div class="modal-actions">' +
+      '<button class="pill-btn secondary" id="modalCancel" type="button">انصراف</button>' +
+      '<button class="pill-btn danger" id="modalDelete" type="button">حذف کن</button></div>'
+    );
+    document.getElementById("modalCancel").addEventListener("click", closeModal);
+    document.getElementById("modalDelete").addEventListener("click", () => {
+      playlists = playlists.filter((p) => p.id !== playlist.id);
+      activeGenre = "";
+      savePlaylists();
+      closeModal();
+      renderGenreFilter();
+      renderPlaylists();
+      renderTracks();
+      showToast("پلی‌لیست حذف شد");
+    });
+  });
+}
+
+function addTrackToPlaylist(track) {
+  const items = playlists.map((p) => {
+    const has = p.trackIds.includes(String(track.id));
+    return '<button class="modal-item" type="button" data-add-to="' + escapeHtml(p.id) + '">' +
+      '<span>' + escapeHtml(p.name) + "</span>" +
+      '<span class="modal-item-count">' + (has ? "داخلش هست" : faNum(playlistTracks(p).length) + " آهنگ") + "</span></button>";
+  }).join("");
+  openModal(
+    '<h3 class="modal-title">افزودن به پلی‌لیست</h3>' +
+    (items || '<p class="modal-text">هنوز پلی‌لیستی نداری؛ اول یکی بساز.</p>') +
+    '<button class="modal-item modal-item-new" type="button" id="modalNewPlaylist">' +
+    "<span>پلی‌لیست جدید…</span></button>" +
+    '<div class="modal-actions"><button class="pill-btn secondary" id="modalCancel" type="button">بستن</button></div>'
+  );
+  modalCard.querySelectorAll("[data-add-to]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const playlist = playlists.find((p) => p.id === btn.getAttribute("data-add-to"));
+      if (!playlist) return;
+      if (playlist.trackIds.includes(String(track.id))) {
+        showToast("این آهنگ از قبل در «" + playlist.name + "» هست");
+      } else {
+        playlist.trackIds.push(String(track.id));
+        savePlaylists();
+        renderPlaylists();
+        renderTracks();
+        showToast("به «" + playlist.name + "» اضافه شد");
+      }
+      closeModal();
+    });
+  });
+  document.getElementById("modalNewPlaylist").addEventListener("click", () => {
+    promptPlaylistName("پلی‌لیست جدید", "", (name) => {
+      const playlist = createPlaylist(name);
+      playlist.trackIds.push(String(track.id));
+      savePlaylists();
+      renderPlaylists();
+      renderTracks();
+      showToast("به «" + name + "» اضافه شد");
+    });
+  });
+  document.getElementById("modalCancel").addEventListener("click", closeModal);
+}
+
+function removeFromActivePlaylist(trackId) {
+  const playlist = activePlaylist();
+  if (!playlist) return;
+  playlist.trackIds = playlist.trackIds.filter((id) => id !== String(trackId));
+  savePlaylists();
+  renderPlaylists();
+  renderTracks();
+  showToast("از «" + playlist.name + "» حذف شد");
+}
+
+/* backup export / import (playlists + favorites + followed artists) */
+function exportBackup() {
+  const data = {
+    app: "OPEN MEDIA",
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    playlists,
+    favorites: Array.from(favorites),
+    followedArtists: Array.from(followedArtists),
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "open-media-backup.json";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  showToast("فایل پشتیبان دانلود شد");
+}
+
+function importBackup(file) {
+  file.text().then((text) => {
+    const data = JSON.parse(text);
+    if (!data || typeof data !== "object") throw new Error("bad file");
+    let addedPlaylists = 0;
+    if (Array.isArray(data.playlists)) {
+      data.playlists.forEach((p) => {
+        if (!p || !p.name) return;
+        const existing = playlists.find((x) => x.name === String(p.name));
+        const ids = Array.isArray(p.trackIds) ? p.trackIds.map(String) : [];
+        if (existing) {
+          ids.forEach((id) => { if (!existing.trackIds.includes(id)) existing.trackIds.push(id); });
+        } else {
+          playlists.push({ id: "pl" + Date.now().toString(36) + addedPlaylists, name: String(p.name), trackIds: ids });
+          addedPlaylists += 1;
+        }
+      });
+    }
+    if (Array.isArray(data.favorites)) data.favorites.forEach((id) => favorites.add(String(id)));
+    if (Array.isArray(data.followedArtists)) data.followedArtists.forEach((n) => followedArtists.add(String(n)));
+    savePlaylists();
+    saveFavorites();
+    try { localStorage.setItem("om-followed-artists", JSON.stringify(Array.from(followedArtists))); } catch (e) { /* ignore */ }
+    renderGenreFilter();
+    renderArtists();
+    renderPlaylists();
+    renderTracks();
+    showToast("پشتیبان برگردانده شد");
+  }).catch(() => showToast("این فایل پشتیبان معتبر نیست"));
+}
+
+const exportBtn = document.getElementById("exportBtn");
+if (exportBtn) exportBtn.addEventListener("click", exportBackup);
+const importBtn = document.getElementById("importBtn");
+const importFile = document.getElementById("importFile");
+if (importBtn && importFile) {
+  importBtn.addEventListener("click", () => importFile.click());
+  importFile.addEventListener("change", () => {
+    if (importFile.files && importFile.files[0]) importBackup(importFile.files[0]);
+    importFile.value = "";
+  });
+}
+
+
 /* ---------- theme ---------- */
 
 function renderThemeIcon() {
@@ -219,7 +523,7 @@ function renderGenreFilter() {
     activeGenre = "";
     return;
   }
-  if (activeGenre && activeGenre !== FAV_FILTER && activeGenre !== FOLLOW_FILTER && !counts.has(activeGenre)) activeGenre = "";
+  if (activeGenre && activeGenre !== FAV_FILTER && activeGenre !== FOLLOW_FILTER && !activeGenre.startsWith(PLAYLIST_PREFIX) && !counts.has(activeGenre)) activeGenre = "";
   const chip = (value, label, count) =>
     '<button class="genre-chip' + (activeGenre === value ? " is-active" : "") +
     '" type="button" data-genre="' + escapeHtml(value) + '" aria-pressed="' +
@@ -252,6 +556,7 @@ function renderGenreFilter() {
     btn.addEventListener("click", () => {
       activeGenre = btn.getAttribute("data-genre") || "";
       renderGenreFilter();
+      renderPlaylists();
       renderTracks();
     });
   });
@@ -271,7 +576,14 @@ function normalizeText(value) {
 
 function visibleTracks() {
   const query = els.search ? normalizeText(els.search.value) : "";
-  return allTracks.filter((t) => {
+  const playlist = activePlaylist();
+  const base = playlist ? playlistTracks(playlist) : allTracks;
+  return base.filter((t) => {
+    if (playlist) {
+      if (!query) return true;
+      return [t.title, t.artist, t.genre, t.source]
+        .some((field) => normalizeText(field).includes(query));
+    }
     if (activeGenre === FAV_FILTER && !favorites.has(String(t.id))) return false;
     if (activeGenre === FOLLOW_FILTER && !isFollowedArtist(t.artist)) return false;
     if (activeGenre && activeGenre !== FAV_FILTER && activeGenre !== FOLLOW_FILTER && String(t.genre || "").trim() !== activeGenre) return false;
@@ -326,7 +638,9 @@ function renderTracks() {
         ? "علاقه‌مندی‌ها"
         : activeGenre === FOLLOW_FILTER
           ? "خواننده‌های من"
-          : activeGenre || "همه آهنگ‌ها";
+          : activePlaylist()
+            ? activePlaylist().name
+            : activeGenre || "همه آهنگ‌ها";
   }
   if (allTracks.length === 0) {
     showState("empty", "هنوز آهنگی منتشر نشده", "به‌زودی اولین آهنگ‌ها اینجا می‌آیند.", false);
@@ -335,6 +649,8 @@ function renderTracks() {
   if (visible.length === 0) {
     if (activeGenre === FAV_FILTER) {
       showState("empty", "هنوز علاقه‌مندی نداری", "روی قلب هر آهنگ بزن تا اینجا جمع شوند؛ روی همین دستگاه ذخیره می‌شوند.", false);
+    } else if (activePlaylist()) {
+      showState("empty", "این پلی‌لیست خالی است", "روی هر آهنگ بزن و از صفحه پخش «افزودن به پلی‌لیست» را انتخاب کن.", false);
     } else if (activeGenre === FOLLOW_FILTER) {
       showState("empty", "هنوز خواننده‌ای را دنبال نکردی", "از ردیف خواننده‌ها روی «دنبال کن» بزن تا آهنگ‌هایش اینجا جمع شوند؛ روی همین دستگاه ذخیره می‌شود.", false);
     } else {
@@ -355,6 +671,10 @@ function renderTracks() {
       '" aria-pressed="' + isFav + '" aria-label="' + (isFav ? "حذف از علاقه‌مندی‌ها" : "افزودن به علاقه‌مندی‌ها") + '">' +
       (isFav ? ICONS.heartFilled : ICONS.heart) +
       "</button>" +
+      (activePlaylist()
+        ? '<button class="pl-remove-btn" type="button" data-pl-remove="' + escapeHtml(t.id) +
+          '" aria-label="حذف از این پلی‌لیست"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>'
+        : "") +
       "<div>" +
       '<div class="track-title">' + escapeHtml(t.title) + "</div>" +
       '<div class="track-artist">' + escapeHtml(t.artist || "") + "</div>" +
@@ -371,7 +691,7 @@ function renderTracks() {
 
   els.grid.querySelectorAll(".track-card").forEach((card) => {
     card.addEventListener("click", (e) => {
-      if (e.target.closest("[data-play]") || e.target.closest("[data-fav]")) return;
+      if (e.target.closest("[data-play]") || e.target.closest("[data-fav]") || e.target.closest("[data-pl-remove]")) return;
       const track = allTracks.find((t) => String(t.id) === card.getAttribute("data-id"));
       if (track) openSheet(track);
     });
@@ -384,6 +704,9 @@ function renderTracks() {
   });
   els.grid.querySelectorAll("[data-fav]").forEach((btn) => {
     btn.addEventListener("click", () => toggleFavorite(btn.getAttribute("data-fav")));
+  });
+  els.grid.querySelectorAll("[data-pl-remove]").forEach((btn) => {
+    btn.addEventListener("click", () => removeFromActivePlaylist(btn.getAttribute("data-pl-remove")));
   });
 }
 
@@ -398,6 +721,7 @@ async function loadCatalog() {
     allTracks = tracks.filter((t) => t && t.status === "published" && t.streamUrl);
     renderGenreFilter();
     renderArtists();
+    renderPlaylists();
     renderTracks();
   } catch (err) {
     showState("error", "کاتالوگ بارگذاری نشد", "اتصال اینترنت را بررسی کن و دوباره تلاش کن.", true);
@@ -812,6 +1136,9 @@ function openSheet(track) {
     '<div class="sheet-actions"><a class="sheet-download" href="' + escapeHtml(track.streamUrl) + '" download target="_blank" rel="noopener noreferrer">' +
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0 4.5-4.5M12 15 7.5 10.5"/><path d="M4 19h16"/></svg>' +
       "دانلود آهنگ</a>" +
+    '<button class="sheet-sleep" type="button" id="sheetAddPlaylist">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>' +
+      "پلی‌لیست</button>" +
     '<button class="sheet-sleep' + (sleepMinutes > 0 ? " is-on" : "") + '" type="button" id="sheetSleep" aria-pressed="' + (sleepMinutes > 0) + '">' +
       ICONS.sleep + (sleepMinutes > 0 ? "خواب: " + faNum(Math.max(1, Math.ceil((sleepEndsAt - Date.now()) / 60000))) + " دقیقه" : "تایمر خواب") +
       "</button></div>" +
@@ -853,6 +1180,7 @@ function openSheet(track) {
     toggleFollowArtist(track.artist);
     if (sheetTrack) openSheet(sheetTrack);
   });
+  document.getElementById("sheetAddPlaylist").addEventListener("click", () => addTrackToPlaylist(track));
   document.getElementById("sheetSleep").addEventListener("click", () => {
     els.sleepBtn.click();
     if (sheetTrack) openSheet(sheetTrack);
