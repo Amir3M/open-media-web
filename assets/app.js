@@ -2020,7 +2020,9 @@ function openSheet(track) {
       '" type="button" id="sheetFollow" aria-pressed="' + isFollowedArtist(track.artist) + '">' +
       (isFollowedArtist(track.artist) ? ICONS.check + "دنبال می‌کنی" : "دنبال کن") + "</button>" : "") +
     '<button class="artist-follow sheet-follow" type="button" id="sheetSpeed" aria-label="سرعت پخش">سرعت ' +
-      faNum(playbackRate) + "×</button></div>" +
+      faNum(playbackRate) + "×</button>" +
+    '<button class="artist-follow sheet-follow" type="button" id="sheetBack10" aria-label="۱۰ ثانیه عقب" dir="ltr">-10s</button>' +
+    '<button class="artist-follow sheet-follow" type="button" id="sheetFwd10" aria-label="۱۰ ثانیه جلو" dir="ltr">+10s</button></div>' +
     '<div class="sheet-progress" dir="ltr"><span id="sheetElapsed">0:00</span>' +
       '<input type="range" id="sheetSeek" min="0" max="100" step="0.1" value="0" aria-label="پیشرفت پخش">' +
       '<span id="sheetRemaining">-0:00</span></div>' +
@@ -2127,6 +2129,15 @@ function openSheet(track) {
     els.audio.playbackRate = playbackRate;
     try { localStorage.setItem("om-rate", String(playbackRate)); } catch (e) { /* ignore */ }
     if (sheetTrack) openSheet(sheetTrack);
+  });
+  document.getElementById("sheetBack10").addEventListener("click", () => {
+    if (!currentTrack || String(currentTrack.id) !== String(track.id)) playTrack(track);
+    els.audio.currentTime = Math.max(0, els.audio.currentTime - 10);
+  });
+  document.getElementById("sheetFwd10").addEventListener("click", () => {
+    if (!currentTrack || String(currentTrack.id) !== String(track.id)) playTrack(track);
+    const d = els.audio.duration;
+    els.audio.currentTime = Number.isFinite(d) && d > 0 ? Math.min(d, els.audio.currentTime + 10) : els.audio.currentTime + 10;
   });
   document.getElementById("sheetAB").addEventListener("click", () => {
     if (!currentTrack || String(currentTrack.id) !== String(track.id)) {
