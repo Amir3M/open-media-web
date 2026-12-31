@@ -795,6 +795,12 @@ if (clearRecentBtn) clearRecentBtn.addEventListener("click", () => {
   renderForYou();
   showToast("اخیراً گوش دادی پاک شد");
 });
+const playRecentBtn = document.getElementById("playRecentBtn");
+if (playRecentBtn) playRecentBtn.addEventListener("click", () => {
+  const byId = new Map(allTracks.map((t) => [String(t.id), t]));
+  const tracks = recentIds.map((id) => byId.get(id)).filter(Boolean);
+  if (tracks.length) playList(tracks, false);
+});
 function renderRecent() {
   const section = document.getElementById("recentSection");
   const row = document.getElementById("recentRow");

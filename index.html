@@ -19,7 +19,7 @@
   <meta property="og:image" content="icons/icon-512.png">
   <meta name="twitter:card" content="summary">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
-  <link rel="stylesheet" href="assets/style.css?v=86">
+  <link rel="stylesheet" href="assets/style.css?v=87">
   <script>
     (function () {
       var saved = null;
@@ -81,7 +81,7 @@
     <div id="recentSection" class="hidden">
       <div class="section-head">
         <h2 class="section-title">اخیراً گوش دادی</h2>
-        <button class="tool-btn" id="clearRecentBtn" type="button">پاک کردن</button>
+        <span class="section-head-actions"><button class="tool-btn" id="playRecentBtn" type="button">پخش همه</button> <button class="tool-btn" id="clearRecentBtn" type="button">پاک کردن</button></span>
       </div>
       <nav id="recentRow" class="playlist-row" aria-label="اخیراً گوش دادی"></nav>
     </div>
@@ -179,7 +179,7 @@
   <div class="toast hidden" id="toast" role="status"></div>
 
   <audio id="audio" preload="metadata"></audio>
-  <script src="assets/app.js?v=86"></script>
+  <script src="assets/app.js?v=87"></script>
   <script>
     document.addEventListener("click", function (e) {
       if (e.target.closest && e.target.closest("[data-play]")) {
