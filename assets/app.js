@@ -2711,10 +2711,14 @@ function randomNextTrack() {
   const q = queueTracks();
   if (q.length === 0) return null;
   if (q.length === 1) return q[0];
-  let pick = null;
-  do { pick = q[Math.floor(Math.random() * q.length)]; }
-  while (currentTrack && String(pick.id) === String(currentTrack.id));
-  return pick;
+  /* shuffle bag: avoid the current track and recently played ones,
+     so shuffle does not repeat a song too soon */
+  const avoidCount = Math.min(q.length - 2, Math.max(1, Math.floor(q.length / 2)));
+  const recent = new Set((typeof playHistory !== "undefined" ? playHistory : []).slice(-avoidCount).map(String));
+  let pool = q.filter((t) =>
+    !(currentTrack && String(t.id) === String(currentTrack.id)) && !recent.has(String(t.id)));
+  if (!pool.length) pool = q.filter((t) => !(currentTrack && String(t.id) === String(currentTrack.id)));
+  return pool[Math.floor(Math.random() * pool.length)];
 }
 
 function stepTrack(dir) {

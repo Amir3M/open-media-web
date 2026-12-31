@@ -2320,3 +2320,8 @@ body::after {
   background: var(--accent); color: var(--accent-text);
   border-radius: 4px; padding: 0 2px;
 }
+
+/* back-to-top follows player height */
+.to-top { transition: bottom .25s ease; }
+body:has(.player.mini) .to-top { bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important; }
+body:not(.has-player) .to-top { bottom: calc(24px + env(safe-area-inset-bottom, 0px)) !important; }
