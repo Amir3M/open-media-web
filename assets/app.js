@@ -313,10 +313,18 @@ els.volume.addEventListener("input", () => {
 
 /* ---------- pili hero ---------- */
 const heroPili = document.getElementById("heroPili");
+let pili3d = null;
+let piliMode = "hello";
 function setPiliMode(mode) {
-  if (heroPili && window.piliSvg) heroPili.innerHTML = window.piliSvg(mode);
+  piliMode = mode;
+  if (pili3d) pili3d.setMode(mode);
 }
-setPiliMode("hello");
+import("./pili3d.js?v=12").then((mod) => {
+  if (heroPili) {
+    pili3d = mod.mountPili(heroPili);
+    pili3d.setMode(piliMode);
+  }
+}).catch(() => { /* mascot is decorative */ });
 els.audio.addEventListener("play", () => setPiliMode("dance"));
 els.audio.addEventListener("pause", () => setPiliMode("hello"));
 els.audio.addEventListener("ended", () => setPiliMode("hello"));

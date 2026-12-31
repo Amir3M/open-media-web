@@ -1078,3 +1078,4 @@ input[type="range"]::-moz-range-thumb {
 .pili-sleep .pili-eye { transform: scaleY(0.12); }
 .pili-sleep .pili-zzz { animation: pili-zzz 3.2s ease-in-out infinite; }
 .pili-sleep .pili-zzz2 { animation-delay: 1.2s; }
+.hero-pili canvas { width: 100% !important; height: auto !important; display: block; }
