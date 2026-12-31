@@ -19,13 +19,16 @@
   <meta property="og:image" content="icons/icon-512.png">
   <meta name="twitter:card" content="summary">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
-  <link rel="stylesheet" href="assets/style.css?v=166">
+  <link rel="stylesheet" href="assets/style.css?v=167">
   <script>
     (function () {
       var saved = null;
       try { saved = localStorage.getItem("om-theme"); } catch (e) {}
       var autoLight = saved === "auto" && window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
       document.documentElement.setAttribute("data-theme", saved === "light" || autoLight ? "light" : "dark");
+      var ts = null; try { ts = localStorage.getItem("om-text-size"); } catch (e) {}
+      if (ts === "large") document.documentElement.style.fontSize = "17.5px";
+      else if (ts === "xlarge") document.documentElement.style.fontSize = "19px";
     })();
   </script>
 </head>
@@ -218,7 +221,7 @@
   <div class="toast hidden" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 
   <audio id="audio" preload="metadata"></audio>
-  <script src="assets/app.js?v=166"></script>
+  <script src="assets/app.js?v=167"></script>
   <script>
     document.addEventListener("click", function (e) {
       if (e.target.closest && e.target.closest("[data-play]")) {

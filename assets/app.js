@@ -96,6 +96,12 @@ try {
   omSettings.reduceMotion = localStorage.getItem("om-reduce-motion") === "1";
 } catch (e) { /* ignore */ }
 document.documentElement.classList.toggle("reduce-motion", !!omSettings.reduceMotion);
+let textSize = "normal";
+try { const ts = localStorage.getItem("om-text-size"); if (["normal","large","xlarge"].includes(ts)) textSize = ts; } catch (e) {}
+function applyTextSize() {
+  document.documentElement.style.fontSize = textSize === "xlarge" ? "19px" : textSize === "large" ? "17.5px" : "";
+}
+applyTextSize();
 
 /* ---------- favorites (on-device) ---------- */
 
@@ -3697,6 +3703,9 @@ function openSettings() {
     row("endlessSimilar", "ادامه با آهنگ‌های مشابه", "وقتی صف تمام شد، آهنگ مشابه پخش شود") +
     row("crossfade", "محو شدن بین آهنگ‌ها", "پایان هر آهنگ آرام کم و بعدی آرام زیاد شود") +
     row("reduceMotion", "کاهش حرکت", "انیمیشن‌ها و اسکرول نرم خاموش شوند") +
+    '<button class="modal-item setting-row" type="button" id="textSizeBtn"><span>اندازه متن' +
+    '<span class="setting-desc">برای خوانایی بهتر روی گوشی</span></span>' +
+    '<span class="setting-state is-on">' + (textSize === "xlarge" ? "خیلی بزرگ" : textSize === "large" ? "بزرگ" : "معمولی") + "</span></button>" +
     '<button class="modal-item setting-danger" type="button" id="clearDataBtn"><span>پاک کردن داده‌های این دستگاه</span></button>' +
     '<p class="modal-text">علاقه‌مندی‌ها، پلی‌لیست‌ها، آمار و سابقه روی همین دستگاه پاک می‌شوند؛ تم می‌ماند.</p>' +
     '<div class="modal-actions"><button class="pill-btn secondary" id="modalCancel" type="button">بستن</button></div>'
@@ -3706,6 +3715,13 @@ function openSettings() {
     let current = "dark";
     try { current = localStorage.getItem("om-theme") || "dark"; } catch (e) { /* ignore */ }
     applyThemeChoice(order[(order.indexOf(current) + 1) % order.length]);
+    openSettings();
+  });
+  document.getElementById("textSizeBtn").addEventListener("click", () => {
+    const order = ["normal", "large", "xlarge"];
+    textSize = order[(order.indexOf(textSize) + 1) % order.length];
+    try { localStorage.setItem("om-text-size", textSize); } catch (e) { /* ignore */ }
+    applyTextSize();
     openSettings();
   });
   const keys = { autoplayNext: "om-autoplay-next", resume: "om-resume", dataSaver: "om-data-saver", endlessSimilar: "om-endless-similar", crossfade: "om-crossfade", reduceMotion: "om-reduce-motion" };
