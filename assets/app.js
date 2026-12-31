@@ -44,6 +44,7 @@ const els = {
   retryBtn: document.getElementById("retryBtn"),
   shuffleBtn: document.getElementById("shuffleBtn"),
   repeatBtn: document.getElementById("repeatBtn"),
+  playerFavBtn: document.getElementById("playerFavBtn"),
 };
 
 let allTracks = [];
@@ -86,6 +87,17 @@ function toggleFavorite(id) {
   saveFavorites();
   renderGenreFilter();
   renderTracks();
+  renderPlayerFav();
+}
+
+function renderPlayerFav() {
+  if (!els.playerFavBtn) return;
+  const isFav = !!(currentTrack && favorites.has(String(currentTrack.id)));
+  els.playerFavBtn.innerHTML = isFav ? ICONS.heartFilled : ICONS.heart;
+  els.playerFavBtn.classList.toggle("is-fav", isFav);
+  els.playerFavBtn.setAttribute("aria-pressed", String(isFav));
+  els.playerFavBtn.setAttribute("aria-label", isFav ? "حذف از علاقه‌مندی‌ها" : "افزودن به علاقه‌مندی‌ها");
+  els.playerFavBtn.disabled = !currentTrack;
 }
 
 function favoriteCount() {
@@ -313,6 +325,7 @@ function updatePlayerInfo(track) {
   els.playerSub.innerHTML = parts.join(" · ");
   els.playerCoverSlot.innerHTML = coverHtml(track, "player-cover");
   els.playBtn.disabled = false;
+  renderPlayerFav();
 }
 
 function paintProgress() {
@@ -558,6 +571,12 @@ els.volume.addEventListener("input", () => {
 });
 
 /* ---------- pili hero ---------- */
+
+const playAllBtn = document.getElementById("playAllBtn");
+if (playAllBtn) playAllBtn.addEventListener("click", () => {
+  const first = document.querySelector("[data-play]");
+  if (first) first.click();
+});
 
 /* ---------- init ---------- */
 
