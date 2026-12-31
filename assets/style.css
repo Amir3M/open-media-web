@@ -1713,3 +1713,6 @@ body.no-scroll { overflow: hidden; }
 
 /* ---------- v60: desktop topbar aligned with content ---------- */
 .topbar-row, .search-row { width: 100%; max-width: 844px; margin-inline: auto; }
+
+/* ---------- v63: new-track badge ---------- */
+.new-badge { position:absolute; top:24px; inset-inline-start:24px; z-index:2; background:var(--accent); color:#fff; font-size:.72rem; font-weight:800; padding:3px 10px; border-radius:999px; pointer-events:none; }

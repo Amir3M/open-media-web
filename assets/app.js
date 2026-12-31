@@ -1093,10 +1093,12 @@ function renderTracks() {
     const isCurrent = currentTrack && currentTrack.id === t.id;
     const isPlaying = isCurrent && !els.audio.paused;
     const isFav = favorites.has(String(t.id));
+    const isNew = t.createdAt && (Date.now() - Date.parse(t.createdAt)) < 7 * 24 * 3600 * 1000;
     return (
       '<article class="track-card' + (isCurrent ? " is-playing" : "") + '" data-id="' + escapeHtml(t.id) +
       '" tabindex="0" role="button" aria-label="صفحه پخش ' + escapeHtml(t.title) + '">' +
       coverHtml(t, "cover") +
+      (isNew ? '<span class="new-badge">جدید</span>' : "") +
       '<button class="fav-btn' + (isFav ? " is-fav" : "") + '" type="button" data-fav="' + escapeHtml(t.id) +
       '" aria-pressed="' + isFav + '" aria-label="' + (isFav ? "حذف از علاقه‌مندی‌ها" : "افزودن به علاقه‌مندی‌ها") + '">' +
       (isFav ? ICONS.heartFilled : ICONS.heart) +
