@@ -1302,3 +1302,12 @@ input[type="range"]::-moz-range-thumb {
   #sleepBtn { order: 10; margin-left: auto; }
   .player.mini #sleepBtn { display: none; }
 }
+.player-controls { display: contents; }
+@media (max-width: 640px) {
+  .player-controls {
+    display: flex; align-items: center; justify-content: center;
+    gap: 10px; width: 100%; order: 5; direction: ltr;
+  }
+  .player.mini .player-controls { display: contents; }
+  .player.mini .player-controls .mode-btn, .player.mini .player-controls .skip-btn { display: none; }
+}
