@@ -100,6 +100,7 @@ function toggleFavorite(id) {
     }
   }
   saveFavorites();
+  renderStats();
   renderGenreFilter();
   renderArtists();
   renderTracks();
@@ -430,6 +431,7 @@ function exportBackup() {
     playlists,
     favorites: Array.from(favorites),
     followedArtists: Array.from(followedArtists),
+    stats: listenStats,
   };
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
@@ -463,12 +465,22 @@ function importBackup(file) {
     }
     if (Array.isArray(data.favorites)) data.favorites.forEach((id) => favorites.add(String(id)));
     if (Array.isArray(data.followedArtists)) data.followedArtists.forEach((n) => followedArtists.add(String(n)));
+    if (data.stats && typeof data.stats === "object") {
+      if (data.stats.plays && typeof data.stats.plays === "object") {
+        Object.entries(data.stats.plays).forEach(([id, n]) => {
+          listenStats.plays[String(id)] = Math.max(Number(listenStats.plays[String(id)]) || 0, Number(n) || 0);
+        });
+      }
+      listenStats.seconds = Math.max(listenStats.seconds, Number(data.stats.seconds) || 0);
+      saveStats(true);
+    }
     savePlaylists();
     saveFavorites();
     try { localStorage.setItem("om-followed-artists", JSON.stringify(Array.from(followedArtists))); } catch (e) { /* ignore */ }
     renderGenreFilter();
     renderArtists();
     renderPlaylists();
+    renderStats();
     renderTracks();
     showToast("پشتیبان برگردانده شد");
   }).catch(() => showToast("این فایل پشتیبان معتبر نیست"));
@@ -487,6 +499,63 @@ if (importBtn && importFile) {
 }
 
 
+
+/* ---------- listening stats (on-device) ---------- */
+let listenStats = { plays: {}, seconds: 0 };
+try {
+  const savedStats = JSON.parse(localStorage.getItem("om-stats") || "null");
+  if (savedStats && typeof savedStats === "object") {
+    listenStats = {
+      plays: savedStats.plays && typeof savedStats.plays === "object" ? savedStats.plays : {},
+      seconds: Number(savedStats.seconds) || 0,
+    };
+  }
+} catch (e) { /* ignore */ }
+let statsSaveAt = 0;
+function saveStats(force) {
+  const now = Date.now();
+  if (!force && now - statsSaveAt < 5000) return;
+  statsSaveAt = now;
+  try { localStorage.setItem("om-stats", JSON.stringify(listenStats)); } catch (e) { /* ignore */ }
+}
+function totalPlays() {
+  return Object.values(listenStats.plays).reduce((sum, n) => sum + (Number(n) || 0), 0);
+}
+function renderStats() {
+  const section = document.getElementById("statsSection");
+  const box = document.getElementById("statsBox");
+  if (!section || !box) return;
+  const plays = totalPlays();
+  if (!plays && listenStats.seconds < 30) {
+    section.classList.add("hidden");
+    box.innerHTML = "";
+    return;
+  }
+  const byId = new Map(allTracks.map((t) => [String(t.id), t]));
+  let topTrack = null; let topCount = 0;
+  Object.entries(listenStats.plays).forEach(([id, n]) => {
+    if (byId.has(id) && Number(n) > topCount) { topTrack = byId.get(id); topCount = Number(n); }
+  });
+  const minutes = Math.floor(listenStats.seconds / 60);
+  const timeLabel = minutes >= 60
+    ? faNum(Math.floor(minutes / 60)) + " ساعت و " + faNum(minutes % 60) + " دقیقه"
+    : faNum(minutes) + " دقیقه";
+  section.classList.remove("hidden");
+  box.innerHTML =
+    '<div class="stats-grid">' +
+    '<div class="stat-tile"><span class="stat-value">' + faNum(plays) + '</span><span class="stat-label">بار پخش</span></div>' +
+    '<div class="stat-tile"><span class="stat-value">' + timeLabel + '</span><span class="stat-label">گوش دادن</span></div>' +
+    '<div class="stat-tile"><span class="stat-value">' + faNum(favorites.size ? favoriteCount() : 0) + '</span><span class="stat-label">علاقه‌مندی</span></div>' +
+    "</div>" +
+    (topTrack
+      ? '<button class="stat-top" id="statTopBtn" type="button">' + ICONS.play +
+        '<span class="stat-top-text">پرپخش‌ترین: <strong>' + escapeHtml(topTrack.title) + "</strong>" +
+        (topTrack.artist ? " — " + escapeHtml(topTrack.artist) : "") +
+        " (" + faNum(topCount) + " بار)</span></button>"
+      : "");
+  const topBtn = document.getElementById("statTopBtn");
+  if (topBtn && topTrack) topBtn.addEventListener("click", () => playTrack(topTrack));
+}
 
 /* ---------- recently played + resume (on-device) ---------- */
 let recentIds = [];
@@ -945,6 +1014,7 @@ async function loadCatalog() {
     renderArtists();
     renderPlaylists();
     renderRecent();
+    renderStats();
     renderTracks();
     restoreLastTrack();
     const wanted = new URLSearchParams(location.search).get("track");
@@ -999,6 +1069,11 @@ function paintProgress() {
 
 function playTrack(track, opts) {
   playAttempted = true;
+  if (!currentTrack || String(currentTrack.id) !== String(track.id) || els.audio.ended) {
+    listenStats.plays[String(track.id)] = (Number(listenStats.plays[String(track.id)]) || 0) + 1;
+    saveStats(true);
+    renderStats();
+  }
   if (shuffleOn && currentTrack && String(currentTrack.id) !== String(track.id) && !(opts && opts.fromHistory)) {
     playHistory.push(currentTrack.id);
     if (playHistory.length > 100) playHistory.shift();
@@ -1168,7 +1243,7 @@ els.retryBtn.addEventListener("click", () => {
 });
 
 els.audio.addEventListener("play", () => { hidePlayerError(); setPlayIcon(); renderTracks(); });
-els.audio.addEventListener("pause", () => { lastSaveAt = 0; saveLastPosition(); setPlayIcon(); renderTracks(); });
+els.audio.addEventListener("pause", () => { lastSaveAt = 0; lastTickAt = 0; saveStats(true); renderStats(); saveLastPosition(); setPlayIcon(); renderTracks(); });
 els.audio.addEventListener("ended", () => {
   if (!currentTrack) { setPlayIcon(); renderTracks(); return; }
   if (repeatMode === "one") {
@@ -1199,7 +1274,14 @@ els.audio.addEventListener("loadedmetadata", () => {
   els.remaining.textContent = "-" + formatTime(els.audio.duration);
 });
 
+let lastTickAt = 0;
 els.audio.addEventListener("timeupdate", () => {
+  const nowTick = Date.now();
+  if (!els.audio.paused && lastTickAt && nowTick - lastTickAt < 2000) {
+    listenStats.seconds += (nowTick - lastTickAt) / 1000;
+    saveStats(false);
+  }
+  lastTickAt = nowTick;
   if (seeking) return;
   const duration = els.audio.duration;
   if (Number.isFinite(duration) && duration > 0) {
