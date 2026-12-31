@@ -444,22 +444,7 @@ function renderPlaylistTools() {
   document.getElementById("plExportM3u").addEventListener("click", () => {
     const tracks = playlistTracks(playlist);
     if (!tracks.length) { showToast("این پلی‌لیست هنوز آهنگی ندارد"); return; }
-    const lines = ["#EXTM3U", "#PLAYLIST:" + playlist.name];
-    tracks.forEach((t) => {
-      const parts = String(t.duration || "").split(":").map(Number);
-      let sec = -1;
-      if (parts.length === 2 && parts.every(Number.isFinite)) sec = parts[0] * 60 + parts[1];
-      if (parts.length === 3 && parts.every(Number.isFinite)) sec = parts[0] * 3600 + parts[1] * 60 + parts[2];
-      lines.push("#EXTINF:" + sec + "," + (t.artist ? t.artist + " - " : "") + t.title);
-      lines.push(t.streamUrl || "");
-    });
-    const blob = new Blob([lines.join("\n") + "\n"], { type: "audio/x-mpegurl" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = (playlist.name.replace(/[\\/:*?"<>|]/g, "-") || "playlist") + ".m3u";
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    downloadM3u(tracks, playlist.name);
     showToast("فایل M3U پلی‌لیست دانلود شد");
   });
   document.getElementById("plSortTitle").addEventListener("click", () => {
@@ -617,6 +602,25 @@ function removeFromActivePlaylist(trackId) {
       renderTracks();
     }
   } });
+}
+
+function downloadM3u(tracks, name) {
+  const lines = ["#EXTM3U", "#PLAYLIST:" + name];
+  tracks.forEach((t) => {
+    const parts = String(t.duration || "").split(":").map(Number);
+    let sec = -1;
+    if (parts.length === 2 && parts.every(Number.isFinite)) sec = parts[0] * 60 + parts[1];
+    if (parts.length === 3 && parts.every(Number.isFinite)) sec = parts[0] * 3600 + parts[1] * 60 + parts[2];
+    lines.push("#EXTINF:" + sec + "," + (t.artist ? t.artist + " - " : "") + t.title);
+    lines.push(t.streamUrl || "");
+  });
+  const blob = new Blob([lines.join("\n") + "\n"], { type: "audio/x-mpegurl" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = (String(name).replace(/[\\/:*?"<>|]/g, "-") || "playlist") + ".m3u";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
 
 /* backup export / import (playlists + favorites + followed artists) */
@@ -1268,8 +1272,15 @@ function renderGenreTools() {
     '<button class="pill-btn secondary" id="filterShuffle" type="button">' + ICONS.shuffle +
     "تصادفی</button>" +
     '<button class="pill-btn secondary" id="bulkAddBtn" type="button">افزودن همه به پلی‌لیست</button>' +
-    '<button class="pill-btn secondary" id="filterShare" type="button">' + ICONS.share + "اشتراک‌گذاری</button>";
+    '<button class="pill-btn secondary" id="filterShare" type="button">' + ICONS.share + "اشتراک‌گذاری</button>" +
+    '<button class="pill-btn secondary" id="filterM3u" type="button">خروجی M3U</button>';
   document.getElementById("bulkAddBtn").addEventListener("click", addVisibleToPlaylist);
+  document.getElementById("filterM3u").addEventListener("click", () => {
+    const tracks = visibleTracks();
+    if (!tracks.length) { showToast("اینجا هنوز آهنگی نیست"); return; }
+    downloadM3u(tracks, label);
+    showToast("فایل M3U دانلود شد");
+  });
   document.getElementById("filterShare").addEventListener("click", () => {
     const tracks = visibleTracks();
     if (!tracks.length) { showToast("اینجا هنوز آهنگی نیست"); return; }
