@@ -773,20 +773,41 @@ function renderGenreTools() {
   if (!tools) return;
   const isGenre = activeGenre && activeGenre !== FAV_FILTER && activeGenre !== FOLLOW_FILTER &&
     !activeGenre.startsWith(PLAYLIST_PREFIX);
-  if (!isGenre) {
+  const isFav = activeGenre === FAV_FILTER;
+  const isFollow = activeGenre === FOLLOW_FILTER;
+  if (!isGenre && !isFav && !isFollow) {
     tools.classList.add("hidden");
     tools.innerHTML = "";
     return;
   }
   tools.classList.remove("hidden");
+  if (isGenre) {
+    tools.innerHTML =
+      '<button class="pill-btn" id="genreRadioBtn" type="button">' + ICONS.shuffle +
+      "رادیو " + escapeHtml(activeGenre) + "</button>";
+    document.getElementById("genreRadioBtn").addEventListener("click", () => {
+      const tracks = visibleTracks();
+      if (!tracks.length) return;
+      playList(tracks, true);
+      showToast("رادیو " + activeGenre + " شروع شد");
+    });
+    return;
+  }
+  const label = isFav ? "علاقه‌مندی‌ها" : "خواننده‌های من";
   tools.innerHTML =
-    '<button class="pill-btn" id="genreRadioBtn" type="button">' + ICONS.shuffle +
-    "رادیو " + escapeHtml(activeGenre) + "</button>";
-  document.getElementById("genreRadioBtn").addEventListener("click", () => {
+    '<button class="pill-btn" id="filterPlayAll" type="button">' + ICONS.play +
+    "پخش " + label + "</button>" +
+    '<button class="pill-btn secondary" id="filterShuffle" type="button">' + ICONS.shuffle +
+    "تصادفی</button>";
+  document.getElementById("filterPlayAll").addEventListener("click", () => {
     const tracks = visibleTracks();
-    if (!tracks.length) return;
-    playList(tracks, true);
-    showToast("رادیو " + activeGenre + " شروع شد");
+    if (tracks.length) playList(tracks, false);
+    else showToast("اینجا هنوز آهنگی نیست");
+  });
+  document.getElementById("filterShuffle").addEventListener("click", () => {
+    const tracks = visibleTracks();
+    if (tracks.length) playList(tracks, true);
+    else showToast("اینجا هنوز آهنگی نیست");
   });
 }
 
@@ -1609,6 +1630,7 @@ function openSheet(track) {
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>' +
       "پلی‌لیست</button>" +
     '<button class="sheet-sleep" type="button" id="sheetPlayNext">' + ICONS.queue + "بعدی پخش شود</button>" +
+    '<button class="sheet-sleep" type="button" id="sheetAddQueue">' + ICONS.queue + "افزودن به صف</button>" +
     '<button class="sheet-sleep' + (sleepMinutes !== 0 ? " is-on" : "") + '" type="button" id="sheetSleep" aria-pressed="' + (sleepMinutes !== 0) + '">' +
       ICONS.sleep + (sleepMinutes === -1 ? "خواب: پایان آهنگ" : sleepMinutes > 0 ? "خواب: " + faNum(Math.max(1, Math.ceil((sleepEndsAt - Date.now()) / 60000))) + " دقیقه" : "تایمر خواب") +
       "</button></div>" +
@@ -1665,6 +1687,7 @@ function openSheet(track) {
     if (sheetTrack) openSheet(sheetTrack);
   });
   document.getElementById("sheetPlayNext").addEventListener("click", () => playNextInQueue(track));
+  document.getElementById("sheetAddQueue").addEventListener("click", () => addToQueueEnd(track));
   document.getElementById("sheetSleep").addEventListener("click", () => {
     els.sleepBtn.click();
     if (sheetTrack) openSheet(sheetTrack);
@@ -1932,6 +1955,17 @@ const queueBtn = document.getElementById("queueBtn");
 if (queueBtn) {
   queueBtn.innerHTML = ICONS.queue;
   queueBtn.addEventListener("click", openQueue);
+}
+function addToQueueEnd(track) {
+  if (!currentTrack) { playTrack(track); return; }
+  if (!queueIds.length) queueIds = queueTracks().map((t) => t.id);
+  if (queueIds.some((id) => String(id) === String(track.id))) {
+    showToast("«" + track.title + "» از قبل در صف است");
+    return;
+  }
+  queueIds.push(track.id);
+  updateSkipButtons();
+  showToast("«" + track.title + "» به صف اضافه شد");
 }
 function playNextInQueue(track) {
   if (!currentTrack || String(currentTrack.id) === String(track.id)) {
