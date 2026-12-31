@@ -438,6 +438,10 @@ function renderPlaylistTools() {
     '<button class="pill-btn secondary" id="plCopyList" type="button">کپی فهرست</button>' +
     '<button class="pill-btn secondary" id="plExportM3u" type="button">خروجی M3U</button>' +
     '<button class="pill-btn secondary" id="plSortTitle" type="button">مرتب‌سازی الفبایی</button>' +
+    (new Set(playlist.trackIds.map(String)).size < playlist.trackIds.length
+      ? '<button class="pill-btn secondary" id="plDedupe" type="button">حذف تکراری‌ها (' +
+        faNum(playlist.trackIds.length - new Set(playlist.trackIds.map(String)).size) + ")</button>"
+      : "") +
     '<button class="pill-btn secondary" id="plPin" type="button" aria-pressed="' + !!playlist.pinned + '">' +
     (playlist.pinned ? "برداشتن سنجاق" : "سنجاق بالا") + "</button>" +
     '<button class="pill-btn danger" id="plDelete" type="button">حذف پلی‌لیست</button>';
@@ -564,6 +568,23 @@ function renderPlaylistTools() {
     });
     savePlaylists(); renderTracks();
     showToast("پلی‌لیست الفبایی مرتب شد");
+  });
+  const dedupeBtn = document.getElementById("plDedupe");
+  if (dedupeBtn) dedupeBtn.addEventListener("click", () => {
+    const before = playlist.trackIds.slice();
+    const seen = new Set();
+    playlist.trackIds = playlist.trackIds.filter((id) => {
+      const k = String(id);
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+    const removed = before.length - playlist.trackIds.length;
+    savePlaylists(); renderPlaylists(); renderTracks();
+    showToast(faNum(removed) + " آهنگ تکراری از پلی‌لیست حذف شد", { label: "برگردان", fn: () => {
+      playlist.trackIds = before;
+      savePlaylists(); renderPlaylists(); renderTracks();
+    } });
   });
   document.getElementById("plDelete").addEventListener("click", () => {
     openModal(
