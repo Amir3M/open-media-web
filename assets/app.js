@@ -72,6 +72,7 @@ let repeatMode = "off"; // off | all | one
 let playHistory = [];
 let playAttempted = false;
 let playbackRate = 1;
+let abLoop = null; // { id, a, b|null }
 try { const r = Number(localStorage.getItem("om-rate")); if ([0.75,1,1.25,1.5,2].includes(r)) playbackRate = r; } catch (e) {}
 try {
   shuffleOn = localStorage.getItem("om-shuffle") === "1";
@@ -1324,6 +1325,7 @@ function playTrack(track, opts) {
     playHistory.push(currentTrack.id);
     if (playHistory.length > 100) playHistory.shift();
   }
+  if (abLoop && String(abLoop.id) !== String(track.id)) abLoop = null;
   currentTrack = track;
   noteRecent(track);
   if (!(opts && opts.keepQueue) || !queueIds.length) {
@@ -1579,6 +1581,10 @@ els.audio.addEventListener("timeupdate", () => {
     els.remaining.textContent = "-" + formatTime(duration - els.audio.currentTime);
   }
   els.elapsed.textContent = formatTime(els.audio.currentTime);
+  if (abLoop && abLoop.b && currentTrack && String(abLoop.id) === String(currentTrack.id) &&
+      els.audio.currentTime >= abLoop.b) {
+    els.audio.currentTime = abLoop.a;
+  }
   saveLastPosition();
 });
 
@@ -1813,6 +1819,11 @@ function openSheet(track) {
       "پلی‌لیست</button>" +
     '<button class="sheet-sleep" type="button" id="sheetPlayNext">' + ICONS.queue + "بعدی پخش شود</button>" +
     '<button class="sheet-sleep" type="button" id="sheetAddQueue">' + ICONS.queue + "افزودن به صف</button>" +
+    '<button class="sheet-sleep' + (abLoop && String(abLoop.id) === String(track.id) ? " is-on" : "") +
+      '" type="button" id="sheetAB" aria-pressed="' + !!(abLoop && String(abLoop.id) === String(track.id)) + '">' +
+      ICONS.repeat + (abLoop && String(abLoop.id) === String(track.id)
+        ? (abLoop.b ? "تکرار بخش: " + formatTime(abLoop.a) + " تا " + formatTime(abLoop.b) : "نقطه شروع: " + formatTime(abLoop.a) + "؛ پایان را بزن")
+        : "تکرار بخش A-B") + "</button>" +
     '<button class="sheet-sleep' + (sleepMinutes !== 0 ? " is-on" : "") + '" type="button" id="sheetSleep" aria-pressed="' + (sleepMinutes !== 0) + '">' +
       ICONS.sleep + (sleepMinutes === -1 ? "خواب: پایان آهنگ" : sleepMinutes > 0 ? "خواب: " + faNum(Math.max(1, Math.ceil((sleepEndsAt - Date.now()) / 60000))) + " دقیقه" : "تایمر خواب") +
       "</button></div>" +
@@ -1883,6 +1894,29 @@ function openSheet(track) {
     playbackRate = rates[(rates.indexOf(playbackRate) + 1) % rates.length];
     els.audio.playbackRate = playbackRate;
     try { localStorage.setItem("om-rate", String(playbackRate)); } catch (e) { /* ignore */ }
+    if (sheetTrack) openSheet(sheetTrack);
+  });
+  document.getElementById("sheetAB").addEventListener("click", () => {
+    if (!currentTrack || String(currentTrack.id) !== String(track.id)) {
+      playTrack(track);
+      showToast("اول آهنگ شروع شد؛ در نقطه شروع بخش دوباره بزن");
+      return;
+    }
+    if (!abLoop || String(abLoop.id) !== String(track.id)) {
+      abLoop = { id: String(track.id), a: els.audio.currentTime, b: null };
+      showToast("نقطه شروع بخش ثبت شد؛ در نقطه پایان دوباره بزن");
+    } else if (!abLoop.b) {
+      if (els.audio.currentTime <= abLoop.a + 1) {
+        showToast("نقطه پایان باید بعد از شروع باشد");
+        return;
+      }
+      abLoop.b = els.audio.currentTime;
+      els.audio.currentTime = abLoop.a;
+      showToast("تکرار بخش فعال شد");
+    } else {
+      abLoop = null;
+      showToast("تکرار بخش خاموش شد");
+    }
     if (sheetTrack) openSheet(sheetTrack);
   });
   document.getElementById("sheetPlayNext").addEventListener("click", () => playNextInQueue(track));
