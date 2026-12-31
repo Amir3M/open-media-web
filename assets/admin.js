@@ -946,3 +946,55 @@ if ("serviceWorker" in navigator) {
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
   });
 })();
+
+/* ---------- catalog restore from JSON backup ---------- */
+(function () {
+  var btn = document.getElementById("catalogRestoreBtn");
+  var input = document.getElementById("catalogRestoreFile");
+  if (!btn || !input) return;
+  btn.addEventListener("click", function () { input.click(); });
+  input.addEventListener("change", async function () {
+    var file = input.files && input.files[0];
+    input.value = "";
+    if (!file) return;
+    var imported;
+    try {
+      var parsed = JSON.parse(await file.text());
+      imported = Array.isArray(parsed) ? parsed : parsed.tracks;
+    } catch (e) { showNotice("error", "فایل پشتیبان خوانا نیست (JSON نامعتبر)."); return; }
+    if (!Array.isArray(imported) || !imported.length) {
+      showNotice("error", "در فایل پشتیبان آهنگی پیدا نشد."); return;
+    }
+    var invalid = imported.filter(function (t) {
+      return !t || typeof t !== "object" || !String(t.title || "").trim() ||
+        !/^https?:\/\//.test(String(t.streamUrl || ""));
+    });
+    if (invalid.length) {
+      showNotice("error", invalid.length.toLocaleString("fa-IR") +
+        " آهنگ در فایل پشتیبان عنوان یا لینک پخش معتبر ندارد؛ چیزی عوض نشد.");
+      return;
+    }
+    var ids = new Set();
+    imported.forEach(function (t, i) {
+      if (!t.id || ids.has(String(t.id))) t.id = "restored-" + Date.now() + "-" + i;
+      ids.add(String(t.id));
+      if (t.status !== "draft") t.status = "published";
+    });
+    if (!window.confirm("کاتالوگ فعلی (" + tracks.length.toLocaleString("fa-IR") +
+      " آهنگ) با پشتیبان (" + imported.length.toLocaleString("fa-IR") +
+      " آهنگ) جایگزین شود؟")) return;
+    var previous = tracks;
+    tracks = imported;
+    btn.disabled = true;
+    try {
+      await saveTracks("Restore catalog from backup (" + imported.length + " tracks)");
+      renderList();
+      showNotice("success", "کاتالوگ از پشتیبان بازگردانی شد: " +
+        imported.length.toLocaleString("fa-IR") + " آهنگ.");
+    } catch (err) {
+      tracks = previous;
+      renderList();
+      showNotice("error", "بازگردانی ذخیره نشد؛ کاتالوگ قبلی سر جایش ماند.");
+    } finally { btn.disabled = false; }
+  });
+})();
