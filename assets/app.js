@@ -1307,21 +1307,21 @@ function renderGenreFilter() {
     '<button class="genre-chip' + (activeGenre === value ? " is-active" : "") +
     '" type="button" data-genre="' + escapeHtml(value) + '" aria-pressed="' +
     (activeGenre === value) + '">' + escapeHtml(label) +
-    ' <span class="genre-count">' + count + "</span></button>";
+    ' <span class="genre-count">' + faNum(count) + "</span></button>";
   const favChip =
     '<button class="genre-chip fav-chip' + (activeGenre === FAV_FILTER ? " is-active" : "") +
     '" type="button" data-genre="' + FAV_FILTER + '" aria-pressed="' +
     (activeGenre === FAV_FILTER) + '">' +
     (activeGenre === FAV_FILTER ? ICONS.heartFilled : ICONS.heart) +
     "علاقه‌مندی‌ها" +
-    ' <span class="genre-count">' + favoriteCount() + "</span></button>";
+    ' <span class="genre-count">' + faNum(favoriteCount()) + "</span></button>";
   const followChip =
     '<button class="genre-chip follow-chip' + (activeGenre === FOLLOW_FILTER ? " is-active" : "") +
     '" type="button" data-genre="' + FOLLOW_FILTER + '" aria-pressed="' +
     (activeGenre === FOLLOW_FILTER) + '">' +
     (activeGenre === FOLLOW_FILTER ? ICONS.check : ICONS.music) +
     "خواننده‌های من" +
-    ' <span class="genre-count">' + followedTrackCount() + "</span></button>";
+    ' <span class="genre-count">' + faNum(followedTrackCount()) + "</span></button>";
   els.genreFilter.innerHTML =
     chip("", "همه", allTracks.length) +
     favChip +
@@ -1340,6 +1340,31 @@ function renderGenreFilter() {
       renderTracks();
     });
   });
+  const genreRow = document.getElementById("genreRow");
+  if (genreRow) {
+    const sorted = Array.from(counts.entries())
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    genreRow.innerHTML = sorted.map(([genre, count]) => {
+      const sample = allTracks.find((t) => String(t.genre || "").trim() === genre);
+      return '<button class="genre-card' + (activeGenre === genre ? " is-active" : "") +
+        '" type="button" data-genre-card="' + escapeHtml(genre) +
+        '" aria-pressed="' + (activeGenre === genre) + '">' +
+        (sample ? coverHtml(sample, "genre-card-cover") : "") +
+        '<span class="genre-card-name">' + escapeHtml(genre) + "</span>" +
+        '<span class="genre-card-count">' + faNum(count) + " آهنگ</span></button>";
+    }).join("");
+    genreRow.querySelectorAll("[data-genre-card]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const genre = btn.getAttribute("data-genre-card") || "";
+        activeGenre = activeGenre === genre ? "" : genre;
+        activeArtist = "";
+        renderGenreFilter();
+        renderPlaylists();
+        renderTracks();
+        document.getElementById("sectionTitle").scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    });
+  }
 }
 
 function normalizeText(value) {

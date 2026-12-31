@@ -1804,3 +1804,15 @@ body.no-scroll { overflow: hidden; }
 .top-title { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .top-artist { color: var(--muted); font-size: 0.85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .top-count { flex: none; color: var(--muted); font-size: 0.85rem; font-weight: 600; }
+
+.genre-row { display: flex; gap: 12px; overflow-x: auto; padding: 4px 2px 14px; scrollbar-width: none; }
+.genre-row::-webkit-scrollbar { display: none; }
+.genre-card {
+  flex: 0 0 128px; display: flex; flex-direction: column; gap: 2px; text-align: start;
+  background: var(--surface); border: 1px solid var(--glass-border); border-radius: 20px;
+  padding: 12px; color: var(--text);
+}
+.genre-card.is-active { border-color: var(--accent); background: var(--surface-2); }
+.genre-card-cover { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 14px; display: block; margin-bottom: 8px; }
+.genre-card-name { font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.genre-card-count { color: var(--muted); font-size: 0.82rem; }
