@@ -3590,6 +3590,8 @@ function openSheet(track) {
     (track.description ? '<p class="sheet-desc">' + escapeHtml(track.description) + "</p>" : "") +
     (noteOf(track.id) ? '<button class="sheet-note" type="button" id="sheetNoteBox"><span class="sheet-note-label">یادداشت من</span>' +
       escapeHtml(noteOf(track.id)) + "</button>" : "") +
+    (track.lyrics ? '<div class="sheet-lyrics"><h4 class="sheet-lyrics-title">متن آهنگ</h4><p class="sheet-lyrics-text">' +
+      escapeHtml(track.lyrics) + "</p></div>" : "") +
     (rows.length ? '<dl class="sheet-rows">' + rows.map(([k, v, kind]) =>
       "<div><dt>" + k + "</dt><dd>" + (kind
         ? '<button class="sheet-row-link" type="button" data-sheet-filter="' + kind + '">' + escapeHtml(v) + "</button>"

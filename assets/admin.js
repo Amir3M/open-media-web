@@ -65,6 +65,7 @@ const fields = {
   releaseDate: document.getElementById("fReleaseDate"),
   quality: document.getElementById("fQuality"),
   description: document.getElementById("fDescription"),
+  lyrics: document.getElementById("fLyrics"),
   cover: document.getElementById("fCover"),
   source: document.getElementById("fSource"),
   sourceUrl: document.getElementById("fSourceUrl"),
@@ -451,6 +452,7 @@ function fillForm(track) {
   fields.releaseDate.value = track.releaseDate || "";
   fields.quality.value = track.quality || "";
   fields.description.value = track.description || "";
+  fields.lyrics.value = track.lyrics || "";
   fields.cover.value = track.cover || "";
   fields.source.value = track.source || "";
   fields.sourceUrl.value = track.sourceUrl || "";
@@ -553,6 +555,7 @@ els.form.addEventListener("submit", async (event) => {
     releaseDate: fields.releaseDate.value,
     quality: fields.quality.value.trim(),
     description: fields.description.value.trim(),
+    lyrics: fields.lyrics.value.trim(),
     cover: fields.cover.value.trim(),
     source: fields.source.value.trim(),
     sourceUrl: fields.sourceUrl.value.trim(),

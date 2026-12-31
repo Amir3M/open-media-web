@@ -1307,6 +1307,9 @@ input[type="range"]::-moz-range-thumb {
 }
 .sheet-note-label { display: block; color: var(--accent); font-weight: 800; font-size: 0.85rem; margin-bottom: 4px; }
 .modal-textarea { resize: vertical; min-height: 110px; line-height: 1.9; font: inherit; color: var(--text); }
+.sheet-lyrics { margin-top: 18px; padding: 16px; background: var(--surface-2); border: 1px solid var(--glass-border); border-radius: 16px; }
+.sheet-lyrics-title { font-size: 0.95rem; font-weight: 800; color: var(--accent); margin-bottom: 8px; }
+.sheet-lyrics-text { white-space: pre-wrap; word-break: break-word; line-height: 2.1; color: var(--text); }
 .sheet-rows { margin-top: 18px; display: grid; gap: 10px; }
 .sheet-rows > div { display: flex; justify-content: space-between; gap: 16px; padding: 10px 14px; background: var(--surface-2); border-radius: 14px; }
 .sheet-rows dt { color: var(--muted); }
