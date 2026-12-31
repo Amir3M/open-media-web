@@ -863,6 +863,8 @@ function exportBackup() {
     playlists,
     favorites: Array.from(favorites),
     later: Array.from(laterTracks),
+    hidden: Array.from(hiddenTracks),
+    notes: Object.assign({}, trackNotes),
     ratings: Object.assign({}, trackRatings),
     followedArtists: Array.from(followedArtists),
     stats: listenStats,
@@ -909,6 +911,11 @@ function importBackup(file) {
     }
     if (Array.isArray(data.favorites)) data.favorites.forEach((id) => favorites.add(String(id)));
     if (Array.isArray(data.later)) data.later.forEach((id) => laterTracks.add(String(id)));
+    if (Array.isArray(data.hidden)) data.hidden.forEach((id) => hiddenTracks.add(String(id)));
+    if (data.notes && typeof data.notes === "object") Object.entries(data.notes).forEach(([id, text]) => {
+      const clean = String(text || "").trim().slice(0, 500);
+      if (clean && !noteOf(id)) trackNotes[String(id)] = clean;
+    });
     if (data.ratings && typeof data.ratings === "object") Object.entries(data.ratings).forEach(([id, n]) => { const v = Number(n); if (v >= 1 && v <= 5) trackRatings[String(id)] = Math.max(ratingOf(id), v); });
     if (Array.isArray(data.followedArtists)) data.followedArtists.forEach((n) => followedArtists.add(String(n)));
     if (data.stats && typeof data.stats === "object") {
@@ -963,6 +970,8 @@ function importBackup(file) {
     savePlaylists();
     saveFavorites();
     saveLater();
+    saveHidden();
+    saveNotes();
     try { localStorage.setItem("om-ratings", JSON.stringify(trackRatings)); } catch (e) { /* ignore */ }
     try { localStorage.setItem("om-followed-artists", JSON.stringify(Array.from(followedArtists))); } catch (e) { /* ignore */ }
     renderGenreFilter();
@@ -4454,7 +4463,7 @@ function openSettings() {
     );
     document.getElementById("modalCancel").addEventListener("click", openSettings);
     document.getElementById("modalClear").addEventListener("click", () => {
-      ["om-favorites","om-followed-artists","om-last","om-playlists","om-positions","om-later","om-ratings",
+      ["om-favorites","om-followed-artists","om-last","om-playlists","om-positions","om-later","om-ratings","om-hidden","om-notes",
        "om-rate","om-recent","om-volume","om-repeat","om-searches","om-shuffle","om-sort","om-stats"]
         .forEach((k) => { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } });
       location.reload();
