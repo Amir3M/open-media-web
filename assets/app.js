@@ -546,6 +546,12 @@ function importBackup(file) {
         });
       }
       listenStats.seconds = Math.max(listenStats.seconds, Number(data.stats.seconds) || 0);
+      if (data.stats.daily && typeof data.stats.daily === "object") {
+        if (!listenStats.daily) listenStats.daily = {};
+        Object.entries(data.stats.daily).forEach(([day, sec]) => {
+          listenStats.daily[day] = Math.max(Number(listenStats.daily[day]) || 0, Number(sec) || 0);
+        });
+      }
       saveStats(true);
     }
     savePlaylists();
@@ -576,13 +582,14 @@ if (importBtn && importFile) {
 
 
 /* ---------- listening stats (on-device) ---------- */
-let listenStats = { plays: {}, seconds: 0 };
+let listenStats = { plays: {}, seconds: 0, daily: {} };
 try {
   const savedStats = JSON.parse(localStorage.getItem("om-stats") || "null");
   if (savedStats && typeof savedStats === "object") {
     listenStats = {
       plays: savedStats.plays && typeof savedStats.plays === "object" ? savedStats.plays : {},
       seconds: Number(savedStats.seconds) || 0,
+      daily: savedStats.daily && typeof savedStats.daily === "object" ? savedStats.daily : {},
     };
   }
 } catch (e) { /* ignore */ }
@@ -595,6 +602,33 @@ function saveStats(force) {
 }
 function totalPlays() {
   return Object.values(listenStats.plays).reduce((sum, n) => sum + (Number(n) || 0), 0);
+}
+function dayKey(date) {
+  return date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0") +
+    "-" + String(date.getDate()).padStart(2, "0");
+}
+function weeklyChartHtml() {
+  const daily = listenStats.daily || {};
+  const days = [];
+  for (let i = 6; i >= 0; i -= 1) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    days.push({ date: d, sec: Number(daily[dayKey(d)]) || 0, today: i === 0 });
+  }
+  if (!days.some((d) => d.sec >= 30)) return "";
+  const max = Math.max.apply(null, days.map((d) => d.sec).concat([60]));
+  const bars = days.map((d) => {
+    const mins = Math.round(d.sec / 60);
+    const label = d.today ? "امروز"
+      : new Intl.DateTimeFormat("fa-IR", { weekday: "short" }).format(d.date);
+    const h = Math.max(4, Math.round((d.sec / max) * 100));
+    return '<div class="week-col" title="' + escapeHtml(label) + ": " + faNum(mins) + ' دقیقه">' +
+      '<span class="week-mins">' + (mins ? faNum(mins) : "") + "</span>" +
+      '<span class="week-bar-track"><span class="week-bar' + (d.today ? " is-today" : "") +
+      '" style="height:' + h + '%"></span></span>' +
+      '<span class="week-day">' + escapeHtml(label) + "</span></div>";
+  }).join("");
+  return '<div class="week-chart" aria-label="گوش دادن هفت روز گذشته">' +
+    '<div class="week-title">۷ روز گذشته (دقیقه)</div><div class="week-bars">' + bars + "</div></div>";
 }
 function renderStats() {
   const section = document.getElementById("statsSection");
@@ -627,7 +661,7 @@ function renderStats() {
     '<div class="stat-tile"><span class="stat-value">' + faNum(plays) + '</span><span class="stat-label">بار پخش</span></div>' +
     '<div class="stat-tile"><span class="stat-value">' + timeLabel + '</span><span class="stat-label">گوش دادن</span></div>' +
     '<div class="stat-tile"><span class="stat-value">' + faNum(favorites.size ? favoriteCount() : 0) + '</span><span class="stat-label">علاقه‌مندی</span></div>' +
-    "</div>" +
+    "</div>" + weeklyChartHtml() +
     (topTrack
       ? '<button class="stat-top" id="statTopBtn" type="button">' + ICONS.play +
         '<span class="stat-top-text">پرپخش‌ترین: <strong>' + escapeHtml(topTrack.title) + "</strong>" +
@@ -1705,7 +1739,14 @@ let lastTickAt = 0;
 els.audio.addEventListener("timeupdate", () => {
   const nowTick = Date.now();
   if (!els.audio.paused && lastTickAt && nowTick - lastTickAt < 2000) {
-    listenStats.seconds += (nowTick - lastTickAt) / 1000;
+    const delta = (nowTick - lastTickAt) / 1000;
+    listenStats.seconds += delta;
+    if (!listenStats.daily) listenStats.daily = {};
+    const key = dayKey(new Date());
+    listenStats.daily[key] = (Number(listenStats.daily[key]) || 0) + delta;
+    const dayKeys = Object.keys(listenStats.daily).sort();
+    if (dayKeys.length > 35) dayKeys.slice(0, dayKeys.length - 35)
+      .forEach((k) => delete listenStats.daily[k]);
     saveStats(false);
   }
   lastTickAt = nowTick;
