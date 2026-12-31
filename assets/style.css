@@ -1967,3 +1967,29 @@ body.no-scroll { overflow: hidden; }
 .topbar .search-row { padding: 10px 2px 4px; }
 
 #profileRemovePhoto { margin-top: 10px; }
+
+/* separate islands per icon + OM logo + round profile */
+.topbar {
+  background: transparent; border: 0; box-shadow: none;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  padding: 0;
+}
+.topbar-row { gap: 10px; }
+.topbar-brand, .topbar-icon, .topbar-theme {
+  background: var(--glass); border: 1px solid var(--glass-border);
+  box-shadow: 0 12px 30px rgba(0,0,0,.35);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+}
+.topbar-brand { border-radius: 999px; padding: 6px; }
+.om-logo { width: 34px; height: 34px; border-radius: 12px; display: block; }
+.topbar-icon, .topbar-theme { width: 46px; height: 46px; min-height: 46px; aspect-ratio: 1; flex: none; }
+.topbar-actions { gap: 10px; }
+.topbar.search-open { border-radius: 0; }
+.topbar .search-row {
+  margin-top: 10px; background: var(--glass); border: 1px solid var(--glass-border);
+  border-radius: 999px; padding: 6px 10px;
+  box-shadow: 0 12px 30px rgba(0,0,0,.35);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+}

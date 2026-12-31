@@ -19,7 +19,7 @@
   <meta property="og:image" content="icons/icon-512.png">
   <meta name="twitter:card" content="summary">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
-  <link rel="stylesheet" href="assets/style.css?v=143">
+  <link rel="stylesheet" href="assets/style.css?v=145">
   <script>
     (function () {
       var saved = null;
@@ -34,10 +34,7 @@
   <header class="topbar">
     <div class="topbar-row">
       <a class="topbar-brand" href="./" aria-label="OPEN MEDIA" dir="ltr">
-        <span class="logo-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v13.72c0 .8.87 1.3 1.56.88l10.5-6.86a1.04 1.04 0 0 0 0-1.76L9.56 4.26A1.03 1.03 0 0 0 8 5.14z"/></svg>
-        </span>
-        <span class="topbar-name">OPEN MEDIA</span>
+        <img class="om-logo" src="assets/logo-om.svg" alt="OPEN MEDIA">
       </a>
       <div class="topbar-actions">
         <button class="tool-btn hidden" id="installBtn" type="button">نصب اپ</button>
@@ -149,6 +146,8 @@
         <option value="artist">اسم خواننده</option>
         <option value="short">کوتاه‌ترین</option>
         <option value="long">بلندترین</option>
+        <option value="played">پرپخش‌ترین‌های من</option>
+        <option value="recent">تازه گوش‌داده‌ها</option>
       </select>
     </div>
     <div id="artistTools" class="artist-hero hidden"></div>
@@ -215,7 +214,7 @@
   <div class="toast hidden" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 
   <audio id="audio" preload="metadata"></audio>
-  <script src="assets/app.js?v=143"></script>
+  <script src="assets/app.js?v=145"></script>
   <script>
     document.addEventListener("click", function (e) {
       if (e.target.closest && e.target.closest("[data-play]")) {
