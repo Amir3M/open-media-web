@@ -2237,7 +2237,7 @@ body::after {
     color-mix(in srgb, var(--bg) 55%, transparent) calc(68px + env(safe-area-inset-top, 0px)),
     color-mix(in srgb, var(--bg) 0%, transparent) 100%);
 }
-.admin-page .topbar { display: flex; align-items: center; justify-content: space-between; }
+.admin-page .topbar { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; }
 .admin-page .topbar-theme { flex: none; }
 .admin-page { padding-top: calc(84px + env(safe-area-inset-top, 0px)); }
 
