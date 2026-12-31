@@ -311,6 +311,16 @@ els.volume.addEventListener("input", () => {
   els.audio.volume = Number(els.volume.value);
 });
 
+/* ---------- pili hero ---------- */
+const heroPili = document.getElementById("heroPili");
+function setPiliMode(mode) {
+  if (heroPili && window.piliSvg) heroPili.innerHTML = window.piliSvg(mode);
+}
+setPiliMode("hello");
+els.audio.addEventListener("play", () => setPiliMode("dance"));
+els.audio.addEventListener("pause", () => setPiliMode("hello"));
+els.audio.addEventListener("ended", () => setPiliMode("hello"));
+
 /* ---------- init ---------- */
 
 if (els.search) els.search.addEventListener("input", renderTracks);

@@ -1014,3 +1014,67 @@ input[type="range"]::-moz-range-thumb {
   .track-grid { grid-template-columns: 1fr; }
   .page { padding-top: 8px; }
 }
+
+/* ---------- flat brand, no gradients ---------- */
+.logo-mark, .card-play, .pill-btn:not(.secondary):not(.danger), .play-btn {
+  background: var(--accent);
+  box-shadow: none;
+}
+/* ---------- hero: stacked brand + pili ---------- */
+.hero {
+  min-height: 34vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 18px 16px 6px;
+  position: relative;
+  max-width: 880px;
+  margin: 0 auto;
+}
+.brand {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  color: var(--text);
+  text-decoration: none;
+}
+.brand .logo-mark { width: 58px; height: 58px; }
+.brand .logo-mark svg { width: 28px; height: 28px; }
+.brand-text {
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: 0.5px;
+}
+.hero-pili { width: min(46vw, 230px); flex: none; }
+.hero #themeToggle { position: absolute; top: 14px; right: 14px; }
+/* ---------- pili animations (3 modes) ---------- */
+.pili { width: 100%; height: auto; display: block; }
+.pili .pili-zzz { opacity: 0; }
+.pili-arm-wave { transform-origin: 162px 156px; }
+.pili-ear-r { transform-origin: 80px 92px; }
+.pili-ear-l { transform-origin: 160px 92px; }
+.pili-trunk { transform-origin: 120px 104px; }
+.pili-eye { transform-origin: center; transform-box: fill-box; }
+@keyframes pili-wave { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(-22deg); } }
+@keyframes pili-bounce { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+@keyframes pili-blink { 0%,92%,100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+@keyframes pili-ear { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(5deg); } }
+@keyframes pili-ear-l { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(-5deg); } }
+@keyframes pili-trunk { 0%,100% { transform: rotate(-3deg); } 50% { transform: rotate(4deg); } }
+@keyframes pili-breathe { 0%,100% { transform: translateY(0) scale(1); } 50% { transform: translateY(2px) scale(1.012); } }
+@keyframes pili-zzz { 0% { opacity: 0; transform: translateY(6px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translateY(-10px); } }
+.pili-hello .pili-arm-wave { animation: pili-wave 1.1s ease-in-out infinite; }
+.pili-hello .pili-body { animation: pili-bounce 1.1s ease-in-out infinite; }
+.pili-hello .pili-eye { animation: pili-blink 3.4s infinite; }
+.pili-dance .pili-body { animation: pili-bounce 0.55s ease-in-out infinite; }
+.pili-dance .pili-ear-r { animation: pili-ear 0.55s ease-in-out infinite; }
+.pili-dance .pili-ear-l { animation: pili-ear-l 0.55s ease-in-out infinite; }
+.pili-dance .pili-trunk { animation: pili-trunk 0.55s ease-in-out infinite; }
+.pili-dance .pili-arm-wave { animation: pili-wave 0.55s ease-in-out infinite; }
+.pili-sleep .pili-body { animation: pili-breathe 3.2s ease-in-out infinite; }
+.pili-sleep .pili-eye { transform: scaleY(0.12); }
+.pili-sleep .pili-zzz { animation: pili-zzz 3.2s ease-in-out infinite; }
+.pili-sleep .pili-zzz2 { animation-delay: 1.2s; }
