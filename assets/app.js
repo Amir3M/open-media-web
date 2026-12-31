@@ -3239,6 +3239,7 @@ function openSheet(track) {
       "پلی‌لیست</button>" +
     '<button class="sheet-sleep" type="button" id="sheetPlayNext">' + ICONS.queue + "بعدی پخش شود</button>" +
     '<button class="sheet-sleep" type="button" id="sheetAddQueue">' + ICONS.queue + "افزودن به صف</button>" +
+    '<button class="sheet-sleep" type="button" id="sheetRadio">' + ICONS.shuffle + "رادیو این آهنگ</button>" +
     '<button class="sheet-sleep" type="button" id="sheetCopyInfo">' + ICONS.source + "کپی اطلاعات آهنگ</button>" +
     '<button class="sheet-sleep' + (abLoop && String(abLoop.id) === String(track.id) ? " is-on" : "") +
       '" type="button" id="sheetAB" aria-pressed="' + !!(abLoop && String(abLoop.id) === String(track.id)) + '">' +
@@ -3351,6 +3352,20 @@ function openSheet(track) {
     });
   });
   document.getElementById("sheetAddPlaylist").addEventListener("click", () => addTrackToPlaylist(track));
+  document.getElementById("sheetRadio").addEventListener("click", () => {
+    const similar = similarTracks(track);
+    const rest = allTracks.filter((t) => String(t.id) !== String(track.id) &&
+      !similar.some((x) => String(x.id) === String(t.id)));
+    const shuffledRest = rest.slice();
+    for (let i = shuffledRest.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [shuffledRest[i], shuffledRest[j]] = [shuffledRest[j], shuffledRest[i]];
+    }
+    const radio = [track].concat(similar, shuffledRest);
+    playList(radio, false);
+    showToast("رادیو «" + track.title + "» شروع شد");
+    if (sheetTrack) openSheet(track);
+  });
   document.getElementById("sheetSpeed").addEventListener("click", () => {
     const rates = [1, 1.25, 1.5, 2, 0.75];
     playbackRate = rates[(rates.indexOf(playbackRate) + 1) % rates.length];
