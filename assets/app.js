@@ -1477,13 +1477,108 @@ function clearSearch() {
   if (els.searchClear) els.searchClear.classList.add("hidden");
   renderTracks();
 }
+/* ---------- search suggestions + recent searches (on-device) ---------- */
+let recentSearches = [];
+try {
+  const savedSearches = JSON.parse(localStorage.getItem("om-searches") || "[]");
+  if (Array.isArray(savedSearches)) recentSearches = savedSearches.map(String).slice(0, 8);
+} catch (e) { /* ignore */ }
+function saveRecentSearch(q) {
+  const value = String(q || "").trim();
+  if (value.length < 2) return;
+  recentSearches = [value].concat(recentSearches.filter((x) => normalizeText(x) !== normalizeText(value))).slice(0, 8);
+  try { localStorage.setItem("om-searches", JSON.stringify(recentSearches)); } catch (e) { /* ignore */ }
+}
+function hideSuggest() {
+  const box = document.getElementById("searchSuggest");
+  if (box) { box.classList.add("hidden"); box.innerHTML = ""; }
+  if (els.search) els.search.setAttribute("aria-expanded", "false");
+}
+function applySearch(value) {
+  if (!els.search) return;
+  els.search.value = value;
+  activeArtist = "";
+  if (els.searchClear) els.searchClear.classList.toggle("hidden", !value);
+  hideSuggest();
+  renderGenreFilter(); renderPlaylists(); renderTracks();
+  document.getElementById("sectionTitle").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+function renderSuggest() {
+  const box = document.getElementById("searchSuggest");
+  if (!box || !els.search) return;
+  const query = normalizeText(els.search.value);
+  let items = [];
+  let head = "";
+  if (!query) {
+    if (!recentSearches.length) { hideSuggest(); return; }
+    head = '<div class="suggest-head"><span>جست‌وجوهای اخیر</span>' +
+      '<button class="suggest-clear" id="suggestClear" type="button">پاک کردن</button></div>';
+    items = recentSearches.map((q) => ({ kind: "recent", label: q, sub: "", value: q }));
+  } else {
+    const seen = new Set();
+    const push = (kind, label, sub, value) => {
+      const key = kind + ":" + normalizeText(label);
+      if (!label || seen.has(key) || items.length >= 8) return;
+      seen.add(key); items.push({ kind, label, sub, value });
+    };
+    allTracks.forEach((t) => {
+      if (normalizeText(t.artist).includes(query)) push("artist", String(t.artist || "").trim(), "خواننده", String(t.artist || "").trim());
+    });
+    allTracks.forEach((t) => {
+      if (normalizeText(t.genre).includes(query)) push("genre", String(t.genre || "").trim(), "ژانر", String(t.genre || "").trim());
+    });
+    allTracks.forEach((t) => {
+      if (normalizeText(t.title).includes(query)) push("track", t.title, t.artist || "", t.title);
+    });
+    if (!items.length) { hideSuggest(); return; }
+  }
+  box.innerHTML = head + items.map((it, i) =>
+    '<button class="suggest-item" type="button" role="option" data-suggest="' + i + '">' +
+    ICONS.search + '<span class="suggest-label">' + escapeHtml(it.label) + "</span>" +
+    (it.sub ? '<span class="suggest-sub">' + escapeHtml(it.sub) + "</span>" : "") + "</button>"
+  ).join("");
+  box.classList.remove("hidden");
+  els.search.setAttribute("aria-expanded", "true");
+  box.querySelectorAll("[data-suggest]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const it = items[Number(btn.getAttribute("data-suggest"))];
+      if (!it) return;
+      saveRecentSearch(it.value);
+      if (it.kind === "artist") {
+        activeArtist = it.value; activeGenre = ""; els.search.value = "";
+        if (els.searchClear) els.searchClear.classList.add("hidden");
+        hideSuggest(); renderGenreFilter(); renderPlaylists(); renderTracks();
+        document.getElementById("sectionTitle").scrollIntoView({ behavior: "smooth", block: "start" });
+      } else if (it.kind === "genre") {
+        activeGenre = it.value; activeArtist = ""; els.search.value = "";
+        if (els.searchClear) els.searchClear.classList.add("hidden");
+        hideSuggest(); renderGenreFilter(); renderPlaylists(); renderTracks();
+        document.getElementById("sectionTitle").scrollIntoView({ behavior: "smooth", block: "start" });
+      } else {
+        applySearch(it.value);
+      }
+    });
+  });
+  const clearBtn = document.getElementById("suggestClear");
+  if (clearBtn) clearBtn.addEventListener("click", () => {
+    recentSearches = [];
+    try { localStorage.removeItem("om-searches"); } catch (e) { /* ignore */ }
+    hideSuggest();
+  });
+}
 if (els.search) {
   els.search.addEventListener("input", () => {
     if (els.searchClear) els.searchClear.classList.toggle("hidden", !els.search.value);
     renderTracks();
+    renderSuggest();
   });
+  els.search.addEventListener("focus", renderSuggest);
   els.search.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") { clearSearch(); els.search.blur(); }
+    if (e.key === "Escape") { hideSuggest(); clearSearch(); els.search.blur(); }
+    if (e.key === "Enter") { saveRecentSearch(els.search.value); hideSuggest(); els.search.blur(); }
+  });
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest(".search-row")) hideSuggest();
   });
 }
 if (els.searchClear) {
