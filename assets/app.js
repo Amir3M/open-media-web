@@ -2061,8 +2061,24 @@ document.addEventListener("keydown", (e) => {
     showToast(els.audio.muted ? "صدا قطع شد" : "صدا وصل شد");
   } else if (key === "escape" && !sheet.classList.contains("hidden")) {
     closeSheet();
+  } else if (key === "?") {
+    openShortcutsHelp();
   }
 });
+
+/* ---------- shortcuts help ---------- */
+function openShortcutsHelp() {
+  const rows = [
+    ["Space", "پخش / مکث"], ["← / →", "۱۰ ثانیه جلو / عقب"],
+    ["N / P", "آهنگ بعدی / قبلی"], ["F", "علاقه‌مندی آهنگ جاری"],
+    ["M", "قطع / وصل صدا"], ["/", "جست‌وجو"], ["?", "همین راهنما"], ["Esc", "بستن"]
+  ].map((r) => '<div class="shortcut-row"><span>' + r[1] + '</span><kbd dir="ltr">' + r[0] + "</kbd></div>").join("");
+  openModal('<h3 class="modal-title">میان‌برهای کیبورد</h3>' + rows +
+    '<div class="modal-actions"><button class="pill-btn" id="modalCancel" type="button">بستن</button></div>');
+  document.getElementById("modalCancel").addEventListener("click", closeModal);
+}
+const shortcutsBtn = document.getElementById("shortcutsBtn");
+if (shortcutsBtn) shortcutsBtn.addEventListener("click", openShortcutsHelp);
 
 /* ---------- PWA install prompt ---------- */
 let installPromptEvent = null;

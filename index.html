@@ -19,7 +19,7 @@
   <meta property="og:image" content="icons/icon-512.png">
   <meta name="twitter:card" content="summary">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
-  <link rel="stylesheet" href="assets/style.css?v=55">
+  <link rel="stylesheet" href="assets/style.css?v=56">
   <script>
     (function () {
       var saved = null;
@@ -109,6 +109,10 @@
     <section id="trackGrid" class="track-grid" aria-live="polite"></section>
 
     <div id="stateBox" class="state-box hidden"></div>
+    <footer class="app-footer">
+      <span dir="ltr">OPEN MEDIA</span>
+      <button class="tool-btn" id="shortcutsBtn" type="button">میان‌برهای کیبورد</button>
+    </footer>
   </main>
 
   <div class="player-wrap hidden" id="playerWrap">
@@ -161,7 +165,7 @@
   <div class="toast hidden" id="toast" role="status"></div>
 
   <audio id="audio" preload="metadata"></audio>
-  <script src="assets/app.js?v=55"></script>
+  <script src="assets/app.js?v=56"></script>
   <script>
     document.addEventListener("click", function (e) {
       if (e.target.closest && e.target.closest("[data-play]")) {
