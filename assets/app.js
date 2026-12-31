@@ -2261,10 +2261,11 @@ function openQueue() {
       tools + "</div>";
   }).join("");
   openModal('<h3 class="modal-title">صف پخش</h3>' +
-    (items || '<p class="modal-text">صف خالی است.</p>') +
-    '<div class="modal-actions">' +
+    '<div class="modal-actions queue-actions">' +
+    (q.length ? '<button class="pill-btn" id="queueSavePlaylist" type="button">ذخیره پلی‌لیست</button>' : "") +
     (q.length > 1 ? '<button class="pill-btn secondary" id="queueClear" type="button">پاک کردن صف</button>' : "") +
-    '<button class="pill-btn secondary" id="modalCancel" type="button">بستن</button></div>');
+    '<button class="pill-btn secondary" id="modalCancel" type="button">بستن</button></div>' +
+    (items || '<p class="modal-text">صف خالی است.</p>'));
   modalCard.querySelectorAll("[data-queue-index]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const track = q[Number(btn.getAttribute("data-queue-index"))];
@@ -2286,6 +2287,17 @@ function openQueue() {
       queueIds.splice(Number(btn.getAttribute("data-queue-remove")), 1);
       updateSkipButtons();
       openQueue();
+    });
+  });
+  const savePlBtn = document.getElementById("queueSavePlaylist");
+  if (savePlBtn) savePlBtn.addEventListener("click", () => {
+    const ids = q.map((t) => t.id);
+    promptPlaylistName("ذخیره صف به‌صورت پلی‌لیست", "صف پخش من", (name) => {
+      const playlist = createPlaylist(name);
+      playlist.trackIds = ids.slice();
+      savePlaylists();
+      renderPlaylists();
+      showToast("پلی‌لیست «" + name + "» با " + faNum(ids.length) + " آهنگ ساخته شد");
     });
   });
   const clearBtn = document.getElementById("queueClear");

@@ -1735,3 +1735,7 @@ body.no-scroll { overflow: hidden; }
 /* ---------- v72: stats rows spacing ---------- */
 #statsBox .stat-top { margin-bottom: 10px; }
 #statsBox .stat-top:last-child { margin-bottom: 24px; }
+
+/* ---------- v75: queue actions on top ---------- */
+.queue-actions { margin: 0 0 16px; flex-wrap: wrap; }
+.queue-actions .pill-btn { min-width: 0; padding: 10px 8px; font-size: 0.85rem; line-height: 1.6; text-align: center; }
