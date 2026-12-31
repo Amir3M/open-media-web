@@ -1616,3 +1616,14 @@ body.no-scroll { overflow: hidden; }
 }
 .stat-top svg { width: 20px; height: 20px; flex: none; color: var(--accent); }
 .stat-top-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- v46: for you ---------- */
+.foryou-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 24px; }
+.foryou-card {
+  display: grid; gap: 2px; justify-items: start; text-align: start;
+  padding: 18px; border-radius: 22px; min-height: 104px; align-content: center;
+  background: var(--surface); border: 1px solid var(--glass-border); color: var(--text);
+}
+.foryou-card svg { width: 26px; height: 26px; color: var(--accent); margin-bottom: 6px; }
+.foryou-title { font-size: 1.1rem; font-weight: 800; }
+.foryou-sub { color: var(--muted); font-size: 0.85rem; }

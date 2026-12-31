@@ -101,6 +101,7 @@ function toggleFavorite(id) {
   }
   saveFavorites();
   renderStats();
+  renderForYou();
   renderGenreFilter();
   renderArtists();
   renderTracks();
@@ -150,6 +151,7 @@ function toggleFollowArtist(name) {
     }
   }
   try { localStorage.setItem("om-followed-artists", JSON.stringify(Array.from(followedArtists))); } catch (e) { /* ignore */ }
+  renderForYou();
   renderGenreFilter();
   renderArtists();
   renderTracks();
@@ -481,6 +483,7 @@ function importBackup(file) {
     renderArtists();
     renderPlaylists();
     renderStats();
+    renderForYou();
     renderTracks();
     showToast("پشتیبان برگردانده شد");
   }).catch(() => showToast("این فایل پشتیبان معتبر نیست"));
@@ -555,6 +558,62 @@ function renderStats() {
       : "");
   const topBtn = document.getElementById("statTopBtn");
   if (topBtn && topTrack) topBtn.addEventListener("click", () => playTrack(topTrack));
+}
+
+/* ---------- for you: personal mix + discovery (on-device signals) ---------- */
+function mixTracks() {
+  const favGenres = new Set(allTracks.filter((t) => favorites.has(String(t.id)))
+    .map((t) => String(t.genre || "").trim()).filter(Boolean));
+  return allTracks.map((t) => {
+    let score = Math.random() * 2;
+    if (favorites.has(String(t.id))) score += 3;
+    if (isFollowedArtist(t.artist)) score += 2;
+    score += Math.min(3, Number(listenStats.plays[String(t.id)]) || 0);
+    if (recentIds.includes(String(t.id))) score += 1;
+    if (favGenres.has(String(t.genre || "").trim())) score += 1;
+    return { t, score };
+  }).sort((a, b) => b.score - a.score).slice(0, 20).map((x) => x.t);
+}
+function discoverTracks() {
+  const favGenres = new Set(allTracks.filter((t) => favorites.has(String(t.id)) || isFollowedArtist(t.artist))
+    .map((t) => String(t.genre || "").trim()).filter(Boolean));
+  const fresh = allTracks.filter((t) => !favorites.has(String(t.id)) &&
+    !(Number(listenStats.plays[String(t.id)]) > 0));
+  const pool = fresh.length >= 3 ? fresh : allTracks.filter((t) => !favorites.has(String(t.id)));
+  return pool.map((t) => ({ t, score: Math.random() * 2 + (favGenres.has(String(t.genre || "").trim()) ? 2 : 0) }))
+    .sort((a, b) => b.score - a.score).slice(0, 20).map((x) => x.t);
+}
+function playList(tracks, shuffle) {
+  if (!tracks.length) return;
+  queueIds = tracks.map((t) => t.id);
+  if (shuffle && !shuffleOn) els.shuffleBtn.click();
+  if (!shuffle && shuffleOn) els.shuffleBtn.click();
+  playTrack(shuffle ? tracks[Math.floor(Math.random() * tracks.length)] : tracks[0], { keepQueue: true });
+}
+function renderForYou() {
+  const section = document.getElementById("forYouSection");
+  const box = document.getElementById("forYouBox");
+  if (!section || !box) return;
+  const hasSignals = favoriteCount() > 0 || followedArtists.size > 0 || totalPlays() > 0 || recentIds.length > 0;
+  if (!hasSignals || allTracks.length < 3) {
+    section.classList.add("hidden");
+    box.innerHTML = "";
+    return;
+  }
+  section.classList.remove("hidden");
+  box.innerHTML =
+    '<button class="foryou-card" id="mixBtn" type="button">' + ICONS.shuffle +
+    '<span class="foryou-title">میکس تو</span><span class="foryou-sub">از علاقه‌مندی‌ها و خواننده‌هایت</span></button>' +
+    '<button class="foryou-card" id="discoverBtn" type="button">' + ICONS.music +
+    '<span class="foryou-title">کشف کن</span><span class="foryou-sub">آهنگ‌هایی که هنوز نشنیدی</span></button>';
+  document.getElementById("mixBtn").addEventListener("click", () => {
+    playList(mixTracks(), true);
+    showToast("میکس تو شروع شد");
+  });
+  document.getElementById("discoverBtn").addEventListener("click", () => {
+    playList(discoverTracks(), true);
+    showToast("کشف آهنگ‌های تازه شروع شد");
+  });
 }
 
 /* ---------- recently played + resume (on-device) ---------- */
@@ -1015,6 +1074,7 @@ async function loadCatalog() {
     renderPlaylists();
     renderRecent();
     renderStats();
+    renderForYou();
     renderTracks();
     restoreLastTrack();
     const wanted = new URLSearchParams(location.search).get("track");
