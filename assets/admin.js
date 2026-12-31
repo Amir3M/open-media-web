@@ -382,14 +382,47 @@ function fillForm(track) {
   fields.title.focus();
 }
 
+function validateTrackForm(values) {
+  if (!values.title || !values.streamUrl) return "عنوان آهنگ و لینک پخش الزامی‌اند.";
+  const urlFields = [
+    ["لینک پخش", values.streamUrl],
+    ["کاور", values.cover],
+    ["لینک منبع", values.sourceUrl],
+  ];
+  for (const [label, value] of urlFields) {
+    if (value && !/^https?:\/\/[^\s]+\.[^\s]+$/.test(value)) {
+      return label + " باید یک لینک کامل با http یا https باشد.";
+    }
+  }
+  if (values.duration && !/^\d{1,3}:[0-5]\d(:[0-5]\d)?$/.test(values.duration)) {
+    return "مدت را مثل 3:45 بنویس.";
+  }
+  return "";
+}
+function missingFields(track) {
+  const missing = [];
+  if (!String(track.artist || "").trim()) missing.push("خواننده");
+  if (!String(track.genre || "").trim()) missing.push("ژانر");
+  if (!String(track.cover || "").trim()) missing.push("کاور");
+  if (!String(track.source || "").trim()) missing.push("منبع");
+  return missing;
+}
+
 els.form.addEventListener("submit", async (event) => {
   event.preventDefault();
   hideNotice();
 
   const title = fields.title.value.trim();
   const streamUrl = fields.streamUrl.value.trim();
-  if (!title || !streamUrl) {
-    showNotice("error", "عنوان آهنگ و لینک پخش الزامی‌اند.");
+  const validationError = validateTrackForm({
+    title,
+    streamUrl,
+    cover: fields.cover.value.trim(),
+    sourceUrl: fields.sourceUrl.value.trim(),
+    duration: fields.duration.value.trim(),
+  });
+  if (validationError) {
+    showNotice("error", validationError);
     return;
   }
 
@@ -399,6 +432,19 @@ els.form.addEventListener("submit", async (event) => {
   if (duplicate) {
     const ok = window.confirm(
       "این لینک پخش قبلاً برای آهنگ «" + (duplicate.title || "") + "» ثبت شده. باز هم ذخیره شود؟"
+    );
+    if (!ok) return;
+  }
+
+  const sameTitleArtist = tracks.find(
+    (t) => String(t.id) !== String(editingId) &&
+      String(t.title || "").trim().toLowerCase() === title.toLowerCase() &&
+      String(t.artist || "").trim().toLowerCase() === fields.artist.value.trim().toLowerCase() &&
+      fields.artist.value.trim()
+  );
+  if (sameTitleArtist) {
+    const ok = window.confirm(
+      "آهنگی با همین عنوان و خواننده از قبل هست. باز هم ذخیره شود؟"
     );
     if (!ok) return;
   }
@@ -471,11 +517,15 @@ function renderList() {
     );
   });
 
+  const incomplete = tracks.filter((t) => t.status === "published" && missingFields(t).length);
   els.listHint.textContent =
     tracks.length === 0
       ? "هنوز آهنگی ثبت نشده. اولین آهنگ را با فرم بالا اضافه کن."
       : tracks.length + " آهنگ ثبت شده؛ " +
-        tracks.filter((t) => t.status === "published").length + " منتشرشده.";
+        tracks.filter((t) => t.status === "published").length + " منتشرشده" +
+        (incomplete.length
+          ? "؛ " + incomplete.length + " آهنگ منتشرشده اطلاعات ناقص دارد (خواننده/ژانر/کاور/منبع)."
+          : "؛ اطلاعات همه منتشرشده‌ها کامل است.");
 
   if (visible.length === 0) {
     els.trackList.innerHTML = '<div class="state-box"><div>آهنگی با این فیلتر نیست.</div></div>';
@@ -490,7 +540,8 @@ function renderList() {
       '<div class="row-info">' +
       '<div class="row-title">' + escapeHtml(t.title) + "</div>" +
       '<div class="row-sub">' +
-      escapeHtml([t.artist, t.source ? "منبع: " + t.source : ""].filter(Boolean).join(" · ")) +
+      escapeHtml([t.artist, t.source ? "منبع: " + t.source : "",
+        missingFields(t).length ? "ناقص: " + missingFields(t).join("، ") : ""].filter(Boolean).join(" · ")) +
       "</div>" +
       "</div>" +
       '<span class="status-chip ' + (published ? "published" : "draft") + '">' +
