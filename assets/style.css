@@ -1079,3 +1079,10 @@ input[type="range"]::-moz-range-thumb {
 .pili-sleep .pili-zzz { animation: pili-zzz 3.2s ease-in-out infinite; }
 .pili-sleep .pili-zzz2 { animation-delay: 1.2s; }
 .hero-pili canvas { width: 100% !important; height: auto !important; display: block; }
+
+/* compact track cards, two per row on phone */
+@media (max-width: 640px) {
+  .track-grid { grid-template-columns: 1fr 1fr; gap: 12px; }
+  .track-card { padding: 12px; }
+  .track-title { font-size: 0.95rem; }
+}
