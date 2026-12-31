@@ -4453,3 +4453,21 @@ function toggleMute(){
     if (Date.now() - swipedAt < 400) { e.stopPropagation(); e.preventDefault(); }
   }, true);
 })();
+
+/* ---------- double-tap sheet cover toggles favorite ---------- */
+(function sheetCoverFavInit() {
+  if (!sheetBody) return;
+  sheetBody.addEventListener("dblclick", (e) => {
+    if (!e.target.closest(".sheet-cover") || !sheetTrack) return;
+    toggleFavorite(sheetTrack.id);
+    const isFav = favorites.has(String(sheetTrack.id));
+    const btn = document.getElementById("sheetFav");
+    if (btn) {
+      btn.classList.toggle("is-fav", isFav);
+      btn.setAttribute("aria-pressed", String(isFav));
+      btn.innerHTML = isFav ? ICONS.heartFilled : ICONS.heart;
+    }
+    showToast(isFav ? "به علاقه‌مندی‌ها اضافه شد" : "از علاقه‌مندی‌ها حذف شد");
+    if (navigator.vibrate) { try { navigator.vibrate(12); } catch (err) { /* ignore */ } }
+  });
+})();
