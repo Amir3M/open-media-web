@@ -1883,16 +1883,33 @@ function renderGenreTools() {
   const tools = document.getElementById("genreTools");
   if (!tools) return;
   const isGenre = activeGenre && activeGenre !== FAV_FILTER && activeGenre !== FOLLOW_FILTER && activeGenre !== LATER_FILTER &&
-    !activeGenre.startsWith(PLAYLIST_PREFIX);
+    activeGenre !== HIDDEN_FILTER && !activeGenre.startsWith(PLAYLIST_PREFIX);
   const isFav = activeGenre === FAV_FILTER;
   const isFollow = activeGenre === FOLLOW_FILTER;
   const isLater = activeGenre === LATER_FILTER;
-  if (!isGenre && !isFav && !isFollow && !isLater && !activeAlbum) {
+  const isHiddenView = activeGenre === HIDDEN_FILTER;
+  if (!isGenre && !isFav && !isFollow && !isLater && !isHiddenView && !activeAlbum) {
     tools.classList.add("hidden");
     tools.innerHTML = "";
     return;
   }
   tools.classList.remove("hidden");
+  if (isHiddenView) {
+    tools.innerHTML =
+      '<button class="pill-btn" id="unhideAllBtn" type="button">' + ICONS.eyeOff +
+      "نمایان‌کردن همه مخفی‌ها (" + faNum(hiddenCount()) + ")</button>";
+    document.getElementById("unhideAllBtn").addEventListener("click", () => {
+      const before = Array.from(hiddenTracks);
+      hiddenTracks.clear();
+      saveHidden();
+      activeGenre = "";
+      renderGenreFilter(); renderTracks();
+      showToast("همه آهنگ‌های مخفی نمایان شدند", { label: "برگردان", fn: () => {
+        hiddenTracks = new Set(before); saveHidden(); renderGenreFilter(); renderTracks();
+      } });
+    });
+    return;
+  }
   if (activeAlbum && !isGenre && !isFav && !isFollow && !isLater) {
     tools.innerHTML =
       '<button class="pill-btn" id="albumPlayAll" type="button">' + ICONS.play +
