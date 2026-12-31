@@ -1558,6 +1558,35 @@ if (playAllBtn) playAllBtn.addEventListener("click", () => {
 const sheet = document.getElementById("sheet");
 const sheetBody = document.getElementById("sheetBody");
 let sheetTrack = null;
+const GENRE_FAMILIES = [
+  ["electronic", "house", "techno", "trance", "ambient", "drum & bass", "dubstep", "edm", "dance"],
+  ["pop", "r&b", "soul", "hip-hop", "rap", "funk"],
+  ["rock", "metal", "punk", "alternative", "indie"],
+  ["acoustic", "folk", "country", "reggae", "jazz", "blues", "classical"],
+  ["پاپ", "سنتی", "راک", "رپ", "هیپ‌هاپ"],
+];
+function genreFamily(genre) {
+  const g = String(genre || "").trim().toLowerCase();
+  if (!g) return -1;
+  return GENRE_FAMILIES.findIndex((fam) => fam.some((k) => g.includes(k)));
+}
+function similarTracks(track) {
+  const genre = String(track.genre || "").trim();
+  const artist = String(track.artist || "").trim();
+  const family = genreFamily(genre);
+  return allTracks
+    .filter((t) => String(t.id) !== String(track.id))
+    .map((t) => ({
+      t,
+      score: (artist && String(t.artist || "").trim() === artist ? 3 : 0) +
+        (genre && String(t.genre || "").trim() === genre ? 2 : 0) +
+        (family >= 0 && genreFamily(t.genre) === family ? 1 : 0),
+    }))
+    .filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 5)
+    .map((x) => x.t);
+}
 function applyCoverTint(track) {
   const card = sheet.querySelector(".sheet-card");
   if (!card) return;
@@ -1640,7 +1669,16 @@ function openSheet(track) {
     (track.source ? '<p class="sheet-source">منبع: ' +
       (track.sourceUrl && /^https?:\/\//.test(track.sourceUrl)
         ? '<a href="' + escapeHtml(track.sourceUrl) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(track.source) + "</a>"
-        : escapeHtml(track.source)) + "</p>" : "");
+        : escapeHtml(track.source)) + "</p>" : "") +
+    (similarTracks(track).length
+      ? '<h4 class="sheet-similar-title">آهنگ‌های مشابه</h4><div class="sheet-similar">' +
+        similarTracks(track).map((t) =>
+          '<button class="similar-item" type="button" data-similar="' + escapeHtml(t.id) + '">' +
+          '<span class="similar-cover">' + coverHtml(t, "similar-cover-img") + "</span>" +
+          '<span class="queue-text"><span class="queue-title">' + escapeHtml(t.title) + "</span>" +
+          '<span class="queue-artist">' + escapeHtml(t.artist || "") + "</span></span>" +
+          ICONS.play + "</button>").join("") + "</div>"
+      : "");
   if (sheet.classList.contains("hidden")) {
     try { history.pushState({ omSheet: true }, "", "?track=" + encodeURIComponent(track.id)); } catch (e) { /* ignore */ }
   } else {
@@ -1678,6 +1716,14 @@ function openSheet(track) {
     if (sheetTrack) openSheet(sheetTrack);
   });
   document.getElementById("sheetShare").addEventListener("click", () => shareTrack(track));
+  sheetBody.querySelectorAll("[data-similar]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const next = allTracks.find((t) => String(t.id) === btn.getAttribute("data-similar"));
+      if (!next) return;
+      playTrack(next);
+      openSheet(next);
+    });
+  });
   document.getElementById("sheetAddPlaylist").addEventListener("click", () => addTrackToPlaylist(track));
   document.getElementById("sheetSpeed").addEventListener("click", () => {
     const rates = [1, 1.25, 1.5, 2, 0.75];
