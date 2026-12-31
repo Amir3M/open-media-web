@@ -1956,3 +1956,17 @@ body.no-scroll { overflow: hidden; }
   box-shadow: 0 14px 34px rgba(0,0,0,.38);
   top: calc(env(safe-area-inset-top, 0px) + 10px);
 }
+.topbar-icon {
+  width: 40px; height: 40px; min-height: 40px; border-radius: 50%;
+  display: grid; place-items: center; color: var(--muted); background: transparent;
+  position: relative; overflow: hidden; flex: none;
+}
+.topbar-icon svg { width: 20px; height: 20px; }
+.topbar-profile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: none; }
+.topbar.search-open { border-radius: 28px; }
+.topbar .search-row { padding: 10px 2px 4px; }
+
+.topbar-profile { width: 34px; height: 34px; border-radius: 50%; overflow: hidden; flex: none; border: 2px solid var(--accent); background: var(--accent); color: var(--accent-text); padding: 0; cursor: pointer; margin-inline-start: 4px; }
+.topbar-profile img { width: 100%; height: 100%; object-fit: cover; display: none; }
+.topbar-profile span { width: 100%; height: 100%; display: grid; place-items: center; font-weight: 800; font-size: .95rem; }
+#profileRemovePhoto { margin-top: 10px; }

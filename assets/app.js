@@ -1494,7 +1494,8 @@ function renderGenreTools() {
   const el = document.getElementById("featuredGreeting");
   if (!el) return;
   const h = new Date().getHours();
-  el.textContent = h < 5 ? "شب بخیر" : h < 11 ? "صبح بخیر" : h < 14 ? "ظهر بخیر" : h < 19 ? "عصر بخیر" : "شب بخیر";
+  el.dataset.base = h < 5 ? "شب بخیر" : h < 11 ? "صبح بخیر" : h < 14 ? "ظهر بخیر" : h < 19 ? "عصر بخیر" : "شب بخیر";
+  el.textContent = el.dataset.base;
 })();
 
 /* ---------- theme ---------- */
@@ -3567,6 +3568,20 @@ function renderProfile() {
   else { img.removeAttribute("src"); img.style.display = "none"; initial.style.display = "grid";
     initial.textContent = (p.name || "؟").trim().charAt(0) || "؟"; }
   if (nameInput && document.activeElement !== nameInput) nameInput.value = p.name || "";
+  const removeBtn = document.getElementById("profileRemovePhoto");
+  if (removeBtn) removeBtn.classList.toggle("hidden", !p.avatar);
+  const topImg = document.getElementById("topbarAvatar");
+  const topInitial = document.getElementById("topbarInitial");
+  if (topImg && topInitial) {
+    if (p.avatar) { topImg.src = p.avatar; topImg.style.display = "block"; topInitial.style.display = "none"; }
+    else { topImg.removeAttribute("src"); topImg.style.display = "none"; topInitial.style.display = "grid";
+      topInitial.textContent = (p.name || "؟").trim().charAt(0) || "؟"; }
+  }
+  const greet = document.getElementById("featuredGreeting");
+  if (greet && greet.dataset.base) {
+    const first = String(p.name || "").trim().split(/\s+/)[0];
+    greet.textContent = first ? greet.dataset.base + "، " + first : greet.dataset.base;
+  }
 }
 (function initProfile() {
   const nameInput = document.getElementById("profileName");
@@ -3591,6 +3606,15 @@ function renderProfile() {
     };
     im.src = url;
   });
+  const removeBtn = document.getElementById("profileRemovePhoto");
+  if (removeBtn) removeBtn.addEventListener("click", () => {
+    const p = loadProfile(); delete p.avatar; saveProfile(p); showToast("عکس پروفایل حذف شد");
+  });
+  const profileBtn = document.getElementById("profileBtn");
+  if (profileBtn) profileBtn.addEventListener("click", () => {
+    const section = document.getElementById("statsSection");
+    if (section) section.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
   renderProfile();
 })();
 
@@ -3601,4 +3625,34 @@ function renderProfile() {
   const onScroll = () => bar.classList.toggle("is-island", window.scrollY > 40);
   window.addEventListener("scroll", onScroll, { passive: true });
   onScroll();
+})();
+
+/* ---------- island icons: search + profile ---------- */
+(function islandIcons() {
+  const toggle = document.getElementById("searchToggle");
+  const row = document.getElementById("searchRow");
+  const bar = document.querySelector(".topbar");
+  if (toggle && row) {
+    row.classList.add("hidden");
+    toggle.addEventListener("click", () => {
+      const open = row.classList.toggle("hidden") === false;
+      toggle.setAttribute("aria-expanded", String(open));
+      if (bar) bar.classList.toggle("search-open", open);
+      if (open) { const input = document.getElementById("searchInput"); if (input) input.focus(); }
+    });
+  }
+  const profileBtn = document.getElementById("profileBtn");
+  if (profileBtn) profileBtn.addEventListener("click", () => {
+    const section = document.getElementById("statsSection");
+    if (section) section.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+  const syncAvatar = () => {
+    const p = loadProfile();
+    const img = document.getElementById("topbarAvatar");
+    if (!img) return;
+    if (p.avatar) { img.src = p.avatar; img.style.display = "block"; }
+    else img.style.display = "none";
+  };
+  syncAvatar();
+  setInterval(syncAvatar, 3000);
 })();
