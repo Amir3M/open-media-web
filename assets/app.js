@@ -3575,6 +3575,11 @@ function openSheet(track) {
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>' +
       (laterTracks.has(String(track.id)) ? "در «بعداً گوش بده»" : "بعداً گوش بده") + "</button>" +
     '<button class="sheet-sleep" type="button" id="sheetRadio">' + ICONS.shuffle + "رادیو این آهنگ</button>" +
+    (document.fullscreenEnabled
+      ? '<button class="sheet-sleep" type="button" id="sheetFullscreen">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>' +
+        (document.fullscreenElement ? "خروج از تمام‌صفحه" : "تمام‌صفحه") + "</button>"
+      : "") +
     '<button class="sheet-sleep" type="button" id="sheetCopyInfo">' + ICONS.source + "کپی اطلاعات آهنگ</button>" +
     '<button class="sheet-sleep' + (noteOf(track.id) ? " is-on" : "") + '" type="button" id="sheetNote">' +
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>' +
@@ -3698,6 +3703,14 @@ function openSheet(track) {
   });
   document.getElementById("sheetAddPlaylist").addEventListener("click", () => addTrackToPlaylist(track));
   document.getElementById("sheetNote").addEventListener("click", () => openNoteEditor(track));
+  const sheetFsBtn = document.getElementById("sheetFullscreen");
+  if (sheetFsBtn) sheetFsBtn.addEventListener("click", () => {
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
+    } else if (document.documentElement.requestFullscreen) {
+      document.documentElement.requestFullscreen().catch(() => showToast("تمام‌صفحه روی این مرورگر نشد"));
+    }
+  });
   const sheetNoteBox = document.getElementById("sheetNoteBox");
   if (sheetNoteBox) sheetNoteBox.addEventListener("click", () => openNoteEditor(track));
   document.getElementById("sheetRadio").addEventListener("click", () => {
