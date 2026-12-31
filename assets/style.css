@@ -2315,3 +2315,8 @@ body::after {
   box-shadow: var(--shadow); pointer-events: none;
 }
 .offline-bar.hidden { display: none; }
+
+.search-mark {
+  background: var(--accent); color: var(--accent-text);
+  border-radius: 4px; padding: 0 2px;
+}

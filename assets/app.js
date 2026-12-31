@@ -2189,6 +2189,18 @@ function clearAllFilters() {
   if (favBtn) { favBtn.classList.remove("is-on"); favBtn.innerHTML = ICONS.heart; favBtn.setAttribute("aria-pressed", "false"); }
   renderAlbums(); renderGenreFilter(); renderPlaylists(); renderArtists(); renderTracks();
 }
+
+function highlightText(text, query) {
+  const safe = escapeHtml(text || "");
+  const terms = String(query || "").trim().split(/\s+/).filter((w) => w.length >= 2);
+  if (!terms.length) return safe;
+  let out = safe;
+  terms.forEach((term) => {
+    const re = new RegExp("(" + term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")", "gi");
+    out = out.replace(re, '<mark class="search-mark">$1</mark>');
+  });
+  return out;
+}
 function renderTracks() {
   renderGenreTools();
   renderArtistTools();
@@ -2289,8 +2301,8 @@ function renderTracks() {
           '" aria-label="بردن پایین‌تر در پلی‌لیست">' + ICONS.down + "</button>"
         : "") +
       "<div>" +
-      '<div class="track-title">' + escapeHtml(t.title) + "</div>" +
-      '<div class="track-artist">' + escapeHtml(t.artist || "") + "</div>" +
+      '<div class="track-title">' + highlightText(t.title, els.search ? els.search.value : "") + "</div>" +
+      '<div class="track-artist">' + highlightText(t.artist || "", els.search ? els.search.value : "") + "</div>" +
       "</div>" +
       '<button class="card-play" type="button" data-play="' + escapeHtml(t.id) + '">' +
       (isPlaying ? ICONS.pause + "مکث" : ICONS.play + "پخش") +
