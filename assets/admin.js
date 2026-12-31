@@ -575,11 +575,21 @@ function renderList() {
   });
 
   const incomplete = tracks.filter((t) => t.status === "published" && missingFields(t).length);
+  const totalSec = tracks.reduce((sum, t) => {
+    const parts = String(t.duration || "").split(":").map(Number);
+    if (parts.length === 2 && parts.every(Number.isFinite)) return sum + parts[0] * 60 + parts[1];
+    if (parts.length === 3 && parts.every(Number.isFinite)) return sum + parts[0] * 3600 + parts[1] * 60 + parts[2];
+    return sum;
+  }, 0);
+  const artistCount = new Set(tracks.map((t) => String(t.artist || "").trim()).filter(Boolean)).size;
+  const genreCount = new Set(tracks.map((t) => String(t.genre || "").trim()).filter(Boolean)).size;
   els.listHint.textContent =
     tracks.length === 0
       ? "هنوز آهنگی ثبت نشده. اولین آهنگ را با فرم بالا اضافه کن."
       : tracks.length + " آهنگ ثبت شده؛ " +
-        tracks.filter((t) => t.status === "published").length + " منتشرشده" +
+        tracks.filter((t) => t.status === "published").length + " منتشرشده؛ " +
+        artistCount + " خواننده، " + genreCount + " ژانر، مجموع مدت حدود " +
+        Math.round(totalSec / 60) + " دقیقه" +
         (incomplete.length
           ? "؛ " + incomplete.length + " آهنگ منتشرشده اطلاعات ناقص دارد (خواننده/ژانر/کاور/منبع)."
           : "؛ اطلاعات همه منتشرشده‌ها کامل است.");
