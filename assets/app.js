@@ -926,6 +926,7 @@ function renderStats() {
   if (topArtist) {
     const artistBtn = document.getElementById("statArtistBtn");
     if (artistBtn) artistBtn.addEventListener("click", () => {
+      section.classList.add("hidden");
       activeArtist = topArtist[0];
       activeGenre = "";
       renderGenreFilter(); renderPlaylists(); renderTracks();
@@ -934,6 +935,7 @@ function renderStats() {
   }
   box.querySelectorAll("[data-fav-genre]").forEach((btn) => {
     btn.addEventListener("click", () => {
+      section.classList.add("hidden");
       activeGenre = btn.getAttribute("data-fav-genre") || "";
       activeArtist = "";
       renderGenreFilter(); renderPlaylists(); renderTracks();
@@ -3624,7 +3626,10 @@ function renderProfile() {
     try { history.pushState({ omProfile: true }, ""); } catch (e) { /* ignore */ }
   });
   const back = document.getElementById("profileBack");
-  if (back) back.addEventListener("click", closeProfile);
+  if (back) back.addEventListener("click", () => {
+    if (history.state && history.state.omProfile) history.back();
+    else closeProfile();
+  });
   window.addEventListener("popstate", () => {
     if (section && !section.classList.contains("hidden")) closeProfile();
   });
