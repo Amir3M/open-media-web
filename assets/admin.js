@@ -75,6 +75,7 @@ let tracksSha = null;
 let editingId = null;
 let previewTrack = null;
 let previewSeeking = false;
+const selectedIds = new Set();
 
 /* ---------- theme ---------- */
 
@@ -505,6 +506,61 @@ els.form.addEventListener("submit", async (event) => {
 
 /* ---------- list ---------- */
 
+function ensureBulkBar() {
+  let bar = document.getElementById("bulkBar");
+  if (bar) return bar;
+  bar = document.createElement("div");
+  bar.id = "bulkBar";
+  bar.className = "bulk-bar hidden";
+  bar.innerHTML =
+    '<span class="bulk-count" id="bulkCount"></span>' +
+    '<input class="bulk-genre" id="bulkGenre" type="text" placeholder="ژانر برای انتخاب‌شده‌ها" aria-label="ژانر گروهی">' +
+    '<button class="small-btn" type="button" id="bulkGenreBtn">اعمال ژانر</button>' +
+    '<button class="small-btn" type="button" id="bulkPublishBtn">منتشر کن</button>' +
+    '<button class="small-btn" type="button" id="bulkDraftBtn">پیش‌نویس کن</button>' +
+    '<button class="small-btn" type="button" id="bulkClearBtn">لغو انتخاب</button>';
+  els.trackList.parentNode.insertBefore(bar, els.trackList);
+  document.getElementById("bulkClearBtn").addEventListener("click", () => {
+    selectedIds.clear();
+    renderList();
+  });
+  document.getElementById("bulkGenreBtn").addEventListener("click", () => {
+    const genre = document.getElementById("bulkGenre").value.trim();
+    if (!genre) { showNotice("error", "اول ژانر را بنویس."); return; }
+    applyBulk((t) => { t.genre = genre; }, "Bulk set genre: " + genre, "ژانر انتخاب‌شده‌ها به‌روز شد.");
+  });
+  document.getElementById("bulkPublishBtn").addEventListener("click", () =>
+    applyBulk((t) => { t.status = "published"; }, "Bulk publish", "انتخاب‌شده‌ها منتشر شدند."));
+  document.getElementById("bulkDraftBtn").addEventListener("click", () =>
+    applyBulk((t) => { t.status = "draft"; }, "Bulk draft", "انتخاب‌شده‌ها پیش‌نویس شدند."));
+  return bar;
+}
+async function applyBulk(mutator, message, successText) {
+  if (!selectedIds.size) return;
+  const previous = JSON.parse(JSON.stringify(tracks));
+  const now = new Date().toISOString();
+  let changed = 0;
+  tracks.forEach((t) => {
+    if (selectedIds.has(String(t.id))) { mutator(t); t.updatedAt = now; changed++; }
+  });
+  if (!changed) return;
+  try {
+    await saveTracks(message + " (" + changed + " tracks)");
+    showNotice("success", successText + " انتشار سایت حدود یک دقیقه طول می‌کشد.");
+    selectedIds.clear();
+  } catch (err) {
+    tracks = previous;
+    showNotice("error", "عملیات گروهی ناموفق بود: " + err.message);
+  }
+  renderList();
+}
+function renderBulkBar() {
+  const bar = ensureBulkBar();
+  bar.classList.toggle("hidden", selectedIds.size === 0);
+  const count = document.getElementById("bulkCount");
+  if (count) count.textContent = selectedIds.size + " آهنگ انتخاب شده";
+}
+
 function renderList() {
   const query = els.listSearch.value.trim().toLowerCase();
   const status = els.statusFilter.value;
@@ -527,6 +583,7 @@ function renderList() {
           ? "؛ " + incomplete.length + " آهنگ منتشرشده اطلاعات ناقص دارد (خواننده/ژانر/کاور/منبع)."
           : "؛ اطلاعات همه منتشرشده‌ها کامل است.");
 
+  renderBulkBar();
   if (visible.length === 0) {
     els.trackList.innerHTML = '<div class="state-box"><div>آهنگی با این فیلتر نیست.</div></div>';
     return;
@@ -536,6 +593,9 @@ function renderList() {
     const published = t.status === "published";
     return (
       '<div class="admin-row" data-id="' + escapeHtml(t.id) + '">' +
+      '<input class="row-check" type="checkbox" data-select="' + escapeHtml(t.id) + '"' +
+      (selectedIds.has(String(t.id)) ? " checked" : "") +
+      ' aria-label="انتخاب ' + escapeHtml(t.title) + '">' +
       rowCoverHtml(t) +
       '<div class="row-info">' +
       '<div class="row-title">' + escapeHtml(t.title) + "</div>" +
@@ -559,6 +619,13 @@ function renderList() {
     );
   }).join("");
 
+  els.trackList.querySelectorAll("[data-select]").forEach((box) => {
+    box.addEventListener("change", () => {
+      if (box.checked) selectedIds.add(String(box.getAttribute("data-select")));
+      else selectedIds.delete(String(box.getAttribute("data-select")));
+      renderBulkBar();
+    });
+  });
   els.trackList.querySelectorAll(".admin-row").forEach((row) => {
     const id = row.getAttribute("data-id");
     row.querySelectorAll("[data-action]").forEach((btn) => {

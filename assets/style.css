@@ -1655,3 +1655,19 @@ body.no-scroll { overflow: hidden; }
     linear-gradient(var(--sheet-tint, transparent), transparent 460px),
     var(--surface);
 }
+
+/* ---------- v51: admin bulk actions ---------- */
+.bulk-bar {
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+  padding: 14px 16px; margin-bottom: 14px; border-radius: 18px;
+  background: var(--surface); border: 1px solid var(--accent);
+}
+.bulk-bar.hidden { display: none; }
+.bulk-count { font-weight: 800; color: var(--accent); }
+.bulk-genre {
+  flex: 1 1 160px; min-height: 40px; border-radius: 12px; padding: 6px 12px;
+  background: var(--bg-soft); border: 1px solid var(--glass-border); color: var(--text);
+  font: inherit; outline: none;
+}
+.bulk-genre:focus { border-color: var(--accent); }
+.row-check { width: 22px; height: 22px; flex: none; accent-color: var(--accent); }
