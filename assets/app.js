@@ -2104,11 +2104,25 @@ function renderTracks() {
     const q = els.search ? els.search.value.trim() : "";
     if (q && visible.length > 1) {
       searchTools.classList.remove("hidden");
+      const totalSec = visible.reduce((sum, t) => sum + durationSecOf(t), 0);
       searchTools.innerHTML =
         '<button class="pill-btn" id="searchPlayAll" type="button">' + ICONS.play + "پخش نتایج</button>" +
-        '<button class="pill-btn secondary" id="searchShuffle" type="button">' + ICONS.shuffle + "تصادفی</button>";
+        '<button class="pill-btn secondary" id="searchShuffle" type="button">' + ICONS.shuffle + "تصادفی</button>" +
+        '<button class="pill-btn secondary" id="searchAddQueue" type="button">' + ICONS.queue + "افزودن نتایج به صف</button>" +
+        (totalSec ? '<span class="search-total">' + faNum(visible.length) + " آهنگ • " + faDuration(totalSec) + "</span>" : "");
       document.getElementById("searchPlayAll").addEventListener("click", () => playList(visibleTracks(), false));
       document.getElementById("searchShuffle").addEventListener("click", () => playList(visibleTracks(), true));
+      document.getElementById("searchAddQueue").addEventListener("click", () => {
+        const list = visibleTracks();
+        if (!currentTrack) { playList(list, false); return; }
+        if (!queueIds.length) queueIds = queueTracks().map((t) => t.id);
+        let added = 0;
+        list.forEach((t) => {
+          if (!queueIds.some((id) => String(id) === String(t.id))) { queueIds.push(t.id); added += 1; }
+        });
+        updateSkipButtons();
+        showToast(added ? faNum(added) + " آهنگ به صف اضافه شد" : "همه نتایج از قبل در صف‌اند");
+      });
     } else {
       searchTools.classList.add("hidden");
       searchTools.innerHTML = "";

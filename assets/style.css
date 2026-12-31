@@ -2241,3 +2241,6 @@ body.has-player .to-top{bottom:calc(env(safe-area-inset-bottom,0px) + 118px)}
 .mute-btn{position:relative;border:0;background:none;padding:4px;cursor:pointer;display:grid;place-items:center;border-radius:50%}
 .mute-btn.is-muted{color:var(--muted)}
 .mute-btn.is-muted::after{content:"";position:absolute;width:24px;height:2px;background:currentColor;transform:rotate(-45deg);border-radius:2px}
+
+/* v195 search tools total */
+.search-total{align-self:center;color:var(--muted);font-size:.88rem;font-weight:600}
