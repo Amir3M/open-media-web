@@ -2255,6 +2255,10 @@ function openSheet(track) {
   const isCurrent = currentTrack && currentTrack.id === track.id;
   const isPlaying = isCurrent && !els.audio.paused;
   const isFav = favorites.has(String(track.id));
+  const queueNow = queueTracks();
+  const queueIndex = queueNow.findIndex((t) => String(t.id) === String(track.id));
+  const nextUp = !shuffleOn && queueIndex >= 0 && queueNow.length > 1
+    ? queueNow[(queueIndex + 1) % queueNow.length] : null;
   sheetBody.innerHTML =
     '<div class="sheet-cover">' + coverHtml(track, "sheet-cover-img") + "</div>" +
     '<div class="sheet-head"><div class="sheet-head-text">' +
@@ -2307,6 +2311,14 @@ function openSheet(track) {
       (track.sourceUrl && /^https?:\/\//.test(track.sourceUrl)
         ? '<a href="' + escapeHtml(track.sourceUrl) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(track.source) + "</a>"
         : escapeHtml(track.source)) + "</p>" : "") +
+    (nextUp && String(nextUp.id) !== String(track.id)
+      ? '<h4 class="sheet-similar-title">بعدی در صف</h4><div class="sheet-similar">' +
+        '<button class="similar-item" type="button" data-next-up="' + escapeHtml(nextUp.id) + '">' +
+        '<span class="similar-cover">' + coverHtml(nextUp, "similar-cover-img") + "</span>" +
+        '<span class="queue-text"><span class="queue-title">' + escapeHtml(nextUp.title) + "</span>" +
+        '<span class="queue-artist">' + escapeHtml(nextUp.artist || "") + "</span></span>" +
+        ICONS.play + "</button></div>"
+      : "") +
     (similarTracks(track).length
       ? '<h4 class="sheet-similar-title">آهنگ‌های مشابه</h4><div class="sheet-similar">' +
         similarTracks(track).map((t) =>
@@ -2363,6 +2375,14 @@ function openSheet(track) {
     document.getElementById("sectionTitle").scrollIntoView({ behavior: "smooth", block: "start" });
   });
   document.getElementById("sheetShare").addEventListener("click", () => shareTrack(track));
+  sheetBody.querySelectorAll("[data-next-up]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const next = allTracks.find((t) => String(t.id) === btn.getAttribute("data-next-up"));
+      if (!next) return;
+      playTrack(next, { keepQueue: true, restart: true });
+      openSheet(next);
+    });
+  });
   sheetBody.querySelectorAll("[data-similar]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const next = allTracks.find((t) => String(t.id) === btn.getAttribute("data-similar"));
