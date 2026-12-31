@@ -1122,12 +1122,31 @@ function renderStats() {
         '<span class="weekday-label">' + weekdayNames[day].slice(0, 2) + "</span></span>").join("") +
       "</div></div>"
     : "";
+  const hourBuckets = [["صبح", 0], ["ظهر", 0], ["عصر", 0], ["شب", 0]];
+  (listenStats.history || []).forEach((e) => {
+    const h = new Date(e.ts).getHours();
+    if (!Number.isFinite(h)) return;
+    hourBuckets[h >= 5 && h < 12 ? 0 : h >= 12 && h < 17 ? 1 : h >= 17 && h < 22 ? 2 : 3][1] += 1;
+  });
+  const hourTotal = hourBuckets.reduce((a, b) => a + b[1], 0);
+  const hourMax = Math.max.apply(null, hourBuckets.map((b) => b[1]).concat([1]));
+  const bestHour = hourTotal >= 5 ? hourBuckets.slice().sort((a, b) => b[1] - a[1])[0][0] : "";
+  const hourHtml = hourTotal >= 5
+    ? '<div class="goal-box"><div class="goal-head"><span>ساعت‌های گوش دادن تو</span>' +
+      '<span>بیشتر: ' + bestHour + '</span></div>' +
+      '<div class="weekday-bars" role="img" aria-label="بیشترین گوش دادن در ' + bestHour + '">' +
+      hourBuckets.map(([label, n]) =>
+        '<span class="weekday-col"><span class="weekday-bar" style="height:' +
+        Math.max(8, Math.round((n / hourMax) * 100)) + '%"></span>' +
+        '<span class="weekday-label">' + label + " · " + faNum(n) + "</span></span>").join("") +
+      "</div></div>"
+    : "";
   box.innerHTML =
     '<div class="stats-grid">' +
     '<div class="stat-tile"><span class="stat-value">' + faNum(plays) + '</span><span class="stat-label">بار پخش</span></div>' +
     '<div class="stat-tile"><span class="stat-value">' + timeLabel + '</span><span class="stat-label">گوش دادن</span></div>' +
     '<div class="stat-tile"><span class="stat-value">' + faNum(favorites.size ? favoriteCount() : 0) + '</span><span class="stat-label">علاقه‌مندی</span></div>' +
-    "</div>" + weeklyChartHtml() + goalHtml + weekdayHtml + backupHtml +
+    "</div>" + weeklyChartHtml() + goalHtml + weekdayHtml + hourHtml + backupHtml +
     (topGenres.length
       ? '<div class="fav-genres"><span class="fav-genres-label">ژانرهای محبوب تو:</span>' +
         topGenres.map(([g, n]) =>
