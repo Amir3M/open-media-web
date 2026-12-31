@@ -778,6 +778,7 @@ function renderList() {
       "</button>" +
       '<button class="small-btn" type="button" data-action="edit">' + ICONS.edit + "ویرایش</button>" +
       '<button class="small-btn" type="button" data-action="duplicate">تکثیر</button>' +
+      (published ? '<button class="small-btn" type="button" data-action="copyLink">کپی لینک عمومی</button>' : "") +
       '<button class="small-btn danger" type="button" data-action="delete">' + ICONS.trash + "حذف</button>" +
       "</div>" +
       "</div>"
@@ -810,6 +811,15 @@ async function handleRowAction(id, action, btn) {
   }
   if (action === "edit") {
     fillForm(track);
+    return;
+  }
+  if (action === "copyLink") {
+    const url = location.origin + location.pathname.replace(/admin\/?$/, "") + "?track=" + encodeURIComponent(track.id);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url)
+        .then(() => showNotice("success", "لینک عمومی آهنگ کپی شد."))
+        .catch(() => showNotice("error", url));
+    } else showNotice("error", url);
     return;
   }
   if (action === "delete") {
