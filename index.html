@@ -19,7 +19,7 @@
   <meta property="og:image" content="icons/icon-512.png">
   <meta name="twitter:card" content="summary">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
-  <link rel="stylesheet" href="assets/style.css?v=142">
+  <link rel="stylesheet" href="assets/style.css?v=143">
   <script>
     (function () {
       var saved = null;
@@ -108,6 +108,7 @@
         <div class="profile-fields">
           <input type="text" id="profileName" placeholder="اسمت رو بنویس…" maxlength="40" aria-label="اسم پروفایل">
           <p class="profile-hint">عکس و اسم فقط روی همین دستگاه می‌مونه و توی خروجی پشتیبان هم میاد.</p>
+          <button class="tool-btn hidden" id="profileRemovePhoto" type="button">حذف عکس</button>
         </div>
       </div>
       <h3 class="profile-stats-title">آمار من</h3>
@@ -214,7 +215,7 @@
   <div class="toast hidden" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 
   <audio id="audio" preload="metadata"></audio>
-  <script src="assets/app.js?v=142"></script>
+  <script src="assets/app.js?v=143"></script>
   <script>
     document.addEventListener("click", function (e) {
       if (e.target.closest && e.target.closest("[data-play]")) {

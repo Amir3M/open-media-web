@@ -3571,11 +3571,9 @@ function renderProfile() {
   const removeBtn = document.getElementById("profileRemovePhoto");
   if (removeBtn) removeBtn.classList.toggle("hidden", !p.avatar);
   const topImg = document.getElementById("topbarAvatar");
-  const topInitial = document.getElementById("topbarInitial");
-  if (topImg && topInitial) {
-    if (p.avatar) { topImg.src = p.avatar; topImg.style.display = "block"; topInitial.style.display = "none"; }
-    else { topImg.removeAttribute("src"); topImg.style.display = "none"; topInitial.style.display = "grid";
-      topInitial.textContent = (p.name || "؟").trim().charAt(0) || "؟"; }
+  if (topImg) {
+    if (p.avatar) { topImg.src = p.avatar; topImg.style.display = "block"; }
+    else { topImg.removeAttribute("src"); topImg.style.display = "none"; }
   }
   const greet = document.getElementById("featuredGreeting");
   if (greet && greet.dataset.base) {
@@ -3641,18 +3639,4 @@ function renderProfile() {
       if (open) { const input = document.getElementById("searchInput"); if (input) input.focus(); }
     });
   }
-  const profileBtn = document.getElementById("profileBtn");
-  if (profileBtn) profileBtn.addEventListener("click", () => {
-    const section = document.getElementById("statsSection");
-    if (section) section.scrollIntoView({ behavior: "smooth", block: "start" });
-  });
-  const syncAvatar = () => {
-    const p = loadProfile();
-    const img = document.getElementById("topbarAvatar");
-    if (!img) return;
-    if (p.avatar) { img.src = p.avatar; img.style.display = "block"; }
-    else img.style.display = "none";
-  };
-  syncAvatar();
-  setInterval(syncAvatar, 3000);
 })();
