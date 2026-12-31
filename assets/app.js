@@ -16,6 +16,7 @@ const ICONS = {
   heart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>',
   shuffle: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>',
   repeat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>',
+  search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>',
   heartFilled: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>',
 };
 
@@ -24,6 +25,10 @@ const els = {
   genreFilter: document.getElementById("genreFilter"),
   stateBox: document.getElementById("stateBox"),
   search: document.getElementById("searchInput"),
+  searchToggle: document.getElementById("searchToggle"),
+  searchRow: document.getElementById("searchRow"),
+  searchClear: document.getElementById("searchClear"),
+  sectionTitle: document.getElementById("sectionTitle"),
   themeToggle: document.getElementById("themeToggle"),
   audio: document.getElementById("audio"),
   playBtn: document.getElementById("playBtn"),
@@ -208,22 +213,39 @@ function renderGenreFilter() {
   });
 }
 
+function normalizeText(value) {
+  return String(value == null ? "" : value)
+    .toLowerCase()
+    .replace(/[\u064A\u0649]/g, "\u06CC") // Arabic yeh -> Persian yeh
+    .replace(/\u0643/g, "\u06A9") // Arabic kaf -> Persian kaf
+    .replace(/\u0629/g, "\u0647")
+    .replace(/[\u064B-\u0652\u0640]/g, "") // diacritics + tatweel
+    .replace(/[\u200C\u200D]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 function visibleTracks() {
-  const query = els.search ? els.search.value.trim().toLowerCase() : "";
+  const query = els.search ? normalizeText(els.search.value) : "";
   return allTracks.filter((t) => {
     if (activeGenre === FAV_FILTER && !favorites.has(String(t.id))) return false;
     if (activeGenre && activeGenre !== FAV_FILTER && String(t.genre || "").trim() !== activeGenre) return false;
     if (!query) return true;
-    return (
-      String(t.title || "").toLowerCase().includes(query) ||
-      String(t.artist || "").toLowerCase().includes(query) ||
-      String(t.genre || "").toLowerCase().includes(query)
-    );
+    return [t.title, t.artist, t.genre, t.source]
+      .some((field) => normalizeText(field).includes(query));
   });
 }
 
 function renderTracks() {
   const visible = visibleTracks();
+  if (els.sectionTitle) {
+    const query = els.search ? els.search.value.trim() : "";
+    els.sectionTitle.textContent = query
+      ? "نتایج جست‌وجو (" + visible.length.toLocaleString("fa-IR") + ")"
+      : activeGenre === FAV_FILTER
+        ? "علاقه‌مندی‌ها"
+        : activeGenre || "همه آهنگ‌ها";
+  }
   if (allTracks.length === 0) {
     showState("empty", "هنوز آهنگی منتشر نشده", "به‌زودی اولین آهنگ‌ها اینجا می‌آیند.", false);
     return;
@@ -586,7 +608,52 @@ if (playAllBtn) playAllBtn.addEventListener("click", () => {
 
 /* ---------- init ---------- */
 
-if (els.search) els.search.addEventListener("input", renderTracks);
+/* ---------- search (icon opens the field, YouTube Music / Apple Music pattern) ---------- */
+
+function setSearchOpen(open) {
+  if (!els.searchRow || !els.searchToggle) return;
+  els.searchRow.classList.toggle("hidden", !open);
+  els.searchToggle.setAttribute("aria-expanded", String(open));
+  els.searchToggle.classList.toggle("is-on", open);
+  els.searchToggle.setAttribute("aria-label", open ? "بستن جست‌وجو" : "جست‌وجو");
+  if (open && els.search) els.search.focus();
+  if (!open && els.search && els.search.value) {
+    els.search.value = "";
+    if (els.searchClear) els.searchClear.classList.add("hidden");
+    renderTracks();
+  }
+}
+
+if (els.searchToggle) {
+  els.searchToggle.innerHTML = ICONS.search;
+  els.searchToggle.addEventListener("click", () => {
+    setSearchOpen(els.searchRow.classList.contains("hidden"));
+  });
+}
+if (els.search) {
+  els.search.addEventListener("input", () => {
+    if (els.searchClear) els.searchClear.classList.toggle("hidden", !els.search.value);
+    renderTracks();
+  });
+  els.search.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") { setSearchOpen(false); els.searchToggle.focus(); }
+  });
+}
+if (els.searchClear) {
+  els.searchClear.addEventListener("click", () => {
+    els.search.value = "";
+    els.searchClear.classList.add("hidden");
+    renderTracks();
+    els.search.focus();
+  });
+}
+document.addEventListener("keydown", (e) => {
+  const tag = (e.target && e.target.tagName) || "";
+  if (e.key === "/" && tag !== "INPUT" && tag !== "TEXTAREA" && !e.metaKey && !e.ctrlKey) {
+    e.preventDefault();
+    setSearchOpen(true);
+  }
+});
 els.playerCoverSlot.innerHTML = window.__omCoverFallback("player-cover");
 setPlayIcon();
 renderThemeIcon();

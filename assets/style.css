@@ -1252,3 +1252,18 @@ input[type="range"]::-moz-range-thumb {
 .featured-play svg { width: 18px; height: 18px; }
 .section-title { font-size: 1.25rem; font-weight: 800; margin-bottom: 14px; }
 .track-card { border: 1px solid var(--glass-border); box-shadow: none; }
+
+/* ---------- search toggle (v23) ---------- */
+.topbar { flex-direction: column; align-items: stretch; }
+.topbar-row { display: flex; align-items: center; justify-content: space-between; }
+.topbar-actions { display: flex; align-items: center; gap: 2px; }
+.topbar-theme.is-on { color: var(--accent); background: var(--surface-2); }
+.search-row { padding-top: 10px; }
+.topbar-search { margin-bottom: 0; background: var(--surface); padding-inline: 16px 6px; }
+.topbar-search input[type="search"]::-webkit-search-cancel-button { display: none; }
+.search-clear {
+  width: 36px; height: 36px; min-height: 36px; border-radius: 50%;
+  display: grid; place-items: center; color: var(--muted); flex: none;
+}
+.search-clear svg { width: 16px; height: 16px; }
+.search-clear:hover { color: var(--text); background: var(--surface-2); }

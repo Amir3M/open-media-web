@@ -14,7 +14,7 @@
   <title>OPEN MEDIA</title>
   <meta name="description" content="OPEN MEDIA — گوش دادن به موسیقی با منبع مشخص، بدون نیاز به حساب کاربری.">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
-  <link rel="stylesheet" href="assets/style.css?v=22">
+  <link rel="stylesheet" href="assets/style.css?v=23">
   <script>
     (function () {
       var saved = null;
@@ -26,13 +26,27 @@
 <body>
 
   <header class="topbar">
-    <a class="topbar-brand" href="./" aria-label="OPEN MEDIA" dir="ltr">
-      <span class="logo-mark" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v13.72c0 .8.87 1.3 1.56.88l10.5-6.86a1.04 1.04 0 0 0 0-1.76L9.56 4.26A1.03 1.03 0 0 0 8 5.14z"/></svg>
-      </span>
-      <span class="topbar-name">OPEN MEDIA</span>
-    </a>
-    <button class="topbar-theme" id="themeToggle" type="button" aria-label="تغییر تم"></button>
+    <div class="topbar-row">
+      <a class="topbar-brand" href="./" aria-label="OPEN MEDIA" dir="ltr">
+        <span class="logo-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v13.72c0 .8.87 1.3 1.56.88l10.5-6.86a1.04 1.04 0 0 0 0-1.76L9.56 4.26A1.03 1.03 0 0 0 8 5.14z"/></svg>
+        </span>
+        <span class="topbar-name">OPEN MEDIA</span>
+      </a>
+      <div class="topbar-actions">
+        <button class="topbar-theme" id="searchToggle" type="button" aria-label="جست‌وجو" aria-expanded="false" aria-controls="searchRow"></button>
+        <button class="topbar-theme" id="themeToggle" type="button" aria-label="تغییر تم"></button>
+      </div>
+    </div>
+    <div class="search-row hidden" id="searchRow">
+      <div class="search-box topbar-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
+        <input type="search" id="searchInput" placeholder="جست‌وجوی آهنگ، خواننده یا ژانر…" autocomplete="off" enterkeyhint="search" aria-label="جست‌وجو">
+        <button class="search-clear hidden" id="searchClear" type="button" aria-label="پاک کردن جست‌وجو">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+    </div>
   </header>
 
   <main class="page">
@@ -47,7 +61,7 @@
         </button>
       </div>
     </section>
-    <h2 class="section-title">همه آهنگ‌ها</h2>
+    <h2 class="section-title" id="sectionTitle">همه آهنگ‌ها</h2>
 
     <nav id="genreFilter" class="genre-filter hidden" aria-label="فیلتر ژانر"></nav>
 
@@ -89,7 +103,7 @@
   </div>
 
   <audio id="audio" preload="metadata"></audio>
-  <script src="assets/app.js?v=22"></script>
+  <script src="assets/app.js?v=23"></script>
   <script>
     document.addEventListener("click", function (e) {
       if (e.target.closest && e.target.closest("[data-play]")) {
