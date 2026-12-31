@@ -300,10 +300,10 @@ function renderPlaylists() {
     const coverTracks = tracks.filter((t) => t.cover).slice(0, 4);
     const cover = coverTracks.length >= 4
       ? '<span class="playlist-collage">' + coverTracks.map((t) =>
-          '<img src="' + escapeHtml(t.cover) + '" alt="" loading="lazy" onerror="this.src=\'assets/default-cover.svg\'">').join("") + "</span>"
+          '<img src="' + escapeHtml(t.cover) + '" alt="" loading="lazy" decoding="async" onerror="this.src=\'assets/default-cover.svg\'">').join("") + "</span>"
       : coverTracks.length
-        ? '<img src="' + escapeHtml(coverTracks[0].cover) + '" alt="" loading="lazy" onerror="this.src=\'assets/default-cover.svg\'">'
-        : '<img src="assets/default-cover.svg" alt="" loading="lazy">';
+        ? '<img src="' + escapeHtml(coverTracks[0].cover) + '" alt="" loading="lazy" decoding="async" onerror="this.src=\'assets/default-cover.svg\'">'
+        : '<img src="assets/default-cover.svg" alt="" loading="lazy" decoding="async">';
     const isActive = activeGenre === PLAYLIST_PREFIX + p.id;
     return '<button class="playlist-card' + (isActive ? " is-active" : "") + '" type="button" data-playlist="' +
       escapeHtml(p.id) + '" aria-pressed="' + isActive + '">' +
@@ -956,8 +956,8 @@ function renderRecent() {
     '<button class="playlist-card" type="button" data-recent="' + escapeHtml(t.id) + '">' +
     '<span class="playlist-cover">' +
     (t.cover
-      ? '<img src="' + escapeHtml(t.cover) + '" alt="" loading="lazy" onerror="this.src=\'assets/default-cover.svg\'">'
-      : '<img src="assets/default-cover.svg" alt="" loading="lazy">') +
+      ? '<img src="' + escapeHtml(t.cover) + '" alt="" loading="lazy" decoding="async" onerror="this.src=\'assets/default-cover.svg\'">'
+      : '<img src="assets/default-cover.svg" alt="" loading="lazy" decoding="async">') +
     "</span>" +
     (savedPosition(t.id) && trackPositions[String(t.id)] && trackPositions[String(t.id)].d
       ? '<span class="recent-progress"><span style="width:' +
@@ -993,8 +993,8 @@ function renderNewest() {
     '<button class="playlist-card" type="button" data-new="' + escapeHtml(t.id) + '">' +
     '<span class="playlist-cover">' +
     (t.cover
-      ? '<img src="' + escapeHtml(t.cover) + '" alt="" loading="lazy" onerror="this.src=\'assets/default-cover.svg\'">'
-      : '<img src="assets/default-cover.svg" alt="" loading="lazy">') +
+      ? '<img src="' + escapeHtml(t.cover) + '" alt="" loading="lazy" decoding="async" onerror="this.src=\'assets/default-cover.svg\'">'
+      : '<img src="assets/default-cover.svg" alt="" loading="lazy" decoding="async">') +
     "</span>" +
     '<span class="playlist-name">' + escapeHtml(t.title) + "</span>" +
     '<span class="playlist-count">' + escapeHtml(t.artist || "") + "</span></button>"
@@ -1072,7 +1072,7 @@ function renderArtistTools() {
   if (!tracks.length) { activeArtist = ""; box.classList.add("hidden"); box.innerHTML = ""; return; }
   const withCover = tracks.find((t) => t.cover);
   const avatar = withCover
-    ? '<img src="' + escapeHtml(withCover.cover) + '" alt="" loading="lazy" onerror="this.outerHTML=\'<span class=&quot;artist-initial&quot;>' + escapeHtml(activeArtist.charAt(0)) + '</span>\'">'
+    ? '<img src="' + escapeHtml(withCover.cover) + '" alt="" loading="lazy" decoding="async" onerror="this.outerHTML=\'<span class=&quot;artist-initial&quot;>' + escapeHtml(activeArtist.charAt(0)) + '</span>\'">'
     : '<span class="artist-initial">' + escapeHtml(activeArtist.charAt(0)) + "</span>";
   const followed = isFollowedArtist(activeArtist);
   const genres = [...new Set(tracks.map((t) => String(t.genre || "").trim()).filter(Boolean))];
@@ -1269,13 +1269,13 @@ function formatTime(seconds) {
 
 function coverHtml(track, cls) {
   if (track.cover) {
-    return '<img class="' + cls + '" src="' + escapeHtml(track.cover) + '" alt="" loading="lazy" onerror="this.outerHTML=window.__omCoverFallback(\'' + cls + '\')">';
+    return '<img class="' + cls + '" src="' + escapeHtml(track.cover) + '" alt="" loading="lazy" decoding="async" onerror="this.outerHTML=window.__omCoverFallback(\'' + cls + '\')">';
   }
   return window.__omCoverFallback(cls);
 }
 
 window.__omCoverFallback = function (cls) {
-  return '<img class="' + cls + '" src="assets/default-cover.svg" alt="" loading="lazy">';
+  return '<img class="' + cls + '" src="assets/default-cover.svg" alt="" loading="lazy" decoding="async">';
 };
 
 /* ---------- catalog ---------- */
@@ -1499,7 +1499,7 @@ function renderArtists() {
   row.innerHTML = artists.map((name) => {
     const track = allTracks.find((t) => String(t.artist || "").trim() === name && t.cover);
     const img = track
-      ? '<img src="' + escapeHtml(track.cover) + '" alt="" loading="lazy" onerror="this.outerHTML=\'<span class=&quot;artist-initial&quot;>' + escapeHtml(name.charAt(0)) + '</span>\'">'
+      ? '<img src="' + escapeHtml(track.cover) + '" alt="" loading="lazy" decoding="async" onerror="this.outerHTML=\'<span class=&quot;artist-initial&quot;>' + escapeHtml(name.charAt(0)) + '</span>\'">'
       : '<span class="artist-initial">' + escapeHtml(name.charAt(0)) + "</span>";
     const followed = isFollowedArtist(name);
     return '<div class="artist-item' + (followed ? " is-followed" : "") + '">' +
@@ -1776,6 +1776,15 @@ function paintProgress() {
   if (fill) fill.style.width = Math.min(100, Math.max(0, pct)) + "%";
 }
 
+/* update only playing highlight on cards; avoids full grid re-render (and image reload / focus loss) on play/pause */
+function refreshPlayingState() {
+  document.querySelectorAll(".track-card").forEach((card) => {
+    const isCurrent = !!(currentTrack && String(currentTrack.id) === card.getAttribute("data-id"));
+    card.classList.toggle("is-playing", isCurrent);
+    const btn = card.querySelector("[data-play]");
+    if (btn) btn.innerHTML = (isCurrent && !els.audio.paused ? ICONS.pause + "مکث" : ICONS.play + "پخش");
+  });
+}
 function playTrack(track, opts) {
   playAttempted = true;
   if (!currentTrack || String(currentTrack.id) !== String(track.id) || els.audio.ended) {
@@ -1821,11 +1830,11 @@ function playTrack(track, opts) {
     promise.catch(() => {
       showPlayerError("پخش این آهنگ شروع نشد. اتصال یا لینک منبع را بررسی کن.");
       setPlayIcon();
-      renderTracks();
+      refreshPlayingState();
     });
   }
   setPlayIcon();
-  renderTracks();
+  refreshPlayingState();
   gaplessPreloadedFor = "";
   preloadNextTrack(false);
 }
@@ -2026,14 +2035,14 @@ els.retryBtn.addEventListener("click", () => {
   if (currentTrack) playTrack(currentTrack);
 });
 
-els.audio.addEventListener("play", () => { hidePlayerError(); setPlayIcon(); renderTracks(); updateTabTitle(); updatePositionState(true); });
+els.audio.addEventListener("play", () => { hidePlayerError(); setPlayIcon(); refreshPlayingState(); updateTabTitle(); updatePositionState(true); });
 ["waiting", "stalled", "loadstart"].forEach((ev) =>
   els.audio.addEventListener(ev, () => {
     if (currentTrack && !els.audio.paused) els.player.classList.add("is-buffering");
   }));
 ["playing", "canplay", "pause", "ended", "error"].forEach((ev) =>
   els.audio.addEventListener(ev, () => els.player.classList.remove("is-buffering")));
-els.audio.addEventListener("pause", () => { lastSaveAt = 0; lastTickAt = 0; saveStats(true); renderStats(); saveLastPosition(); setPlayIcon(); renderTracks(); updateTabTitle(); updatePositionState(true); });
+els.audio.addEventListener("pause", () => { lastSaveAt = 0; lastTickAt = 0; saveStats(true); renderStats(); saveLastPosition(); setPlayIcon(); refreshPlayingState(); updateTabTitle(); updatePositionState(true); });
 function playSimilarNext() {
   if (!omSettings.endlessSimilar || !currentTrack) return false;
   const inQueue = new Set(queueIds.map(String));
@@ -2051,38 +2060,38 @@ els.audio.addEventListener("ended", () => {
     try { localStorage.setItem("om-positions", JSON.stringify(trackPositions)); } catch (e) { /* ignore */ }
     renderRecent();
   }
-  if (!currentTrack) { setPlayIcon(); renderTracks(); return; }
+  if (!currentTrack) { setPlayIcon(); refreshPlayingState(); return; }
   if (sleepMinutes === -1) {
     stopSleepTimer(false);
     showToast("تایمر خواب: پخش متوقف شد");
-    setPlayIcon(); renderTracks();
+    setPlayIcon(); refreshPlayingState();
     return;
   }
   if (repeatMode === "one") {
     els.audio.currentTime = 0;
     const promise = els.audio.play();
-    if (promise && promise.catch) promise.catch(() => { setPlayIcon(); renderTracks(); });
+    if (promise && promise.catch) promise.catch(() => { setPlayIcon(); refreshPlayingState(); });
     return;
   }
-  if (!omSettings.autoplayNext) { setPlayIcon(); renderTracks(); return; }
+  if (!omSettings.autoplayNext) { setPlayIcon(); refreshPlayingState(); return; }
   const q = queueTracks();
   if (q.length > 1) {
     if (shuffleOn || repeatMode === "all") { stepTrack(1); return; }
     const i = q.findIndex((t) => String(t.id) === String(currentTrack.id));
     if (i >= 0 && i < q.length - 1) { stepTrack(1); return; }
     if (playSimilarNext()) return;
-    setPlayIcon(); renderTracks();
+    setPlayIcon(); refreshPlayingState();
     return;
   }
   if (repeatMode === "all") { playTrack(currentTrack, { keepQueue: true }); return; }
   if (playSimilarNext()) return;
-  setPlayIcon(); renderTracks();
+  setPlayIcon(); refreshPlayingState();
 });
 els.audio.addEventListener("error", () => {
   if (!currentTrack || !playAttempted) return;
   showPlayerError("پخش این آهنگ با خطا روبه‌رو شد. شاید لینک منبع در دسترس نیست.");
   setPlayIcon();
-  renderTracks();
+  refreshPlayingState();
 });
 
 els.audio.addEventListener("loadedmetadata", () => {
