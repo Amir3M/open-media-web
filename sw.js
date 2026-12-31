@@ -1,4 +1,4 @@
-const CACHE = "open-media-v63";
+const CACHE = "open-media-v64";
 const SHELL = [
   "./",
   "./index.html",
@@ -34,14 +34,17 @@ self.addEventListener("fetch", (event) => {
 
   // Catalog and pages: network first so new tracks show up, cache as fallback.
   if (url.pathname.endsWith("tracks.json") || event.request.mode === "navigate") {
+    // Cache under the bare path: the app adds ?v=<timestamp> to tracks.json,
+    // so matching the full request offline would never hit.
+    const cacheKey = url.pathname.endsWith("tracks.json") ? url.pathname : event.request;
     event.respondWith(
       fetch(event.request)
         .then((res) => {
           const copy = res.clone();
-          caches.open(CACHE).then((cache) => cache.put(event.request, copy));
+          caches.open(CACHE).then((cache) => cache.put(cacheKey, copy));
           return res;
         })
-        .catch(() => caches.match(event.request))
+        .catch(() => caches.match(cacheKey, { ignoreSearch: true }))
     );
     return;
   }
