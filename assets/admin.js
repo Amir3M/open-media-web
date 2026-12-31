@@ -368,7 +368,59 @@ els.coverFile.addEventListener("change", async () => {
 
 /* ---------- form ---------- */
 
-function resetForm() {
+/* unsaved new-track form draft, kept on this device only */
+const FORM_DRAFT_KEY = "om-admin-form-draft";
+function formDraftHintEl() {
+  let hint = document.getElementById("formDraftHint");
+  if (!hint) {
+    hint = document.createElement("p");
+    hint.id = "formDraftHint";
+    hint.className = "hint hidden";
+    hint.innerHTML = 'پیش‌نویس فرم روی همین دستگاه ذخیره شده و برگردانده شد. ' +
+      '<button class="small-btn" type="button" id="formDraftClear">پاک کردن پیش‌نویس فرم</button>';
+    els.formTitle.insertAdjacentElement("afterend", hint);
+    hint.querySelector("#formDraftClear").addEventListener("click", () => {
+      try { localStorage.removeItem(FORM_DRAFT_KEY); } catch (e) { /* ignore */ }
+      hint.classList.add("hidden");
+      resetForm(false);
+    });
+  }
+  return hint;
+}
+function saveFormDraft() {
+  if (editingId != null) return;
+  const data = {};
+  let has = false;
+  Object.entries(fields).forEach(([key, el]) => {
+    data[key] = el.value;
+    if (key !== "status" && String(el.value || "").trim()) has = true;
+  });
+  try {
+    if (has) localStorage.setItem(FORM_DRAFT_KEY, JSON.stringify(data));
+    else localStorage.removeItem(FORM_DRAFT_KEY);
+  } catch (e) { /* ignore */ }
+}
+function restoreFormDraft() {
+  let data = null;
+  try { data = JSON.parse(localStorage.getItem(FORM_DRAFT_KEY) || "null"); } catch (e) { /* ignore */ }
+  if (!data || typeof data !== "object") return false;
+  let has = false;
+  Object.entries(fields).forEach(([key, el]) => {
+    if (typeof data[key] === "string") {
+      el.value = data[key];
+      if (key !== "status" && data[key].trim()) has = true;
+    }
+  });
+  if (!has) return false;
+  refreshCoverPreview();
+  refreshCardPreview();
+  formDraftHintEl().classList.remove("hidden");
+  return true;
+}
+els.form.addEventListener("input", saveFormDraft);
+els.form.addEventListener("change", saveFormDraft);
+
+function resetForm(clearDraft) {
   editingId = null;
   els.form.reset();
   fields.status.value = "draft";
@@ -376,11 +428,17 @@ function resetForm() {
   els.formTitle.textContent = "افزودن آهنگ جدید";
   els.saveBtn.textContent = "ذخیره آهنگ";
   els.cancelEditBtn.classList.add("hidden");
+  if (clearDraft) {
+    try { localStorage.removeItem(FORM_DRAFT_KEY); } catch (e) { /* ignore */ }
+    const hint = document.getElementById("formDraftHint");
+    if (hint) hint.classList.add("hidden");
+  }
   refreshCoverPreview();
   refreshCardPreview();
 }
 
-els.cancelEditBtn.addEventListener("click", resetForm);
+els.cancelEditBtn.addEventListener("click", () => { resetForm(false); restoreFormDraft(); });
+restoreFormDraft();
 
 function fillForm(track) {
   editingId = track.id;
@@ -519,7 +577,7 @@ els.form.addEventListener("submit", async (event) => {
   try {
     await saveTracks((editingId != null ? "Update track: " : "Add track: ") + title);
     showNotice("success", "آهنگ ذخیره شد. انتشار سایت حدود یک دقیقه طول می‌کشد.");
-    resetForm();
+    resetForm(editingId == null);
     renderList();
   } catch (err) {
     tracks = previous;
@@ -1027,7 +1085,8 @@ els.previewProgress.addEventListener("change", () => {
 
 renderThemeIcon();
 setPreviewIcon();
-resetForm();
+resetForm(false);
+restoreFormDraft();
 
 (function autoLogin() {
   let saved = "";
