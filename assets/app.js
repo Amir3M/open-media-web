@@ -286,10 +286,13 @@ function renderPlaylists() {
   if (!row) return;
   const cards = playlists.map((p) => {
     const tracks = playlistTracks(p);
-    const coverTrack = tracks.find((t) => t.cover);
-    const cover = coverTrack
-      ? '<img src="' + escapeHtml(coverTrack.cover) + '" alt="" loading="lazy" onerror="this.src=\'assets/default-cover.svg\'">'
-      : '<img src="assets/default-cover.svg" alt="" loading="lazy">';
+    const coverTracks = tracks.filter((t) => t.cover).slice(0, 4);
+    const cover = coverTracks.length >= 4
+      ? '<span class="playlist-collage">' + coverTracks.map((t) =>
+          '<img src="' + escapeHtml(t.cover) + '" alt="" loading="lazy" onerror="this.src=\'assets/default-cover.svg\'">').join("") + "</span>"
+      : coverTracks.length
+        ? '<img src="' + escapeHtml(coverTracks[0].cover) + '" alt="" loading="lazy" onerror="this.src=\'assets/default-cover.svg\'">'
+        : '<img src="assets/default-cover.svg" alt="" loading="lazy">';
     const isActive = activeGenre === PLAYLIST_PREFIX + p.id;
     return '<button class="playlist-card' + (isActive ? " is-active" : "") + '" type="button" data-playlist="' +
       escapeHtml(p.id) + '" aria-pressed="' + isActive + '">' +
