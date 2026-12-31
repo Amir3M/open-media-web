@@ -1016,6 +1016,9 @@ function renderStats() {
           escapeHtml(g) + " · " + faNum(n) + " بار</button>").join("") + "</div>"
       : "") +
     periodHtml +
+    ((listenStats.history || []).length
+      ? '<button class="tool-btn history-export" id="historyExportBtn" type="button">خروجی تاریخچه گوش دادن (CSV)</button>'
+      : "") +
     (topTrack
       ? '<button class="stat-top" id="statTopBtn" type="button">' + ICONS.play +
         '<span class="stat-top-text">پرپخش‌ترین: <strong>' + escapeHtml(topTrack.title) + "</strong>" +
@@ -1077,6 +1080,23 @@ function renderStats() {
     try { localStorage.setItem("om-weekly-goal", String(next)); } catch (e) {}
     showToast("هدف هفته شد " + faNum(next) + " دقیقه");
     renderStats();
+  });
+  const histBtn = document.getElementById("historyExportBtn");
+  if (histBtn) histBtn.addEventListener("click", () => {
+    const esc = (v) => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
+    const rows = [["تاریخ و ساعت", "آهنگ", "خواننده", "ژانر"].join(",")];
+    (listenStats.history || []).slice().reverse().forEach((e) => {
+      const t = byId.get(String(e.id));
+      if (!t) return;
+      rows.push([esc(new Date(e.ts).toLocaleString("fa-IR")), esc(t.title), esc(t.artist || ""), esc(t.genre || "")].join(","));
+    });
+    const blob = new Blob(["\ufeff" + rows.join("\n")], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "open-media-history.csv";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    showToast("تاریخچه دانلود شد");
   });
   wireBackup();
 }

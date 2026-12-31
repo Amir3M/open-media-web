@@ -2222,3 +2222,6 @@ body::after {
 .admin-page .topbar { display: flex; align-items: center; justify-content: space-between; }
 .admin-page .topbar-theme { flex: none; }
 .admin-page { padding-top: calc(84px + env(safe-area-inset-top, 0px)); }
+
+/* v185 history export */
+.history-export{margin:4px 0 14px}
