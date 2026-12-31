@@ -3176,6 +3176,7 @@ function openSheet(track) {
       "پلی‌لیست</button>" +
     '<button class="sheet-sleep" type="button" id="sheetPlayNext">' + ICONS.queue + "بعدی پخش شود</button>" +
     '<button class="sheet-sleep" type="button" id="sheetAddQueue">' + ICONS.queue + "افزودن به صف</button>" +
+    '<button class="sheet-sleep" type="button" id="sheetCopyInfo">' + ICONS.source + "کپی اطلاعات آهنگ</button>" +
     '<button class="sheet-sleep' + (abLoop && String(abLoop.id) === String(track.id) ? " is-on" : "") +
       '" type="button" id="sheetAB" aria-pressed="' + !!(abLoop && String(abLoop.id) === String(track.id)) + '">' +
       ICONS.repeat + (abLoop && String(abLoop.id) === String(track.id)
@@ -3343,6 +3344,14 @@ function openSheet(track) {
   });
   document.getElementById("sheetPlayNext").addEventListener("click", () => playNextInQueue(track));
   document.getElementById("sheetAddQueue").addEventListener("click", () => addToQueueEnd(track));
+  document.getElementById("sheetCopyInfo").addEventListener("click", async () => {
+    const lines = [track.title, track.artist ? "خواننده: " + track.artist : "",
+      track.album ? "آلبوم: " + track.album : "", track.genre ? "ژانر: " + track.genre : "",
+      track.duration ? "مدت: " + track.duration : "", track.source ? "منبع: " + track.source : ""]
+      .filter(Boolean).join("\n");
+    try { await navigator.clipboard.writeText(lines); showToast("اطلاعات آهنگ کپی شد"); }
+    catch (e) { showToast("کپی نشد؛ مرورگر اجازه نداد"); }
+  });
   document.getElementById("sheetSleep").addEventListener("click", () => {
     els.sleepBtn.click();
     if (sheetTrack) openSheet(sheetTrack);
