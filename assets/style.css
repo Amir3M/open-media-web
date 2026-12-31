@@ -1173,3 +1173,17 @@ input[type="range"]::-moz-range-thumb {
   justify-content: flex-start;
   padding: 28px 22px 22px;
 }
+
+/* ---------- skip next/prev (v18) ---------- */
+.skip-btn {
+  width: 40px; height: 40px; min-height: 40px;
+  border-radius: 50%; display: grid; place-items: center;
+  color: var(--text); background: var(--surface-2); flex: none;
+}
+.skip-btn svg { width: 20px; height: 20px; }
+.skip-btn:disabled { opacity: 0.4; cursor: default; }
+.player.mini .skip-btn { display: none; }
+@media (max-width: 560px) {
+  .player-main { gap: 8px; }
+  .skip-btn { width: 36px; height: 36px; min-height: 36px; }
+}
