@@ -2126,3 +2126,6 @@ body::before { display: none !important; }
 .topbar.is-scrolled {
   background: linear-gradient(to bottom, var(--bg) 72%, transparent);
 }
+
+/* profile is its own page: hide the island topbar while it is open */
+body:has(.profile-page:not(.hidden)) .topbar { visibility: hidden; pointer-events: none; }
