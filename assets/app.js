@@ -79,6 +79,7 @@ let playHistory = [];
 let playAttempted = false;
 let playbackRate = 1;
 let abLoop = null; // { id, a, b|null }
+let pendingSeek = null; // { id, at } from a shared ?track=&t= link
 try { const r = Number(localStorage.getItem("om-rate")); if ([0.75,1,1.25,1.5,2].includes(r)) playbackRate = r; } catch (e) {}
 try {
   shuffleOn = localStorage.getItem("om-shuffle") === "1";
@@ -2091,7 +2092,11 @@ async function loadCatalog() {
     const wanted = params.get("track");
     if (wanted) {
       const track = allTracks.find((t) => String(t.id) === wanted);
-      if (track) openSheet(track);
+      if (track) {
+        const at = Math.floor(Number(params.get("t")));
+        if (Number.isFinite(at) && at >= 5) pendingSeek = { id: String(track.id), at };
+        openSheet(track);
+      }
     }
   } catch (err) {
     showState("error", "کاتالوگ بارگذاری نشد", "اتصال اینترنت را بررسی کن و دوباره تلاش کن.", true);
@@ -2182,12 +2187,17 @@ function playTrack(track, opts) {
   els.audio.src = track.streamUrl;
   els.audio.load();
   els.audio.playbackRate = playbackRate;
-  const resumeAt = opts && opts.restart ? 0 : (omSettings.resume ? savedPosition(track.id) : 0);
+  let resumeExact = false;
+  let resumeAt = opts && opts.restart ? 0 : (omSettings.resume ? savedPosition(track.id) : 0);
+  if (pendingSeek && String(pendingSeek.id) === String(track.id)) {
+    resumeAt = pendingSeek.at; resumeExact = true;
+    pendingSeek = null;
+  }
   if (resumeAt > 0) {
     els.audio.addEventListener("loadedmetadata", function onMeta() {
       els.audio.removeEventListener("loadedmetadata", onMeta);
       if (currentTrack && String(currentTrack.id) === String(track.id) &&
-          Number.isFinite(els.audio.duration) && resumeAt < els.audio.duration - 15) {
+          Number.isFinite(els.audio.duration) && resumeAt < els.audio.duration - (resumeExact ? 2 : 15)) {
         els.audio.currentTime = resumeAt;
       }
     });
@@ -3061,7 +3071,10 @@ function closeSheet() {
   try { history.replaceState({}, "", location.pathname); } catch (e) { /* ignore */ }
 }
 function shareTrack(track) {
-  const url = location.origin + location.pathname + "?track=" + encodeURIComponent(track.id);
+  let url = location.origin + location.pathname + "?track=" + encodeURIComponent(track.id);
+  const at = currentTrack && String(currentTrack.id) === String(track.id)
+    ? Math.floor(els.audio.currentTime || 0) : 0;
+  if (at >= 10) url += "&t=" + at;
   const title = (track.title || "OPEN MEDIA") + (track.artist ? " — " + track.artist : "");
   if (navigator.share) {
     navigator.share({ title, text: title + " در OPEN MEDIA", url }).catch(() => {});
