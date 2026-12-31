@@ -2083,6 +2083,7 @@ body.no-scroll { overflow: hidden; }
   border: 1px solid var(--glass-border); border-radius: 14px;
   background: var(--surface-2); color: var(--text);
 }
+.profile-fields input:placeholder-shown { direction: rtl; text-align: start; }
 .profile-hint { color: var(--muted); font-size: .875rem; margin-top: 8px; }
 .profile-stats-title { font-size: 1.1rem; font-weight: 800; margin-bottom: 10px; }
 .profile-empty { color: var(--muted); }
