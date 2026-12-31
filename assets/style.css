@@ -1716,3 +1716,7 @@ body.no-scroll { overflow: hidden; }
 
 /* ---------- v63: new-track badge ---------- */
 .new-badge { position:absolute; top:24px; inset-inline-start:24px; z-index:2; background:var(--accent); color:#fff; font-size:.72rem; font-weight:800; padding:3px 10px; border-radius:999px; pointer-events:none; }
+
+/* ---------- v65: resume progress in recent ---------- */
+.recent-progress { display:block; height:4px; border-radius:999px; background:var(--surface-2); overflow:hidden; margin-top:2px; }
+.recent-progress > span { display:block; height:100%; background:var(--accent); border-radius:999px; }

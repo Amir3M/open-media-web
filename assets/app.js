@@ -655,6 +655,17 @@ try {
   if (Array.isArray(savedRecent)) recentIds = savedRecent.map(String);
 } catch (e) { /* ignore */ }
 
+let trackPositions = {};
+try {
+  const savedPos = JSON.parse(localStorage.getItem("om-positions") || "{}");
+  if (savedPos && typeof savedPos === "object") trackPositions = savedPos;
+} catch (e) { /* ignore */ }
+function savedPosition(id) {
+  const pos = trackPositions[String(id)];
+  if (!pos) return 0;
+  const t = Number(pos.t) || 0; const d = Number(pos.d) || 0;
+  return t > 10 && (!d || t < d - 15) ? t : 0;
+}
 function noteRecent(track) {
   const id = String(track.id);
   recentIds = [id].concat(recentIds.filter((x) => x !== id)).slice(0, 20);
@@ -681,6 +692,10 @@ function renderRecent() {
       ? '<img src="' + escapeHtml(t.cover) + '" alt="" loading="lazy" onerror="this.src=\'assets/default-cover.svg\'">'
       : '<img src="assets/default-cover.svg" alt="" loading="lazy">') +
     "</span>" +
+    (savedPosition(t.id) && trackPositions[String(t.id)] && trackPositions[String(t.id)].d
+      ? '<span class="recent-progress"><span style="width:' +
+        Math.min(100, Math.round((savedPosition(t.id) / trackPositions[String(t.id)].d) * 100)) + '%"></span></span>'
+      : "") +
     '<span class="playlist-name">' + escapeHtml(t.title) + "</span>" +
     '<span class="playlist-count">' + escapeHtml(t.artist || "") + "</span></button>"
   ).join("");
@@ -698,11 +713,15 @@ function saveLastPosition() {
   const now = Date.now();
   if (now - lastSaveAt < 4000) return;
   lastSaveAt = now;
+  const t = Math.floor(els.audio.currentTime || 0);
+  const d = Number.isFinite(els.audio.duration) ? Math.floor(els.audio.duration) : 0;
   try {
-    localStorage.setItem("om-last", JSON.stringify({
-      id: String(currentTrack.id),
-      time: Math.floor(els.audio.currentTime || 0),
-    }));
+    localStorage.setItem("om-last", JSON.stringify({ id: String(currentTrack.id), time: t }));
+    if (t > 10 && (!d || t < d - 15)) trackPositions[String(currentTrack.id)] = { t, d };
+    else delete trackPositions[String(currentTrack.id)];
+    const keys = Object.keys(trackPositions);
+    if (keys.length > 100) keys.slice(0, keys.length - 100).forEach((k) => delete trackPositions[k]);
+    localStorage.setItem("om-positions", JSON.stringify(trackPositions));
   } catch (e) { /* ignore */ }
 }
 
@@ -1263,6 +1282,16 @@ function playTrack(track, opts) {
   els.audio.src = track.streamUrl;
   els.audio.load();
   els.audio.playbackRate = playbackRate;
+  const resumeAt = opts && opts.restart ? 0 : savedPosition(track.id);
+  if (resumeAt > 0) {
+    els.audio.addEventListener("loadedmetadata", function onMeta() {
+      els.audio.removeEventListener("loadedmetadata", onMeta);
+      if (currentTrack && String(currentTrack.id) === String(track.id) &&
+          Number.isFinite(els.audio.duration) && resumeAt < els.audio.duration - 15) {
+        els.audio.currentTime = resumeAt;
+      }
+    });
+  }
   const promise = els.audio.play();
   if (promise && promise.catch) {
     promise.catch(() => {
@@ -1319,18 +1348,18 @@ function stepTrack(dir) {
   if (!currentTrack || q.length === 0) return;
   if (shuffleOn && dir > 0) {
     const pick = randomNextTrack();
-    if (pick) playTrack(pick, { keepQueue: true });
+    if (pick) playTrack(pick, { keepQueue: true, restart: true });
     return;
   }
   if (shuffleOn && dir < 0 && playHistory.length) {
     const prevId = playHistory.pop();
     const prev = q.find((t) => String(t.id) === String(prevId)) ||
       allTracks.find((t) => String(t.id) === String(prevId));
-    if (prev) { playTrack(prev, { fromHistory: true, keepQueue: true }); return; }
+    if (prev) { playTrack(prev, { fromHistory: true, keepQueue: true, restart: true }); return; }
   }
   const i = q.findIndex((t) => String(t.id) === String(currentTrack.id));
   const next = q[(i + dir + q.length) % q.length];
-  if (next) playTrack(next, { keepQueue: true });
+  if (next) playTrack(next, { keepQueue: true, restart: true });
 }
 
 function updateMediaSession(track) {
@@ -1434,6 +1463,11 @@ els.audio.addEventListener("play", () => { hidePlayerError(); setPlayIcon(); ren
   els.audio.addEventListener(ev, () => els.player.classList.remove("is-buffering")));
 els.audio.addEventListener("pause", () => { lastSaveAt = 0; lastTickAt = 0; saveStats(true); renderStats(); saveLastPosition(); setPlayIcon(); renderTracks(); });
 els.audio.addEventListener("ended", () => {
+  if (currentTrack) {
+    delete trackPositions[String(currentTrack.id)];
+    try { localStorage.setItem("om-positions", JSON.stringify(trackPositions)); } catch (e) { /* ignore */ }
+    renderRecent();
+  }
   if (!currentTrack) { setPlayIcon(); renderTracks(); return; }
   if (sleepMinutes === -1) {
     stopSleepTimer(false);
