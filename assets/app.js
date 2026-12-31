@@ -1202,8 +1202,20 @@ function renderGenreTools() {
     "پخش " + label + "</button>" +
     '<button class="pill-btn secondary" id="filterShuffle" type="button">' + ICONS.shuffle +
     "تصادفی</button>" +
-    '<button class="pill-btn secondary" id="bulkAddBtn" type="button">افزودن همه به پلی‌لیست</button>';
+    '<button class="pill-btn secondary" id="bulkAddBtn" type="button">افزودن همه به پلی‌لیست</button>' +
+    '<button class="pill-btn secondary" id="filterShare" type="button">' + ICONS.share + "اشتراک‌گذاری</button>";
   document.getElementById("bulkAddBtn").addEventListener("click", addVisibleToPlaylist);
+  document.getElementById("filterShare").addEventListener("click", () => {
+    const tracks = visibleTracks();
+    if (!tracks.length) { showToast("اینجا هنوز آهنگی نیست"); return; }
+    const url = location.origin + location.pathname + "?shared=" +
+      encodeURIComponent(label) + "|" + encodeURIComponent(tracks.map((t) => t.id).join(","));
+    if (navigator.share) {
+      navigator.share({ title: label, text: label + " در OPEN MEDIA", url }).catch(() => {});
+    } else if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(() => showToast("لینک کپی شد")).catch(() => showToast(url));
+    } else showToast(url);
+  });
   document.getElementById("filterPlayAll").addEventListener("click", () => {
     const tracks = visibleTracks();
     if (tracks.length) playList(tracks, false);
