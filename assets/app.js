@@ -4126,3 +4126,11 @@ function renderProfile() {
   window.addEventListener("scroll", onScroll, { passive: true });
   onScroll();
 })();
+
+/* v193 back to top */
+(function backToTop(){
+  const btn=document.getElementById("toTopBtn"); if(!btn) return;
+  const onScroll=()=>{btn.classList.toggle("hidden",window.scrollY<900);document.body.classList.toggle("has-player",!els.playerWrap.classList.contains("hidden"));};
+  window.addEventListener("scroll",onScroll,{passive:true}); onScroll();
+  btn.addEventListener("click",()=>window.scrollTo({top:0,behavior:omSettings.reduceMotion?"auto":"smooth"}));
+})();
