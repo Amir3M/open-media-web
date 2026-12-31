@@ -14,7 +14,7 @@
   <title>OPEN MEDIA</title>
   <meta name="description" content="OPEN MEDIA — گوش دادن به موسیقی با منبع مشخص، بدون نیاز به حساب کاربری.">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
-  <link rel="stylesheet" href="assets/style.css?v=30">
+  <link rel="stylesheet" href="assets/style.css?v=31">
   <script>
     (function () {
       var saved = null;
@@ -38,7 +38,7 @@
         <button class="topbar-theme" id="themeToggle" type="button" aria-label="تغییر تم"></button>
       </div>
     </div>
-    <div class="search-row hidden" id="searchRow">
+    <div class="search-row" id="searchRow">
       <div class="search-box topbar-search">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
         <input type="search" id="searchInput" placeholder="جست‌وجوی آهنگ، خواننده یا ژانر…" autocomplete="off" enterkeyhint="search" aria-label="جست‌وجو">
@@ -63,6 +63,9 @@
     </section>
     <h2 class="section-title" id="sectionTitle">همه آهنگ‌ها</h2>
 
+    <h2 class="section-title">خواننده‌ها</h2>
+    <nav id="artistRow" class="artist-row" aria-label="خواننده‌ها"></nav>
+    <h2 class="section-title">دسته‌بندی</h2>
     <nav id="genreFilter" class="genre-filter hidden" aria-label="فیلتر ژانر"></nav>
 
     <section id="trackGrid" class="track-grid" aria-live="polite"></section>
@@ -114,7 +117,7 @@
   </div>
 
   <audio id="audio" preload="metadata"></audio>
-  <script src="assets/app.js?v=30"></script>
+  <script src="assets/app.js?v=31"></script>
   <script>
     document.addEventListener("click", function (e) {
       if (e.target.closest && e.target.closest("[data-play]")) {

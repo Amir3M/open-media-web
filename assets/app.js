@@ -93,6 +93,7 @@ function toggleFavorite(id) {
   }
   saveFavorites();
   renderGenreFilter();
+  renderArtists();
   renderTracks();
   renderPlayerFav();
 }
@@ -234,6 +235,30 @@ function visibleTracks() {
     if (!query) return true;
     return [t.title, t.artist, t.genre, t.source]
       .some((field) => normalizeText(field).includes(query));
+  });
+}
+
+function renderArtists() {
+  const row = document.getElementById("artistRow");
+  if (!row) return;
+  const artists = [...new Set(allTracks.map((t) => String(t.artist || "").trim()).filter(Boolean))];
+  row.innerHTML = artists.map((name) => {
+    const track = allTracks.find((t) => String(t.artist || "").trim() === name && t.cover);
+    const img = track
+      ? '<img src="' + escapeHtml(track.cover) + '" alt="" loading="lazy">'
+      : '<span class="artist-initial">' + escapeHtml(name.charAt(0)) + "</span>";
+    return '<button class="artist-item" type="button" data-artist="' + escapeHtml(name) + '">' +
+      '<span class="artist-avatar">' + img + "</span>" +
+      '<span class="artist-name">' + escapeHtml(name) + "</span></button>";
+  }).join("");
+  row.querySelectorAll("[data-artist]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (els.search) {
+        els.search.value = btn.getAttribute("data-artist");
+        els.search.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+      document.getElementById("trackGrid").scrollIntoView({ behavior: "smooth" });
+    });
   });
 }
 
@@ -781,7 +806,7 @@ sheet.addEventListener("click", (e) => { if (e.target === sheet) closeSheet(); }
 
 function setSearchOpen(open) {
   if (!els.searchRow || !els.searchToggle) return;
-  els.searchRow.classList.toggle("hidden", !open);
+  /* search always visible */
   els.searchToggle.setAttribute("aria-expanded", String(open));
   els.searchToggle.classList.toggle("is-on", open);
   els.searchToggle.setAttribute("aria-label", open ? "بستن جست‌وجو" : "جست‌وجو");
