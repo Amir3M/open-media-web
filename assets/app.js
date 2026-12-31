@@ -25,6 +25,7 @@ const ICONS = {
   down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 10 6 6 6-6"/></svg>',
   x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
   radio: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/><path d="M7.5 7.5a6.4 6.4 0 0 0 0 9M16.5 7.5a6.4 6.4 0 0 1 0 9M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></svg>',
+  dots: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg>',
   heartFilled: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>',
 };
 
@@ -462,6 +463,48 @@ function renderPlaylistTools() {
       showToast("پلی‌لیست حذف شد");
     });
   });
+}
+
+function openTrackMenu(track) {
+  const isFav = favorites.has(String(track.id));
+  const isCurrent = currentTrack && String(currentTrack.id) === String(track.id);
+  const item = (action, label) =>
+    '<button class="modal-item" type="button" data-menu="' + action + '"><span>' + label + "</span></button>";
+  openModal(
+    '<h3 class="modal-title">' + escapeHtml(track.title) + "</h3>" +
+    (track.artist ? '<p class="modal-text">' + escapeHtml(track.artist) + "</p>" : "") +
+    item("play", isCurrent && !els.audio.paused ? "مکث" : "پخش") +
+    item("sheet", "صفحه پخش") +
+    item("playlist", "افزودن به پلی‌لیست") +
+    item("next", "بعدی پخش شود") +
+    item("queue", "افزودن به صف") +
+    item("fav", isFav ? "حذف از علاقه‌مندی‌ها" : "افزودن به علاقه‌مندی‌ها") +
+    (track.artist ? item("artist", "همه آهنگ‌های " + escapeHtml(track.artist)) : "") +
+    item("share", "اشتراک‌گذاری") +
+    '<div class="modal-actions"><button class="pill-btn secondary" id="modalCancel" type="button">بستن</button></div>'
+  );
+  modalCard.querySelectorAll("[data-menu]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const action = btn.getAttribute("data-menu");
+      if (action === "playlist") { addTrackToPlaylist(track); return; }
+      closeModal();
+      if (action === "play") toggleTrack(track);
+      else if (action === "sheet") openSheet(track);
+      else if (action === "next") playNextInQueue(track);
+      else if (action === "queue") addToQueueEnd(track);
+      else if (action === "fav") toggleFavorite(track.id);
+      else if (action === "share") shareTrack(track);
+      else if (action === "artist") {
+        activeArtist = String(track.artist || "").trim();
+        activeGenre = "";
+        if (els.search) els.search.value = "";
+        if (els.searchClear) els.searchClear.classList.add("hidden");
+        renderGenreFilter(); renderPlaylists(); renderTracks();
+        document.getElementById("sectionTitle").scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    });
+  });
+  document.getElementById("modalCancel").addEventListener("click", closeModal);
 }
 
 function addTrackToPlaylist(track) {
@@ -1335,6 +1378,8 @@ function renderTracks() {
       '" aria-pressed="' + isFav + '" aria-label="' + (isFav ? "حذف از علاقه‌مندی‌ها" : "افزودن به علاقه‌مندی‌ها") + '">' +
       (isFav ? ICONS.heartFilled : ICONS.heart) +
       "</button>" +
+      '<button class="card-menu-btn" type="button" data-menu-btn="' + escapeHtml(t.id) +
+      '" aria-label="گزینه‌های بیشتر برای ' + escapeHtml(t.title) + '">' + ICONS.dots + "</button>" +
       (activePlaylist()
         ? '<button class="pl-remove-btn" type="button" data-pl-remove="' + escapeHtml(t.id) +
           '" aria-label="حذف از این پلی‌لیست">' + ICONS.x + "</button>" +
@@ -1364,7 +1409,7 @@ function renderTracks() {
       }
     });
     card.addEventListener("click", (e) => {
-      if (e.target.closest("[data-play]") || e.target.closest("[data-fav]") || e.target.closest("[data-pl-remove]") || e.target.closest("[data-pl-move]")) return;
+      if (e.target.closest("[data-play]") || e.target.closest("[data-fav]") || e.target.closest("[data-menu-btn]") || e.target.closest("[data-pl-remove]") || e.target.closest("[data-pl-move]")) return;
       const track = allTracks.find((t) => String(t.id) === card.getAttribute("data-id"));
       if (track) openSheet(track);
     });
@@ -1377,6 +1422,12 @@ function renderTracks() {
   });
   els.grid.querySelectorAll("[data-fav]").forEach((btn) => {
     btn.addEventListener("click", () => toggleFavorite(btn.getAttribute("data-fav")));
+  });
+  els.grid.querySelectorAll("[data-menu-btn]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const track = allTracks.find((t) => String(t.id) === btn.getAttribute("data-menu-btn"));
+      if (track) openTrackMenu(track);
+    });
   });
   els.grid.querySelectorAll("[data-pl-remove]").forEach((btn) => {
     btn.addEventListener("click", () => removeFromActivePlaylist(btn.getAttribute("data-pl-remove")));
