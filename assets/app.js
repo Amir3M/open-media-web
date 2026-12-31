@@ -921,6 +921,16 @@ function topPlayedTracks() {
 function unheardTracks() {
   return allTracks.filter((t) => !(Number(listenStats.plays[String(t.id)]) > 0));
 }
+function becauseListened() {
+  const top = topPlayedTracks();
+  for (const seed of top) {
+    const similar = similarTracks(seed);
+    const fresh = similar.filter((t) => !(Number(listenStats.plays[String(t.id)]) > 0));
+    const tracks = (fresh.length >= 2 ? fresh : similar).slice(0, 20);
+    if (tracks.length >= 2) return { seed, tracks };
+  }
+  return null;
+}
 function playList(tracks, shuffle) {
   if (!tracks.length) return;
   queueIds = tracks.map((t) => t.id);
@@ -967,6 +977,12 @@ function renderForYou() {
       ? '<button class="foryou-card" id="smartUnheardBtn" type="button">' + ICONS.music +
         '<span class="foryou-title">نشنیده‌ها</span><span class="foryou-sub">پلی‌لیست هوشمند · ' +
         faNum(unheardTracks().length) + ' آهنگ</span></button>'
+      : "") +
+    (becauseListened()
+      ? '<button class="foryou-card foryou-because" id="becauseBtn" type="button">' + ICONS.music +
+        '<span class="foryou-title">چون گوش دادی به «' + escapeHtml(becauseListened().seed.title) + '»</span>' +
+        '<span class="foryou-sub">' + faNum(becauseListened().tracks.length) +
+        ' آهنگ مشابه از همان حال‌وهوا</span></button>'
       : "");
   document.getElementById("dailyBtn").addEventListener("click", () => playTrack(daily));
   const mixBtn = document.getElementById("mixBtn");
@@ -983,6 +999,11 @@ function renderForYou() {
   if (smartUnheardBtn) smartUnheardBtn.addEventListener("click", () => {
     playList(unheardTracks(), true);
     showToast("نشنیده‌ها شروع شد");
+  });
+  const becauseBtn = document.getElementById("becauseBtn");
+  if (becauseBtn) becauseBtn.addEventListener("click", () => {
+    const rec = becauseListened();
+    if (rec) { playList(rec.tracks, true); showToast("پیشنهاد مشابه شروع شد"); }
   });
   const discoverBtn = document.getElementById("discoverBtn");
   if (discoverBtn) discoverBtn.addEventListener("click", () => {

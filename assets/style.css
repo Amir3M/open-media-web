@@ -1912,3 +1912,6 @@ body.no-scroll { overflow: hidden; }
 
 /* v128: artist track count */
 .artist-count { color: var(--muted); font-size: 0.75rem; font-weight: 600; }
+
+.foryou-because { grid-column: 1 / -1; }
+.foryou-because .foryou-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
