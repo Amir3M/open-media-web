@@ -2247,3 +2247,9 @@ body.has-player .to-top{bottom:calc(env(safe-area-inset-bottom,0px) + 118px)}
 
 /* v200 playlist note */
 .playlist-note{flex-basis:100%;margin:2px 0 0;color:var(--muted);font-size:.92rem;line-height:1.8}
+
+.cover-pick-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0; max-height: 46vh; overflow-y: auto; }
+.cover-pick { display: flex; flex-direction: column; gap: 6px; padding: 6px; border-radius: 14px; background: var(--surface-2); color: var(--text); font-size: 0.78rem; font-weight: 700; min-width: 0; }
+.cover-pick img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; display: block; }
+.cover-pick span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cover-pick.is-on { outline: 2px solid var(--accent); outline-offset: -2px; }

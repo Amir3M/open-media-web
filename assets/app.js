@@ -342,7 +342,10 @@ function renderPlaylists() {
   const cards = ordered.map((p) => {
     const tracks = playlistTracks(p);
     const coverTracks = tracks.filter((t) => t.cover).slice(0, 4);
-    const cover = coverTracks.length >= 4
+    const chosenCover = p.coverTrackId ? tracks.find((t) => String(t.id) === String(p.coverTrackId) && t.cover) : null;
+    const cover = chosenCover
+      ? '<img src="' + escapeHtml(chosenCover.cover) + '" alt="" loading="lazy" decoding="async" onerror="this.src=\'assets/default-cover.svg\'">'
+      : coverTracks.length >= 4
       ? '<span class="playlist-collage">' + coverTracks.map((t) =>
           '<img src="' + escapeHtml(t.cover) + '" alt="" loading="lazy" decoding="async" onerror="this.src=\'assets/default-cover.svg\'">').join("") + "</span>"
       : coverTracks.length
@@ -402,6 +405,7 @@ function renderPlaylistTools() {
     '<button class="pill-btn secondary" id="plShuffle" type="button">' + ICONS.shuffle + "تصادفی</button>" +
     '<button class="pill-btn secondary" id="plRename" type="button">تغییر اسم</button>' +
     '<button class="pill-btn secondary" id="plNote" type="button">' + (playlist.note ? "ویرایش یادداشت" : "افزودن یادداشت") + "</button>" +
+    '<button class="pill-btn secondary" id="plCover" type="button">کاور پلی‌لیست</button>' +
     (playlist.note ? '<p class="playlist-note">' + escapeHtml(playlist.note) + "</p>" : "") +
     '<button class="pill-btn secondary" id="plDuplicate" type="button">تکثیر</button>' +
     '<button class="pill-btn secondary" id="plShare" type="button">' + ICONS.share + "اشتراک‌گذاری</button>" +
@@ -443,10 +447,42 @@ function renderPlaylistTools() {
       showToast(note ? "یادداشت پلی‌لیست ذخیره شد" : "یادداشت پلی‌لیست پاک شد");
     }, { allowEmpty: true, maxLength: 140, placeholder: "مثلاً برای رانندگی شبانه" });
   });
+  document.getElementById("plCover").addEventListener("click", () => {
+    const tracks = playlistTracks(playlist).filter((t) => t.cover);
+    if (!tracks.length) { showToast("این پلی‌لیست هنوز آهنگی با کاور ندارد"); return; }
+    openModal(
+      '<h3 class="modal-title">کاور پلی‌لیست</h3>' +
+      '<p class="modal-text">یکی از کاورهای آهنگ‌های پلی‌لیست را انتخاب کن، یا بگذار خودکار باشد.</p>' +
+      '<div class="cover-pick-grid">' +
+      tracks.map((t) =>
+        '<button class="cover-pick' + (String(playlist.coverTrackId || "") === String(t.id) ? " is-on" : "") +
+        '" type="button" data-cover-track="' + escapeHtml(t.id) + '" aria-label="کاور ' + escapeHtml(t.title) + '">' +
+        '<img src="' + escapeHtml(t.cover) + '" alt="" loading="lazy" decoding="async" onerror="this.src=\'assets/default-cover.svg\'">' +
+        '<span>' + escapeHtml(t.title) + "</span></button>").join("") +
+      "</div>" +
+      '<div class="modal-actions">' +
+      '<button class="pill-btn secondary" id="coverAuto" type="button">خودکار (کلاژ)</button>' +
+      '<button class="pill-btn secondary" id="modalCancel" type="button">بستن</button></div>'
+    );
+    modalCard.querySelectorAll("[data-cover-track]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        playlist.coverTrackId = btn.getAttribute("data-cover-track");
+        savePlaylists(); closeModal(); renderPlaylists();
+        showToast("کاور پلی‌لیست انتخاب شد");
+      });
+    });
+    document.getElementById("coverAuto").addEventListener("click", () => {
+      delete playlist.coverTrackId;
+      savePlaylists(); closeModal(); renderPlaylists();
+      showToast("کاور پلی‌لیست خودکار شد");
+    });
+    document.getElementById("modalCancel").addEventListener("click", closeModal);
+  });
   document.getElementById("plDuplicate").addEventListener("click", () => {
     const copy = createPlaylist(playlist.name + " (کپی)");
     copy.trackIds = playlist.trackIds.slice();
     copy.note = playlist.note || "";
+    if (playlist.coverTrackId) copy.coverTrackId = playlist.coverTrackId;
     savePlaylists();
     activeGenre = PLAYLIST_PREFIX + copy.id;
     renderGenreFilter();
