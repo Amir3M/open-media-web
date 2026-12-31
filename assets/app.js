@@ -779,6 +779,39 @@ function renderArtistTools() {
 }
 
 /* ---------- genre radio ---------- */
+function addVisibleToPlaylist() {
+  const tracks = visibleTracks();
+  if (!tracks.length) { showToast("اینجا هنوز آهنگی نیست"); return; }
+  const items = playlists.map((p) =>
+    '<button class="modal-item" type="button" data-bulk-add="' + escapeHtml(p.id) + '">' +
+    "<span>" + escapeHtml(p.name) + '</span><span class="modal-item-count">' +
+    faNum(playlistTracks(p).length) + " آهنگ</span></button>").join("");
+  openModal('<h3 class="modal-title">افزودن ' + faNum(tracks.length) + ' آهنگ به…</h3>' +
+    (items || '<p class="modal-text">هنوز پلی‌لیستی نداری؛ اول یکی بساز.</p>') +
+    '<button class="modal-item modal-item-new" type="button" id="bulkNewPlaylist">+ پلی‌لیست جدید</button>' +
+    '<div class="modal-actions"><button class="pill-btn secondary" id="modalCancel" type="button">بستن</button></div>');
+  const finish = (playlist) => {
+    let added = 0;
+    tracks.forEach((t) => {
+      if (!playlist.trackIds.includes(String(t.id))) { playlist.trackIds.push(String(t.id)); added++; }
+    });
+    savePlaylists();
+    closeModal();
+    renderPlaylists();
+    showToast(added ? faNum(added) + " آهنگ به «" + playlist.name + "» اضافه شد" : "همه‌شان از قبل داخلش بودند");
+  };
+  modalCard.querySelectorAll("[data-bulk-add]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const p = playlists.find((x) => x.id === btn.getAttribute("data-bulk-add"));
+      if (p) finish(p);
+    });
+  });
+  document.getElementById("bulkNewPlaylist").addEventListener("click", () => {
+    promptPlaylistName("پلی‌لیست جدید", "", (name) => finish(createPlaylist(name)));
+  });
+  document.getElementById("modalCancel").addEventListener("click", closeModal);
+}
+
 function renderGenreTools() {
   const tools = document.getElementById("genreTools");
   if (!tools) return;
@@ -795,7 +828,9 @@ function renderGenreTools() {
   if (isGenre) {
     tools.innerHTML =
       '<button class="pill-btn" id="genreRadioBtn" type="button">' + ICONS.shuffle +
-      "رادیو " + escapeHtml(activeGenre) + "</button>";
+      "رادیو " + escapeHtml(activeGenre) + "</button>" +
+      '<button class="pill-btn secondary" id="bulkAddBtn" type="button">افزودن همه به پلی‌لیست</button>';
+    document.getElementById("bulkAddBtn").addEventListener("click", addVisibleToPlaylist);
     document.getElementById("genreRadioBtn").addEventListener("click", () => {
       const tracks = visibleTracks();
       if (!tracks.length) return;
@@ -809,7 +844,9 @@ function renderGenreTools() {
     '<button class="pill-btn" id="filterPlayAll" type="button">' + ICONS.play +
     "پخش " + label + "</button>" +
     '<button class="pill-btn secondary" id="filterShuffle" type="button">' + ICONS.shuffle +
-    "تصادفی</button>";
+    "تصادفی</button>" +
+    '<button class="pill-btn secondary" id="bulkAddBtn" type="button">افزودن همه به پلی‌لیست</button>';
+  document.getElementById("bulkAddBtn").addEventListener("click", addVisibleToPlaylist);
   document.getElementById("filterPlayAll").addEventListener("click", () => {
     const tracks = visibleTracks();
     if (tracks.length) playList(tracks, false);
