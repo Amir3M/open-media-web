@@ -1753,6 +1753,19 @@ function normalizeText(value) {
     .trim();
 }
 
+function matchesQuery(track, query) {
+  if (!query) return true;
+  const fields = [track.title, track.artist, track.genre, track.album, track.language, track.source, track.description]
+    .map(normalizeText).filter(Boolean);
+  const haystack = fields.join(" ");
+  const compactHay = haystack.replace(/\s+/g, "");
+  const compactQuery = query.replace(/\s+/g, "");
+  if (compactQuery && compactHay.includes(compactQuery)) return true;
+  // Every word must appear somewhere (title + artist + genre combos work).
+  return query.split(" ").filter(Boolean).every((word) =>
+    haystack.includes(word) || compactHay.includes(word.replace(/\s+/g, "")));
+}
+
 function visibleTracks() {
   const query = els.search ? normalizeText(els.search.value) : "";
   const playlist = activePlaylist();
@@ -1761,8 +1774,7 @@ function visibleTracks() {
     if (searchFavOnly && !favorites.has(String(t.id))) return false;
     if (playlist) {
       if (!query) return true;
-      return [t.title, t.artist, t.genre, t.source]
-        .some((field) => normalizeText(field).includes(query));
+      return matchesQuery(t, query);
     }
     if (activeArtist && String(t.artist || "").trim() !== activeArtist) return false;
     if (activeAlbum && String(t.album || "").trim() !== activeAlbum) return false;
@@ -1770,8 +1782,7 @@ function visibleTracks() {
     if (activeGenre === FOLLOW_FILTER && !isFollowedArtist(t.artist)) return false;
     if (activeGenre && activeGenre !== FAV_FILTER && activeGenre !== FOLLOW_FILTER && String(t.genre || "").trim() !== activeGenre) return false;
     if (!query) return true;
-    return [t.title, t.artist, t.genre, t.source]
-      .some((field) => normalizeText(field).includes(query));
+    return matchesQuery(t, query);
   });
   if (playlist) return filtered;
   const byDate = (a, b) => String(a.createdAt || "").localeCompare(String(b.createdAt || ""));
