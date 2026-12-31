@@ -1648,3 +1648,10 @@ body.no-scroll { overflow: hidden; }
 }
 @keyframes om-spin { to { transform: rotate(360deg); } }
 .sleep-badge { font-size: 0.68rem; }
+
+/* ---------- v50: cover tint on now-playing sheet ---------- */
+.sheet-card {
+  background:
+    linear-gradient(var(--sheet-tint, transparent), transparent 460px),
+    var(--surface);
+}

@@ -337,11 +337,17 @@ function renderPlaylistTools() {
   tools.classList.remove("hidden");
   tools.innerHTML =
     '<button class="pill-btn" id="plPlayAll" type="button">' + ICONS.play + "پخش پلی‌لیست</button>" +
+    '<button class="pill-btn secondary" id="plShuffle" type="button">' + ICONS.shuffle + "تصادفی</button>" +
     '<button class="pill-btn secondary" id="plRename" type="button">تغییر اسم</button>' +
     '<button class="pill-btn danger" id="plDelete" type="button">حذف پلی‌لیست</button>';
   document.getElementById("plPlayAll").addEventListener("click", () => {
     const tracks = playlistTracks(playlist);
-    if (tracks.length) playTrack(tracks[0]);
+    if (tracks.length) playList(tracks, false);
+    else showToast("این پلی‌لیست هنوز آهنگی ندارد");
+  });
+  document.getElementById("plShuffle").addEventListener("click", () => {
+    const tracks = playlistTracks(playlist);
+    if (tracks.length) playList(tracks, true);
     else showToast("این پلی‌لیست هنوز آهنگی ندارد");
   });
   document.getElementById("plRename").addEventListener("click", () => {
@@ -736,12 +742,10 @@ function renderArtistTools() {
     (followed ? ICONS.check + "دنبال می‌کنی" : "دنبال کن") + "</button>" +
     '<button class="pill-btn secondary" id="artistClear" type="button">همه آهنگ‌ها</button></span>';
   document.getElementById("artistPlayAll").addEventListener("click", () => {
-    if (shuffleOn) els.shuffleBtn.click();
-    playTrack(visibleTracks()[0] || tracks[0]);
+    playList(visibleTracks().length ? visibleTracks() : tracks, false);
   });
   document.getElementById("artistShuffle").addEventListener("click", () => {
-    if (!shuffleOn) els.shuffleBtn.click();
-    playTrack(tracks[Math.floor(Math.random() * tracks.length)]);
+    playList(tracks, true);
     showToast("پخش تصادفی " + activeArtist);
   });
   document.getElementById("artistFollow").addEventListener("click", () => toggleFollowArtist(activeArtist));
@@ -769,8 +773,7 @@ function renderGenreTools() {
   document.getElementById("genreRadioBtn").addEventListener("click", () => {
     const tracks = visibleTracks();
     if (!tracks.length) return;
-    if (!shuffleOn) els.shuffleBtn.click();
-    playTrack(tracks[Math.floor(Math.random() * tracks.length)]);
+    playList(tracks, true);
     showToast("رادیو " + activeGenre + " شروع شد");
   });
 }
@@ -1514,6 +1517,29 @@ if (playAllBtn) playAllBtn.addEventListener("click", () => {
 const sheet = document.getElementById("sheet");
 const sheetBody = document.getElementById("sheetBody");
 let sheetTrack = null;
+function applyCoverTint(track) {
+  const card = sheet.querySelector(".sheet-card");
+  if (!card) return;
+  card.style.setProperty("--sheet-tint", "transparent");
+  if (!track.cover) return;
+  const img = new Image();
+  img.crossOrigin = "anonymous";
+  img.onload = () => {
+    try {
+      const cv = document.createElement("canvas");
+      cv.width = 16; cv.height = 16;
+      const ctx = cv.getContext("2d");
+      ctx.drawImage(img, 0, 0, 16, 16);
+      const d = ctx.getImageData(0, 0, 16, 16).data;
+      let r = 0, g = 0, b = 0, n = 0;
+      for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; }
+      if (!n) return;
+      card.style.setProperty("--sheet-tint",
+        "rgba(" + Math.round(r / n) + "," + Math.round(g / n) + "," + Math.round(b / n) + ",0.22)");
+    } catch (e) { /* cover host without CORS: keep neutral sheet */ }
+  };
+  img.src = track.cover;
+}
 function openSheet(track) {
   const wasHidden = sheet.classList.contains("hidden");
   if (wasHidden) rememberFocus();
@@ -1579,6 +1605,7 @@ function openSheet(track) {
     try { history.replaceState({ omSheet: true }, "", "?track=" + encodeURIComponent(track.id)); } catch (e) { /* ignore */ }
   }
   sheet.classList.remove("hidden");
+  applyCoverTint(track);
   lockScroll(true);
   if (wasHidden) { const cb = document.getElementById("sheetClose"); if (cb) cb.focus(); }
   const ensureCurrent = () => {
