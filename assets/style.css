@@ -1920,3 +1920,6 @@ body.no-scroll { overflow: hidden; }
 .search-fav svg { width: 18px; height: 18px; }
 .search-fav:hover { color: var(--text); background: var(--surface-2); }
 .search-fav.is-on { color: var(--accent); background: var(--surface-2); }
+
+.fav-genres { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 14px; }
+.fav-genres-label { color: var(--muted); font-size: 0.85rem; }

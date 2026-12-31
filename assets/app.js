@@ -846,6 +846,13 @@ function renderStats() {
     if (t && t.artist) artistPlays[t.artist] = (artistPlays[t.artist] || 0) + (Number(n) || 0);
   });
   const topArtist = Object.entries(artistPlays).sort((a, b) => b[1] - a[1])[0] || null;
+  const genrePlays = {};
+  Object.entries(listenStats.plays).forEach(([id, n]) => {
+    const t = byId.get(id);
+    const g = t ? String(t.genre || "").trim() : "";
+    if (g) genrePlays[g] = (genrePlays[g] || 0) + (Number(n) || 0);
+  });
+  const topGenres = Object.entries(genrePlays).sort((a, b) => b[1] - a[1]).slice(0, 3);
   const minutes = Math.floor(listenStats.seconds / 60);
   const timeLabel = minutes >= 60
     ? faNum(Math.floor(minutes / 60)) + " ساعت و " + faNum(minutes % 60) + " دقیقه"
@@ -857,6 +864,12 @@ function renderStats() {
     '<div class="stat-tile"><span class="stat-value">' + timeLabel + '</span><span class="stat-label">گوش دادن</span></div>' +
     '<div class="stat-tile"><span class="stat-value">' + faNum(favorites.size ? favoriteCount() : 0) + '</span><span class="stat-label">علاقه‌مندی</span></div>' +
     "</div>" + weeklyChartHtml() +
+    (topGenres.length
+      ? '<div class="fav-genres"><span class="fav-genres-label">ژانرهای محبوب تو:</span>' +
+        topGenres.map(([g, n]) =>
+          '<button class="similar-artist-chip" type="button" data-fav-genre="' + escapeHtml(g) + '">' +
+          escapeHtml(g) + " · " + faNum(n) + " بار</button>").join("") + "</div>"
+      : "") +
     (topTrack
       ? '<button class="stat-top" id="statTopBtn" type="button">' + ICONS.play +
         '<span class="stat-top-text">پرپخش‌ترین: <strong>' + escapeHtml(topTrack.title) + "</strong>" +
@@ -867,15 +880,7 @@ function renderStats() {
     box.innerHTML += '<button class="stat-top" id="statArtistBtn" type="button">' + ICONS.music +
       '<span class="stat-top-text">پرشنونده‌ترین خواننده: <strong>' + escapeHtml(topArtist[0]) +
       "</strong> (" + faNum(topArtist[1]) + " بار)</span></button>";
-    document.getElementById("statArtistBtn").addEventListener("click", () => {
-      activeArtist = topArtist[0];
-      activeGenre = "";
-      renderGenreFilter(); renderPlaylists(); renderTracks();
-      document.getElementById("sectionTitle").scrollIntoView({ behavior: "smooth", block: "start" });
-    });
   }
-  const topBtn = document.getElementById("statTopBtn");
-  if (topBtn && topTrack) topBtn.addEventListener("click", () => playTrack(topTrack));
   const topList = Object.entries(listenStats.plays)
     .map(([id, n]) => ({ track: byId.get(id), n: Number(n) || 0 }))
     .filter((x) => x.track && x.n > 0)
@@ -897,6 +902,26 @@ function renderStats() {
       });
     });
   }
+  /* attach after all innerHTML appends, which would otherwise drop listeners */
+  if (topArtist) {
+    const artistBtn = document.getElementById("statArtistBtn");
+    if (artistBtn) artistBtn.addEventListener("click", () => {
+      activeArtist = topArtist[0];
+      activeGenre = "";
+      renderGenreFilter(); renderPlaylists(); renderTracks();
+      document.getElementById("sectionTitle").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  }
+  box.querySelectorAll("[data-fav-genre]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activeGenre = btn.getAttribute("data-fav-genre") || "";
+      activeArtist = "";
+      renderGenreFilter(); renderPlaylists(); renderTracks();
+      document.getElementById("sectionTitle").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  });
+  const topBtn = document.getElementById("statTopBtn");
+  if (topBtn && topTrack) topBtn.addEventListener("click", () => playTrack(topTrack));
 }
 
 /* ---------- for you: personal mix + discovery (on-device signals) ---------- */
