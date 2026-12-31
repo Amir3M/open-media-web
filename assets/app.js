@@ -2668,6 +2668,18 @@ function materializeQueue() {
   if (!queueIds.length) queueIds = queueTracks().map((t) => t.id);
   return queueTracks();
 }
+function durationSecOf(track) {
+  const parts = String((track && track.duration) || "").split(":").map(Number);
+  if (parts.some((n) => !Number.isFinite(n))) return 0;
+  return parts.reduce((acc, n) => acc * 60 + n, 0);
+}
+function faDuration(totalSec) {
+  const sec = Math.max(0, Math.round(totalSec));
+  const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60);
+  if (h) return faNum(h) + " ساعت و " + faNum(m) + " دقیقه";
+  if (m) return faNum(m) + " دقیقه";
+  return faNum(sec) + " ثانیه";
+}
 function openQueue() {
   const q = materializeQueue();
   const items = q.map((t, i) => {
@@ -2684,7 +2696,20 @@ function openQueue() {
       '<span class="queue-artist">' + escapeHtml(t.artist || "") + "</span></span></button>" +
       tools + "</div>";
   }).join("");
-  openModal('<h3 class="modal-title">صف پخش</h3>' +
+  const totalSec = q.reduce((sum, t) => sum + durationSecOf(t), 0);
+  const curIdx = currentTrack ? q.findIndex((t) => String(t.id) === String(currentTrack.id)) : -1;
+  let remainSec = curIdx >= 0
+    ? q.slice(curIdx + 1).reduce((sum, t) => sum + durationSecOf(t), 0)
+    : totalSec;
+  if (curIdx >= 0 && Number.isFinite(els.audio.duration) && els.audio.duration > 0) {
+    remainSec += Math.max(0, els.audio.duration - (els.audio.currentTime || 0));
+  } else if (curIdx >= 0) remainSec += durationSecOf(q[curIdx]);
+  const summary = q.length
+    ? '<p class="modal-text queue-summary">' + faNum(q.length) + " آهنگ" +
+      (totalSec ? " • مدت کل " + faDuration(totalSec) : "") +
+      (curIdx >= 0 && remainSec ? " • باقی‌مانده " + faDuration(remainSec) : "") + "</p>"
+    : "";
+  openModal('<h3 class="modal-title">صف پخش</h3>' + summary +
     '<div class="modal-actions queue-actions">' +
     (q.length ? '<button class="pill-btn" id="queueSavePlaylist" type="button">ذخیره پلی‌لیست</button>' : "") +
     (q.length > 1 ? '<button class="pill-btn secondary" id="queueClear" type="button">پاک کردن صف</button>' : "") +
