@@ -326,6 +326,24 @@ function refreshCoverPreview() {
 }
 
 fields.cover.addEventListener("input", refreshCoverPreview);
+/* live card preview: exactly what listeners will see (cover, title, artist) */
+function refreshCardPreview() {
+  const titleEl = document.getElementById("cardPreviewTitle");
+  if (!titleEl) return;
+  titleEl.textContent = fields.title.value.trim() || "عنوان آهنگ";
+  document.getElementById("cardPreviewArtist").textContent = fields.artist.value.trim() || "خواننده";
+  const coverValue = fields.cover.value.trim();
+  const img = document.getElementById("cardPreviewCover");
+  img.onerror = () => { img.onerror = null; img.src = "../assets/default-cover.svg"; };
+  img.src = coverValue ? coverSrc(coverValue) : "../assets/default-cover.svg";
+  const badge = document.getElementById("cardPreviewBadge");
+  const status = fields.status.value;
+  badge.textContent = status === "published" ? "منتشرشده" : status === "incomplete" ? "اطلاعات ناقص" : "پیش‌نویس";
+  badge.classList.toggle("is-published", status === "published");
+}
+[fields.title, fields.artist, fields.cover].forEach((f) => f.addEventListener("input", refreshCardPreview));
+fields.status.addEventListener("change", refreshCardPreview);
+refreshCardPreview();
 els.coverPreview.addEventListener("error", () => els.coverPreview.classList.remove("visible"));
 
 els.coverFile.addEventListener("change", async () => {
@@ -337,6 +355,7 @@ els.coverFile.addEventListener("change", async () => {
     const path = await uploadCover(file);
     fields.cover.value = path;
     refreshCoverPreview();
+    refreshCardPreview();
     showNotice("success", "کاور آپلود شد: " + path);
   } catch (err) {
     showNotice("error", "آپلود کاور ناموفق بود: " + err.message);
@@ -357,6 +376,7 @@ function resetForm() {
   els.saveBtn.textContent = "ذخیره آهنگ";
   els.cancelEditBtn.classList.add("hidden");
   refreshCoverPreview();
+  refreshCardPreview();
 }
 
 els.cancelEditBtn.addEventListener("click", resetForm);
@@ -382,6 +402,7 @@ function fillForm(track) {
   els.saveBtn.textContent = "ذخیره تغییرات";
   els.cancelEditBtn.classList.remove("hidden");
   refreshCoverPreview();
+  refreshCardPreview();
   document.getElementById("formCard").scrollIntoView({ behavior: "smooth" });
   fields.title.focus();
 }

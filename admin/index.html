@@ -13,7 +13,7 @@
   <meta name="robots" content="noindex, nofollow">
   <title>داشبورد OPEN MEDIA</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
-  <link rel="stylesheet" href="../assets/style.css?v=126">
+  <link rel="stylesheet" href="../assets/style.css?v=127">
   <script>
     (function () {
       var saved = null;
@@ -149,6 +149,18 @@
             </div>
           </div>
 
+          <div class="card-preview-wrap" aria-label="پیش‌نمایش کارت آهنگ">
+            <span class="field-hint">پیش‌نمایش کارت برای کاربر:</span>
+            <div class="card-preview" id="cardPreview">
+              <span class="card-preview-cover"><img id="cardPreviewCover" src="../assets/default-cover.svg" alt=""></span>
+              <span class="card-preview-text">
+                <span class="card-preview-title" id="cardPreviewTitle">عنوان آهنگ</span>
+                <span class="card-preview-artist" id="cardPreviewArtist">خواننده</span>
+              </span>
+              <span class="card-preview-badge" id="cardPreviewBadge">پیش‌نویس</span>
+            </div>
+          </div>
+
           <div class="form-actions">
             <button class="pill-btn" id="saveBtn" type="submit">ذخیره آهنگ</button>
             <button class="pill-btn secondary hidden" id="cancelEditBtn" type="button">لغو ویرایش</button>
@@ -216,6 +228,6 @@
   </div>
 
   <audio id="previewAudio" preload="metadata"></audio>
-  <script src="../assets/admin.js?v=126"></script>
+  <script src="../assets/admin.js?v=127"></script>
 </body>
 </html>
