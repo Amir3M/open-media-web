@@ -783,6 +783,15 @@ function renderArtistTools() {
     : '<span class="artist-initial">' + escapeHtml(activeArtist.charAt(0)) + "</span>";
   const followed = isFollowedArtist(activeArtist);
   const genres = [...new Set(tracks.map((t) => String(t.genre || "").trim()).filter(Boolean))];
+  const families = new Set(genres.map((g) => genreFamily(g)).filter((f) => f >= 0));
+  const similarArtists = [...new Set(allTracks
+    .filter((t) => {
+      const a = String(t.artist || "").trim();
+      if (!a || a === activeArtist) return false;
+      const g = String(t.genre || "").trim();
+      return genres.includes(g) || (g && families.has(genreFamily(g)));
+    })
+    .map((t) => String(t.artist).trim()))].slice(0, 6);
   box.classList.remove("hidden");
   box.innerHTML =
     '<span class="artist-hero-avatar">' + avatar + "</span>" +
@@ -794,7 +803,12 @@ function renderArtistTools() {
     '<button class="pill-btn secondary" id="artistShuffle" type="button">' + ICONS.shuffle + "تصادفی</button>" +
     '<button class="artist-follow' + (followed ? " is-on" : "") + '" id="artistFollow" type="button" aria-pressed="' + followed + '">' +
     (followed ? ICONS.check + "دنبال می‌کنی" : "دنبال کن") + "</button>" +
-    '<button class="pill-btn secondary" id="artistClear" type="button">همه آهنگ‌ها</button></span>';
+    '<button class="pill-btn secondary" id="artistClear" type="button">همه آهنگ‌ها</button></span>' +
+    (similarArtists.length
+      ? '<span class="similar-artists"><span class="similar-artists-label">خواننده‌های مشابه:</span>' +
+        similarArtists.map((a) => '<button class="similar-artist-chip" type="button" data-similar-artist="' +
+          escapeHtml(a) + '">' + escapeHtml(a) + "</button>").join("") + "</span>"
+      : "");
   document.getElementById("artistPlayAll").addEventListener("click", () => {
     playList(visibleTracks().length ? visibleTracks() : tracks, false);
   });
@@ -803,6 +817,14 @@ function renderArtistTools() {
     showToast("پخش تصادفی " + activeArtist);
   });
   document.getElementById("artistFollow").addEventListener("click", () => toggleFollowArtist(activeArtist));
+  box.querySelectorAll("[data-similar-artist]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activeArtist = btn.getAttribute("data-similar-artist");
+      activeGenre = "";
+      renderGenreFilter(); renderPlaylists(); renderTracks();
+      document.getElementById("sectionTitle").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  });
   document.getElementById("artistClear").addEventListener("click", () => {
     activeArtist = "";
     renderGenreFilter(); renderPlaylists(); renderTracks();

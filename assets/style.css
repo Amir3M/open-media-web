@@ -1720,3 +1720,10 @@ body.no-scroll { overflow: hidden; }
 /* ---------- v65: resume progress in recent ---------- */
 .recent-progress { display:block; height:4px; border-radius:999px; background:var(--surface-2); overflow:hidden; margin-top:2px; }
 .recent-progress > span { display:block; height:100%; background:var(--accent); border-radius:999px; }
+
+/* ---------- v67: similar artists ---------- */
+.similar-artists { flex-basis:100%; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.similar-artists-label { color:var(--muted); font-size:.88rem; font-weight:700; }
+.similar-artist-chip { min-height:38px; padding:6px 16px; border-radius:999px; background:var(--surface-2); color:var(--text); font-weight:700; font-size:.88rem; unicode-bidi:plaintext; }
+.similar-artist-chip:hover { color:var(--accent); }
+.section-title, .artist-hero { scroll-margin-top: 150px; }
