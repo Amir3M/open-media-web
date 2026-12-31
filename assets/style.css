@@ -2244,3 +2244,6 @@ body.has-player .to-top{bottom:calc(env(safe-area-inset-bottom,0px) + 118px)}
 
 /* v195 search tools total */
 .search-total{align-self:center;color:var(--muted);font-size:.88rem;font-weight:600}
+
+/* v200 playlist note */
+.playlist-note{flex-basis:100%;margin:2px 0 0;color:var(--muted);font-size:.92rem;line-height:1.8}

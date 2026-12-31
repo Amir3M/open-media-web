@@ -306,10 +306,10 @@ if (modal) {
   });
 }
 
-function promptPlaylistName(title, initial, onSave) {
+function promptPlaylistName(title, initial, onSave, opts) {
   openModal(
     '<h3 class="modal-title">' + escapeHtml(title) + "</h3>" +
-    '<input class="modal-input" id="modalInput" type="text" maxlength="60" placeholder="اسم پلی‌لیست" value="' + escapeHtml(initial || "") + '">' +
+    '<input class="modal-input" id="modalInput" type="text" maxlength="' + ((opts && opts.maxLength) || 60) + '" placeholder="' + escapeHtml((opts && opts.placeholder) || "اسم پلی‌لیست") + '" value="' + escapeHtml(initial || "") + '">' +
     '<div class="modal-actions">' +
     '<button class="pill-btn secondary" id="modalCancel" type="button">انصراف</button>' +
     '<button class="pill-btn" id="modalSave" type="button">ذخیره</button></div>'
@@ -317,7 +317,7 @@ function promptPlaylistName(title, initial, onSave) {
   const input = document.getElementById("modalInput");
   const save = () => {
     const name = input.value.trim();
-    if (!name) { input.focus(); return; }
+    if (!name && !(opts && opts.allowEmpty)) { input.focus(); return; }
     closeModal();
     onSave(name);
   };
@@ -401,6 +401,8 @@ function renderPlaylistTools() {
     '<button class="pill-btn" id="plPlayAll" type="button">' + ICONS.play + "پخش پلی‌لیست</button>" +
     '<button class="pill-btn secondary" id="plShuffle" type="button">' + ICONS.shuffle + "تصادفی</button>" +
     '<button class="pill-btn secondary" id="plRename" type="button">تغییر اسم</button>' +
+    '<button class="pill-btn secondary" id="plNote" type="button">' + (playlist.note ? "ویرایش یادداشت" : "افزودن یادداشت") + "</button>" +
+    (playlist.note ? '<p class="playlist-note">' + escapeHtml(playlist.note) + "</p>" : "") +
     '<button class="pill-btn secondary" id="plDuplicate" type="button">تکثیر</button>' +
     '<button class="pill-btn secondary" id="plShare" type="button">' + ICONS.share + "اشتراک‌گذاری</button>" +
     '<button class="pill-btn secondary" id="plCopyList" type="button">کپی فهرست</button>' +
@@ -433,9 +435,18 @@ function renderPlaylistTools() {
       renderTracks();
     });
   });
+  document.getElementById("plNote").addEventListener("click", () => {
+    promptPlaylistName("یادداشت پلی‌لیست", playlist.note || "", (note) => {
+      playlist.note = note;
+      savePlaylists();
+      renderPlaylistTools();
+      showToast(note ? "یادداشت پلی‌لیست ذخیره شد" : "یادداشت پلی‌لیست پاک شد");
+    }, { allowEmpty: true, maxLength: 140, placeholder: "مثلاً برای رانندگی شبانه" });
+  });
   document.getElementById("plDuplicate").addEventListener("click", () => {
     const copy = createPlaylist(playlist.name + " (کپی)");
     copy.trackIds = playlist.trackIds.slice();
+    copy.note = playlist.note || "";
     savePlaylists();
     activeGenre = PLAYLIST_PREFIX + copy.id;
     renderGenreFilter();
