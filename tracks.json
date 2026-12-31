@@ -1,1 +1,23 @@
-{"tracks":[]}
+{
+  "tracks": [
+    {
+      "id": "myaz4trsy2zph",
+      "createdAt": "2026-12-31T02:58:03.063Z",
+      "title": "زخم خاطره ها",
+      "artist": "رضا بهرام",
+      "album": "",
+      "genre": "",
+      "language": "",
+      "duration": "",
+      "releaseDate": "",
+      "quality": "",
+      "description": "",
+      "cover": "",
+      "source": "",
+      "sourceUrl": "رز موزیک",
+      "streamUrl": "https://dl.rozmusic.com/Music/1405/09/28/Reza%20Bahram%20-%20Zakhme%20Khatereha.mp3",
+      "status": "draft",
+      "updatedAt": "2026-12-31T02:58:03.063Z"
+    }
+  ]
+}
