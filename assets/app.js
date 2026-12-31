@@ -3491,6 +3491,7 @@ function openQueue() {
   openModal('<h3 class="modal-title">صف پخش</h3>' + summary +
     '<div class="modal-actions queue-actions">' +
     (q.length ? '<button class="pill-btn" id="queueSavePlaylist" type="button">ذخیره پلی‌لیست</button>' : "") +
+    (q.length > 2 ? '<button class="pill-btn secondary" id="queueShuffle" type="button">بر زدن صف</button>' : "") +
     (q.length > 1 ? '<button class="pill-btn secondary" id="queueClear" type="button">پاک کردن صف</button>' : "") +
     '<button class="pill-btn secondary" id="modalCancel" type="button">بستن</button></div>' +
     (items || '<p class="modal-text">صف خالی است.</p>'));
@@ -3527,6 +3528,19 @@ function openQueue() {
       renderPlaylists();
       showToast("پلی‌لیست «" + name + "» با " + faNum(ids.length) + " آهنگ ساخته شد");
     });
+  });
+  const shuffleQueueBtn = document.getElementById("queueShuffle");
+  if (shuffleQueueBtn) shuffleQueueBtn.addEventListener("click", () => {
+    /* shuffle only what is still ahead; current track and history stay put */
+    const start = curIdx >= 0 ? curIdx + 1 : 0;
+    const tail = queueIds.slice(start);
+    for (let i = tail.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = tail[i]; tail[i] = tail[j]; tail[j] = tmp;
+    }
+    queueIds = queueIds.slice(0, start).concat(tail);
+    openQueue();
+    showToast("صف بر زده شد");
   });
   const clearBtn = document.getElementById("queueClear");
   if (clearBtn) clearBtn.addEventListener("click", () => {
