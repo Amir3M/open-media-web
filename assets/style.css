@@ -2304,3 +2304,5 @@ body::after {
   backdrop-filter: blur(16px) saturate(1.4);
   border: 1px solid var(--glass-border) !important;
 }
+
+.to-top { bottom: calc(215px + env(safe-area-inset-bottom, 0px)) !important; }
