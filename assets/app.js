@@ -340,6 +340,7 @@ function renderPlaylistTools() {
     '<button class="pill-btn secondary" id="plShuffle" type="button">' + ICONS.shuffle + "تصادفی</button>" +
     '<button class="pill-btn secondary" id="plRename" type="button">تغییر اسم</button>' +
     '<button class="pill-btn secondary" id="plDuplicate" type="button">تکثیر</button>' +
+    '<button class="pill-btn secondary" id="plShare" type="button">' + ICONS.share + "اشتراک‌گذاری</button>" +
     '<button class="pill-btn danger" id="plDelete" type="button">حذف پلی‌لیست</button>';
   document.getElementById("plPlayAll").addEventListener("click", () => {
     const tracks = playlistTracks(playlist);
@@ -368,6 +369,17 @@ function renderPlaylistTools() {
     renderPlaylists();
     renderTracks();
     showToast("پلی‌لیست تکثیر شد");
+  });
+  document.getElementById("plShare").addEventListener("click", () => {
+    const ids = playlistTracks(playlist).map((t) => t.id).join(",");
+    if (!ids) { showToast("پلی‌لیست خالی را نمی‌شود به اشتراک گذاشت"); return; }
+    const url = location.origin + location.pathname + "?shared=" +
+      encodeURIComponent(playlist.name) + "|" + encodeURIComponent(ids);
+    if (navigator.share) {
+      navigator.share({ title: playlist.name, text: "پلی‌لیست «" + playlist.name + "» در OPEN MEDIA", url }).catch(() => {});
+    } else if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(() => showToast("لینک پلی‌لیست کپی شد")).catch(() => showToast(url));
+    } else showToast(url);
   });
   document.getElementById("plDelete").addEventListener("click", () => {
     openModal(
@@ -1202,6 +1214,32 @@ async function loadCatalog() {
       renderTracks();
     } else if (view === "shuffle" && allTracks.length) {
       playList(allTracks, true);
+    }
+    const shared = params.get("shared");
+    if (shared && shared.includes("|")) {
+      const [rawName, rawIds] = shared.split("|");
+      const ids = (rawIds || "").split(",").filter((id) =>
+        allTracks.some((t) => String(t.id) === id));
+      if (ids.length) {
+        const name = (rawName || "پلی‌لیست اشتراکی").slice(0, 60);
+        openModal(
+          '<h3 class="modal-title">پلی‌لیست «' + escapeHtml(name) + "»</h3>" +
+          '<p class="modal-text">' + faNum(ids.length) + " آهنگ دارد. به پلی‌لیست‌هایت اضافه شود؟</p>" +
+          '<div class="modal-actions">' +
+          '<button class="pill-btn secondary" id="modalCancel" type="button">نه</button>' +
+          '<button class="pill-btn" id="sharedImport" type="button">اضافه کن</button></div>'
+        );
+        document.getElementById("modalCancel").addEventListener("click", closeModal);
+        document.getElementById("sharedImport").addEventListener("click", () => {
+          const copy = createPlaylist(name);
+          copy.trackIds = ids.slice();
+          savePlaylists();
+          activeGenre = PLAYLIST_PREFIX + copy.id;
+          closeModal();
+          renderGenreFilter(); renderPlaylists(); renderTracks();
+          showToast("پلی‌لیست «" + name + "» اضافه شد");
+        });
+      }
     }
     const wanted = params.get("track");
     if (wanted) {
