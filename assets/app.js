@@ -64,6 +64,7 @@ const els = {
 let allTracks = [];
 let activeGenre = "";
 let activeArtist = "";
+let activeAlbum = "";
 let sortMode = "catalog";
 try { const sm = localStorage.getItem("om-sort"); if (["catalog","new","old","title","artist","short","long"].includes(sm)) sortMode = sm; } catch (e) {}
 let currentTrack = null;
@@ -642,6 +643,7 @@ function importBackup(file) {
     try { localStorage.setItem("om-followed-artists", JSON.stringify(Array.from(followedArtists))); } catch (e) { /* ignore */ }
     renderGenreFilter();
     renderArtists();
+    renderAlbums();
     renderPlaylists();
     renderStats();
     renderForYou();
@@ -1402,6 +1404,7 @@ function visibleTracks() {
         .some((field) => normalizeText(field).includes(query));
     }
     if (activeArtist && String(t.artist || "").trim() !== activeArtist) return false;
+    if (activeAlbum && String(t.album || "").trim() !== activeAlbum) return false;
     if (activeGenre === FAV_FILTER && !favorites.has(String(t.id))) return false;
     if (activeGenre === FOLLOW_FILTER && !isFollowedArtist(t.artist)) return false;
     if (activeGenre && activeGenre !== FAV_FILTER && activeGenre !== FOLLOW_FILTER && String(t.genre || "").trim() !== activeGenre) return false;
@@ -1444,6 +1447,48 @@ function visibleTracks() {
   return filtered;
 }
 
+function renderAlbums() {
+  const section = document.getElementById("albumSection");
+  const row = document.getElementById("albumRow");
+  if (!section || !row) return;
+  const albums = new Map();
+  allTracks.forEach((t) => {
+    const name = String(t.album || "").trim();
+    if (!name) return;
+    if (!albums.has(name)) albums.set(name, []);
+    albums.get(name).push(t);
+  });
+  if (!albums.size) { section.classList.add("hidden"); row.innerHTML = ""; activeAlbum = ""; return; }
+  section.classList.remove("hidden");
+  row.innerHTML = Array.from(albums.entries()).map(([name, tracks]) => {
+    const sample = tracks.find((t) => t.cover) || tracks[0];
+    const artist = String(tracks[0].artist || "").trim();
+    return '<div class="genre-card' + (activeAlbum === name ? " is-active" : "") + '">' +
+      '<button class="genre-card-main" type="button" data-album-card="' + escapeHtml(name) +
+      '" aria-pressed="' + (activeAlbum === name) + '">' +
+      coverHtml(sample, "genre-card-cover") +
+      '<span class="genre-card-name">' + escapeHtml(name) + "</span>" +
+      '<span class="genre-card-count">' + escapeHtml(artist) + " • " + faNum(tracks.length) + " آهنگ</span></button>" +
+      '<button class="genre-card-play" type="button" data-album-play="' + escapeHtml(name) +
+      '" aria-label="پخش آلبوم ' + escapeHtml(name) + '">' + ICONS.play + "</button></div>";
+  }).join("");
+  row.querySelectorAll("[data-album-card]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const name = btn.getAttribute("data-album-card") || "";
+      activeAlbum = activeAlbum === name ? "" : name;
+      activeArtist = ""; activeGenre = "";
+      renderAlbums(); renderGenreFilter(); renderPlaylists(); renderTracks();
+      document.getElementById("sectionTitle").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  });
+  row.querySelectorAll("[data-album-play]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const name = btn.getAttribute("data-album-play") || "";
+      const tracks = albums.get(name) || [];
+      if (tracks.length) { playList(tracks, false); showToast("آلبوم " + name + " شروع شد"); }
+    });
+  });
+}
 function renderArtists() {
   const row = document.getElementById("artistRow");
   if (!row) return;
@@ -1491,7 +1536,9 @@ function renderTracks() {
   const visible = visibleTracks();
   if (els.sectionTitle) {
     const query = els.search ? els.search.value.trim() : "";
-    els.sectionTitle.textContent = activeArtist && !query
+    els.sectionTitle.textContent = activeAlbum && !query
+      ? "آلبوم " + activeAlbum
+      : activeArtist && !query
       ? "آهنگ‌های " + activeArtist
       : query
       ? "نتایج جست‌وجو (" + visible.length.toLocaleString("fa-IR") + ")"
@@ -1609,6 +1656,7 @@ async function loadCatalog() {
     allTracks = tracks.filter((t) => t && t.status === "published" && t.streamUrl);
     renderGenreFilter();
     renderArtists();
+    renderAlbums();
     renderPlaylists();
     renderNewest();
     renderRecent();

@@ -1822,7 +1822,7 @@ body.no-scroll { overflow: hidden; }
 .genre-card.is-active { border-color: var(--accent); background: var(--surface-2); }
 .genre-card-cover { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 14px; display: block; margin-bottom: 8px; }
 .genre-card-name { font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.genre-card-count { color: var(--muted); font-size: 0.82rem; }
+.genre-card-count { color: var(--muted); font-size: 0.82rem; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 104px; }
 
 /* ---------- admin dashboard refresh ---------- */
 .admin-badge {
