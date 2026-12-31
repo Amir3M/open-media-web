@@ -1,4 +1,4 @@
-const CACHE = "open-media-v41";
+const CACHE = "open-media-v42";
 const SHELL = [
   "./",
   "./index.html",

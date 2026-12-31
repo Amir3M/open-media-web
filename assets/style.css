@@ -1584,3 +1584,29 @@ input[type="range"]::-moz-range-thumb {
 .site-header .header-bar { min-height: 0; padding: 14px 18px; }
 .site-header .logo { font-size: 1.05rem; }
 .site-header .logo-mark { width: 40px; height: 40px; }
+
+
+/* ---------- v42: artist view header ---------- */
+.artist-hero {
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  padding: 16px; margin: -4px 0 16px;
+  background: var(--surface); border: 1px solid var(--glass-border); border-radius: 22px;
+}
+.artist-hero.hidden { display: none; }
+.artist-hero-avatar {
+  width: 64px; height: 64px; flex: none; border-radius: 50%; overflow: hidden;
+  display: grid; place-items: center; background: var(--surface-2);
+  border: 2px solid var(--accent);
+}
+.artist-hero-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.artist-initial { line-height: 1; }
+.artist-hero-text { flex: 1 1 140px; min-width: 0; display: grid; gap: 2px; }
+.artist-hero-name { font-size: 1.2rem; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.artist-hero-sub { color: var(--muted); font-size: 0.88rem; }
+.artist-hero-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.artist-hero-actions .pill-btn { min-height: 44px; padding: 7px 18px; font-size: 0.9rem; }
+.artist-hero-actions .artist-follow { min-height: 44px; padding: 7px 16px; font-size: 0.88rem; }
+@media (max-width: 640px) {
+  .artist-hero-actions { flex-basis: 100%; }
+  .artist-hero-actions .pill-btn, .artist-hero-actions .artist-follow { flex: 1 1 auto; justify-content: center; }
+}

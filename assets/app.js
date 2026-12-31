@@ -58,6 +58,7 @@ const els = {
 
 let allTracks = [];
 let activeGenre = "";
+let activeArtist = "";
 let sortMode = "catalog";
 try { const sm = localStorage.getItem("om-sort"); if (["catalog","new","old","title","artist"].includes(sm)) sortMode = sm; } catch (e) {}
 let currentTrack = null;
@@ -270,6 +271,7 @@ function renderPlaylists() {
     btn.addEventListener("click", () => {
       const value = PLAYLIST_PREFIX + btn.getAttribute("data-playlist");
       activeGenre = activeGenre === value ? "" : value;
+      activeArtist = "";
       renderGenreFilter();
       renderPlaylists();
       renderTracks();
@@ -543,6 +545,52 @@ function restoreLastTrack() {
   renderTracks();
 }
 
+
+/* ---------- artist view (exact filter + header) ---------- */
+function renderArtistTools() {
+  const box = document.getElementById("artistTools");
+  if (!box) return;
+  if (!activeArtist) {
+    box.classList.add("hidden");
+    box.innerHTML = "";
+    return;
+  }
+  const tracks = allTracks.filter((t) => String(t.artist || "").trim() === activeArtist);
+  if (!tracks.length) { activeArtist = ""; box.classList.add("hidden"); box.innerHTML = ""; return; }
+  const withCover = tracks.find((t) => t.cover);
+  const avatar = withCover
+    ? '<img src="' + escapeHtml(withCover.cover) + '" alt="" loading="lazy" onerror="this.outerHTML=\'<span class=&quot;artist-initial&quot;>' + escapeHtml(activeArtist.charAt(0)) + '</span>\'">'
+    : '<span class="artist-initial">' + escapeHtml(activeArtist.charAt(0)) + "</span>";
+  const followed = isFollowedArtist(activeArtist);
+  const genres = [...new Set(tracks.map((t) => String(t.genre || "").trim()).filter(Boolean))];
+  box.classList.remove("hidden");
+  box.innerHTML =
+    '<span class="artist-hero-avatar">' + avatar + "</span>" +
+    '<span class="artist-hero-text"><span class="artist-hero-name">' + escapeHtml(activeArtist) + "</span>" +
+    '<span class="artist-hero-sub">' + faNum(tracks.length) + " آهنگ" +
+    (genres.length ? " · " + escapeHtml(genres.slice(0, 3).join("، ")) : "") + "</span></span>" +
+    '<span class="artist-hero-actions">' +
+    '<button class="pill-btn" id="artistPlayAll" type="button">' + ICONS.play + "پخش همه</button>" +
+    '<button class="pill-btn secondary" id="artistShuffle" type="button">' + ICONS.shuffle + "تصادفی</button>" +
+    '<button class="artist-follow' + (followed ? " is-on" : "") + '" id="artistFollow" type="button" aria-pressed="' + followed + '">' +
+    (followed ? ICONS.check + "دنبال می‌کنی" : "دنبال کن") + "</button>" +
+    '<button class="pill-btn secondary" id="artistClear" type="button">همه آهنگ‌ها</button></span>';
+  document.getElementById("artistPlayAll").addEventListener("click", () => {
+    if (shuffleOn) els.shuffleBtn.click();
+    playTrack(visibleTracks()[0] || tracks[0]);
+  });
+  document.getElementById("artistShuffle").addEventListener("click", () => {
+    if (!shuffleOn) els.shuffleBtn.click();
+    playTrack(tracks[Math.floor(Math.random() * tracks.length)]);
+    showToast("پخش تصادفی " + activeArtist);
+  });
+  document.getElementById("artistFollow").addEventListener("click", () => toggleFollowArtist(activeArtist));
+  document.getElementById("artistClear").addEventListener("click", () => {
+    activeArtist = "";
+    renderGenreFilter(); renderPlaylists(); renderTracks();
+  });
+}
+
 /* ---------- genre radio ---------- */
 function renderGenreTools() {
   const tools = document.getElementById("genreTools");
@@ -672,6 +720,7 @@ function renderGenreFilter() {
   els.genreFilter.querySelectorAll("[data-genre]").forEach((btn) => {
     btn.addEventListener("click", () => {
       activeGenre = btn.getAttribute("data-genre") || "";
+      activeArtist = "";
       renderGenreFilter();
       renderPlaylists();
       renderTracks();
@@ -701,6 +750,7 @@ function visibleTracks() {
       return [t.title, t.artist, t.genre, t.source]
         .some((field) => normalizeText(field).includes(query));
     }
+    if (activeArtist && String(t.artist || "").trim() !== activeArtist) return false;
     if (activeGenre === FAV_FILTER && !favorites.has(String(t.id))) return false;
     if (activeGenre === FOLLOW_FILTER && !isFollowedArtist(t.artist)) return false;
     if (activeGenre && activeGenre !== FAV_FILTER && activeGenre !== FOLLOW_FILTER && String(t.genre || "").trim() !== activeGenre) return false;
@@ -740,11 +790,17 @@ function renderArtists() {
   }).join("");
   row.querySelectorAll("[data-artist]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      if (els.search) {
-        els.search.value = btn.getAttribute("data-artist");
-        els.search.dispatchEvent(new Event("input", { bubbles: true }));
+      const name = btn.getAttribute("data-artist") || "";
+      activeArtist = activeArtist === name ? "" : name;
+      if (activeArtist) {
+        activeGenre = "";
+        if (els.search) els.search.value = "";
+        if (els.searchClear) els.searchClear.classList.add("hidden");
       }
-      document.getElementById("trackGrid").scrollIntoView({ behavior: "smooth" });
+      renderGenreFilter();
+      renderPlaylists();
+      renderTracks();
+      document.getElementById("sectionTitle").scrollIntoView({ behavior: "smooth", block: "start" });
     });
   });
   row.querySelectorAll("[data-follow]").forEach((btn) => {
@@ -754,10 +810,13 @@ function renderArtists() {
 
 function renderTracks() {
   renderGenreTools();
+  renderArtistTools();
   const visible = visibleTracks();
   if (els.sectionTitle) {
     const query = els.search ? els.search.value.trim() : "";
-    els.sectionTitle.textContent = query
+    els.sectionTitle.textContent = activeArtist && !query
+      ? "آهنگ‌های " + activeArtist
+      : query
       ? "نتایج جست‌وجو (" + visible.length.toLocaleString("fa-IR") + ")"
       : activeGenre === FAV_FILTER
         ? "علاقه‌مندی‌ها"
@@ -803,9 +862,6 @@ function renderTracks() {
       "<div>" +
       '<div class="track-title">' + escapeHtml(t.title) + "</div>" +
       '<div class="track-artist">' + escapeHtml(t.artist || "") + "</div>" +
-      "</div>" +
-      '<div class="track-meta">' +
-      (t.quality ? '<span class="chip">' + escapeHtml(t.quality) + "</span>" : "") +
       "</div>" +
       '<button class="card-play" type="button" data-play="' + escapeHtml(t.id) + '">' +
       (isPlaying ? ICONS.pause + "مکث" : ICONS.play + "پخش") +
