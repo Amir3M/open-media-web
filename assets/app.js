@@ -1166,6 +1166,7 @@ function renderRecent() {
   }
   section.classList.remove("hidden");
   row.innerHTML = tracks.map((t) =>
+    '<span class="recent-wrap">' +
     '<button class="playlist-card" type="button" data-recent="' + escapeHtml(t.id) + '">' +
     '<span class="playlist-cover">' +
     (t.cover
@@ -1177,8 +1178,28 @@ function renderRecent() {
         Math.min(100, Math.round((savedPosition(t.id) / trackPositions[String(t.id)].d) * 100)) + '%"></span></span>'
       : "") +
     '<span class="playlist-name">' + escapeHtml(t.title) + "</span>" +
-    '<span class="playlist-count">' + escapeHtml(t.artist || "") + "</span></button>"
+    '<span class="playlist-count">' + escapeHtml(t.artist || "") + "</span></button>" +
+    '<button class="recent-remove" type="button" data-recent-remove="' + escapeHtml(t.id) +
+    '" aria-label="حذف از اخیراً گوش دادی"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></span>'
   ).join("");
+  row.querySelectorAll("[data-recent-remove]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = btn.getAttribute("data-recent-remove");
+      const index = recentIds.indexOf(id);
+      if (index === -1) return;
+      recentIds.splice(index, 1);
+      try { localStorage.setItem("om-recent", JSON.stringify(recentIds)); } catch (e) { /* ignore */ }
+      renderRecent();
+      showToast("از اخیراً گوش دادی حذف شد", {
+        label: "برگردان",
+        fn: () => {
+          recentIds.splice(Math.min(index, recentIds.length), 0, id);
+          try { localStorage.setItem("om-recent", JSON.stringify(recentIds)); } catch (e) { /* ignore */ }
+          renderRecent();
+        },
+      });
+    });
+  });
   row.querySelectorAll("[data-recent]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const track = allTracks.find((t) => String(t.id) === btn.getAttribute("data-recent"));
