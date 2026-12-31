@@ -748,6 +748,44 @@ function renderRecent() {
   });
 }
 
+function newestTracks() {
+  return allTracks.slice().sort((a, b) =>
+    String(b.createdAt || "").localeCompare(String(a.createdAt || ""))).slice(0, 10);
+}
+function renderNewest() {
+  const section = document.getElementById("newSection");
+  const row = document.getElementById("newRow");
+  if (!section || !row) return;
+  const tracks = newestTracks();
+  if (tracks.length < 3) {
+    section.classList.add("hidden");
+    row.innerHTML = "";
+    return;
+  }
+  section.classList.remove("hidden");
+  row.innerHTML = tracks.map((t) =>
+    '<button class="playlist-card" type="button" data-new="' + escapeHtml(t.id) + '">' +
+    '<span class="playlist-cover">' +
+    (t.cover
+      ? '<img src="' + escapeHtml(t.cover) + '" alt="" loading="lazy" onerror="this.src=\'assets/default-cover.svg\'">'
+      : '<img src="assets/default-cover.svg" alt="" loading="lazy">') +
+    "</span>" +
+    '<span class="playlist-name">' + escapeHtml(t.title) + "</span>" +
+    '<span class="playlist-count">' + escapeHtml(t.artist || "") + "</span></button>"
+  ).join("");
+  row.querySelectorAll("[data-new]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const list = newestTracks();
+      const track = list.find((t) => String(t.id) === btn.getAttribute("data-new"));
+      if (!track) return;
+      queueIds = list.map((t) => t.id);
+      playTrack(track, { keepQueue: true });
+    });
+  });
+  const playBtn = document.getElementById("playNewBtn");
+  if (playBtn) playBtn.onclick = () => playList(newestTracks(), false);
+}
+
 let lastSaveAt = 0;
 function saveLastPosition() {
   if (!currentTrack) return;
@@ -1252,6 +1290,7 @@ async function loadCatalog() {
     renderGenreFilter();
     renderArtists();
     renderPlaylists();
+    renderNewest();
     renderRecent();
     renderStats();
     renderForYou();
