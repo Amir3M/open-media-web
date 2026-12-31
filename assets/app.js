@@ -3131,6 +3131,12 @@ sheet.addEventListener("click", (e) => { if (e.target === sheet) closeSheet(); }
   });
 })();
 function focusSearch() {
+  const row = document.getElementById("searchRow");
+  if (row) row.classList.remove("hidden");
+  const toggle = document.getElementById("searchToggle");
+  if (toggle) toggle.setAttribute("aria-expanded", "true");
+  const bar = document.querySelector(".topbar");
+  if (bar) bar.classList.add("search-open");
   if (els.search) { els.search.focus(); els.search.select(); }
 }
 function clearSearch() {
@@ -3434,6 +3440,10 @@ document.addEventListener("keydown", (e) => {
     if (!sheet.classList.contains("hidden") && sheetTrack) openSheet(sheetTrack);
   } else if (key === "q") {
     openQueue();
+  } else if (key === "t") {
+    els.sleepBtn.click();
+    showToast(sleepMinutes === -1 ? "تایمر خواب: پایان این آهنگ"
+      : sleepMinutes > 0 ? "تایمر خواب: " + faNum(sleepMinutes) + " دقیقه" : "تایمر خواب خاموش شد");
   } else if (key === "arrowup" || key === "arrowdown") {
     e.preventDefault();
     const delta = key === "arrowup" ? 0.1 : -0.1;
@@ -3465,7 +3475,7 @@ function openShortcutsHelp() {
     ["Space", "پخش / مکث"], ["← / →", "۱۰ ثانیه جلو / عقب"],
     ["N / P", "آهنگ بعدی / قبلی"], ["F", "علاقه‌مندی آهنگ جاری"],
     ["M", "قطع / وصل صدا"], ["↑ / ↓", "کم و زیاد کردن صدا"], ["S", "پخش تصادفی"], ["R", "تکرار"],
-    ["Q", "صف پخش"], ["0 تا 9", "پرش به درصد آهنگ"], ["/", "جست‌وجو"], ["?", "همین راهنما"], ["Esc", "بستن"]
+    ["Q", "صف پخش"], ["T", "تایمر خواب"], ["0 تا 9", "پرش به درصد آهنگ"], ["/", "جست‌وجو"], ["?", "همین راهنما"], ["Esc", "بستن"]
   ].map((r) => '<div class="shortcut-row"><span>' + r[1] + '</span><kbd dir="ltr">' + r[0] + "</kbd></div>").join("");
   openModal('<h3 class="modal-title">میان‌برهای کیبورد</h3>' + rows +
     '<div class="modal-actions"><button class="pill-btn" id="modalCancel" type="button">بستن</button></div>');
