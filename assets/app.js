@@ -2339,6 +2339,20 @@ function updateTabTitle() {
 
 function toggleTrack(track) {
   if (currentTrack && currentTrack.id === track.id && els.audio.src) {
+    if (pendingSeek && String(pendingSeek.id) === String(track.id)) {
+      const at = pendingSeek.at;
+      pendingSeek = null;
+      const applySeek = () => {
+        if (Number.isFinite(els.audio.duration) && at < els.audio.duration - 2) {
+          els.audio.currentTime = at;
+        }
+      };
+      if (els.audio.readyState >= 1) applySeek();
+      else els.audio.addEventListener("loadedmetadata", function onMeta() {
+        els.audio.removeEventListener("loadedmetadata", onMeta);
+        applySeek();
+      });
+    }
     if (els.audio.paused) {
       hidePlayerError();
       const promise = els.audio.play();
