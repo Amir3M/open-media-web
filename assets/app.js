@@ -684,6 +684,11 @@ function exportBackup() {
     followedArtists: Array.from(followedArtists),
     stats: listenStats,
     profile: loadProfile(),
+    settings: Object.assign({}, omSettings),
+    theme: (() => { try { return localStorage.getItem("om-theme") || "dark"; } catch (e) { return "dark"; } })(),
+    textSize,
+    recent: recentIds.slice(),
+    searches: recentSearches.slice(),
   };
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
@@ -736,6 +741,29 @@ function importBackup(file) {
       saveStats(true);
     }
     if (data.profile && typeof data.profile === "object") saveProfile(data.profile);
+    if (data.settings && typeof data.settings === "object") {
+      const settingKeys = { autoplayNext: "om-autoplay-next", resume: "om-resume", dataSaver: "om-data-saver", endlessSimilar: "om-endless-similar", crossfade: "om-crossfade", reduceMotion: "om-reduce-motion", showNew: "om-show-new", showRecent: "om-show-recent", showForYou: "om-show-foryou" };
+      Object.entries(settingKeys).forEach(([key, storageKey]) => {
+        if (typeof data.settings[key] === "boolean") {
+          omSettings[key] = data.settings[key];
+          try { localStorage.setItem(storageKey, omSettings[key] ? "1" : "0"); } catch (e) { /* ignore */ }
+        }
+      });
+      document.documentElement.classList.toggle("reduce-motion", !!omSettings.reduceMotion);
+    }
+    if (["dark", "light", "auto"].includes(data.theme)) applyThemeChoice(data.theme);
+    if (["normal", "large", "xlarge"].includes(data.textSize)) {
+      textSize = data.textSize;
+      try { localStorage.setItem("om-text-size", textSize); } catch (e) { /* ignore */ }
+      applyTextSize();
+    }
+    if (Array.isArray(data.recent)) {
+      data.recent.map(String).reverse().forEach((id) => {
+        if (!recentIds.includes(id)) recentIds.unshift(id);
+      });
+      recentIds = recentIds.slice(0, 20);
+      try { localStorage.setItem("om-recent", JSON.stringify(recentIds)); } catch (e) { /* ignore */ }
+    }
     savePlaylists();
     saveFavorites();
     try { localStorage.setItem("om-followed-artists", JSON.stringify(Array.from(followedArtists))); } catch (e) { /* ignore */ }
@@ -744,6 +772,8 @@ function importBackup(file) {
     renderAlbums();
     renderPlaylists();
     renderStats();
+    renderNewest();
+    renderRecent();
     renderForYou();
     renderTracks();
     showToast("پشتیبان برگردانده شد");
