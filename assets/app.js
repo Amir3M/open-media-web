@@ -910,6 +910,17 @@ function discoverTracks() {
   return pool.map((t) => ({ t, score: Math.random() * 2 + (favGenres.has(String(t.genre || "").trim()) ? 2 : 0) }))
     .sort((a, b) => b.score - a.score).slice(0, 20).map((x) => x.t);
 }
+function topPlayedTracks() {
+  return allTracks
+    .map((t) => ({ t, n: Number(listenStats.plays[String(t.id)]) || 0 }))
+    .filter((x) => x.n > 0)
+    .sort((a, b) => b.n - a.n)
+    .slice(0, 20)
+    .map((x) => x.t);
+}
+function unheardTracks() {
+  return allTracks.filter((t) => !(Number(listenStats.plays[String(t.id)]) > 0));
+}
 function playList(tracks, shuffle) {
   if (!tracks.length) return;
   queueIds = tracks.map((t) => t.id);
@@ -946,12 +957,32 @@ function renderForYou() {
         '<span class="foryou-title">میکس تو</span><span class="foryou-sub">از علاقه‌مندی‌ها و خواننده‌هایت</span></button>' +
         '<button class="foryou-card" id="discoverBtn" type="button">' + ICONS.music +
         '<span class="foryou-title">کشف کن</span><span class="foryou-sub">آهنگ‌هایی که هنوز نشنیدی</span></button>'
+      : "") +
+    (topPlayedTracks().length >= 2
+      ? '<button class="foryou-card" id="smartTopBtn" type="button">' + ICONS.play +
+        '<span class="foryou-title">پرپخش‌ترین‌ها</span><span class="foryou-sub">پلی‌لیست هوشمند · ' +
+        faNum(topPlayedTracks().length) + ' آهنگ</span></button>'
+      : "") +
+    (totalPlays() > 0 && unheardTracks().length
+      ? '<button class="foryou-card" id="smartUnheardBtn" type="button">' + ICONS.music +
+        '<span class="foryou-title">نشنیده‌ها</span><span class="foryou-sub">پلی‌لیست هوشمند · ' +
+        faNum(unheardTracks().length) + ' آهنگ</span></button>'
       : "");
   document.getElementById("dailyBtn").addEventListener("click", () => playTrack(daily));
   const mixBtn = document.getElementById("mixBtn");
   if (mixBtn) mixBtn.addEventListener("click", () => {
     playList(mixTracks(), true);
     showToast("میکس تو شروع شد");
+  });
+  const smartTopBtn = document.getElementById("smartTopBtn");
+  if (smartTopBtn) smartTopBtn.addEventListener("click", () => {
+    playList(topPlayedTracks(), false);
+    showToast("پرپخش‌ترین‌ها شروع شد");
+  });
+  const smartUnheardBtn = document.getElementById("smartUnheardBtn");
+  if (smartUnheardBtn) smartUnheardBtn.addEventListener("click", () => {
+    playList(unheardTracks(), true);
+    showToast("نشنیده‌ها شروع شد");
   });
   const discoverBtn = document.getElementById("discoverBtn");
   if (discoverBtn) discoverBtn.addEventListener("click", () => {
