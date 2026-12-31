@@ -1928,6 +1928,12 @@ if (playAllBtn) playAllBtn.addEventListener("click", () => {
   const first = document.querySelector("[data-play]");
   if (first) first.click();
 });
+const shuffleAllBtn = document.getElementById("shuffleAllBtn");
+if (shuffleAllBtn) shuffleAllBtn.addEventListener("click", () => {
+  const tracks = visibleTracks();
+  if (!tracks.length) { showToast("آهنگی برای پخش نیست"); return; }
+  playList(tracks, true);
+});
 
 /* ---------- now playing sheet ---------- */
 const sheet = document.getElementById("sheet");
