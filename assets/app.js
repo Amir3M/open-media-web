@@ -65,7 +65,7 @@ let allTracks = [];
 let activeGenre = "";
 let activeArtist = "";
 let sortMode = "catalog";
-try { const sm = localStorage.getItem("om-sort"); if (["catalog","new","old","title","artist"].includes(sm)) sortMode = sm; } catch (e) {}
+try { const sm = localStorage.getItem("om-sort"); if (["catalog","new","old","title","artist","short","long"].includes(sm)) sortMode = sm; } catch (e) {}
 let currentTrack = null;
 let seeking = false;
 let queueIds = [];
@@ -1378,6 +1378,32 @@ function visibleTracks() {
   if (sortMode === "title") return filtered.slice().sort((a, b) => String(a.title || "").localeCompare(String(b.title || ""), "fa"));
   if (sortMode === "artist") return filtered.slice().sort((a, b) => String(a.artist || "").localeCompare(String(b.artist || ""), "fa"));
   if (sortMode === "new") return filtered.slice().sort((a, b) => byDate(b, a));
+  const durationSec = (t) => {
+    const parts = String(t.duration || "").split(":").map(Number);
+    if (!parts.length || parts.some((n) => !Number.isFinite(n))) return null;
+    return parts.reduce((sum, n) => sum * 60 + n, 0);
+  };
+  if (sortMode === "short" || sortMode === "long") {
+    const dir = sortMode === "short" ? 1 : -1;
+    return filtered.slice().sort((a, b) => {
+      const da = durationSec(a); const db = durationSec(b);
+      if (da === null && db === null) return 0;
+      if (da === null) return 1;
+      if (db === null) return -1;
+      return (da - db) * dir;
+    });
+  }
+  if (query) {
+    const rank = (t) => {
+      const title = normalizeText(t.title);
+      if (title.startsWith(query)) return 0;
+      if (title.includes(query)) return 1;
+      if (normalizeText(t.artist).includes(query)) return 2;
+      if (normalizeText(t.genre).includes(query)) return 3;
+      return 4;
+    };
+    return filtered.slice().sort((a, b) => rank(a) - rank(b));
+  }
   return filtered;
 }
 
