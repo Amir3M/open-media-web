@@ -3804,6 +3804,7 @@ function openQueue() {
     '<div class="modal-actions queue-actions">' +
     (q.length ? '<button class="pill-btn" id="queueSavePlaylist" type="button">ذخیره پلی‌لیست</button>' : "") +
     (q.length > 2 ? '<button class="pill-btn secondary" id="queueShuffle" type="button">بر زدن صف</button>' : "") +
+    (q.length - Math.max(curIdx + 1, 0) > 1 ? '<button class="pill-btn secondary" id="queueReverse" type="button">برعکس بعدی‌ها</button>' : "") +
     (curIdx > 0 ? '<button class="pill-btn secondary" id="queueClearPlayed" type="button">حذف پخش‌شده‌ها</button>' : "") +
     (q.length > 1 ? '<button class="pill-btn secondary" id="queueClear" type="button">پاک کردن صف</button>' : "") +
     '<button class="pill-btn secondary" id="modalCancel" type="button">بستن</button></div>' +
@@ -3830,6 +3831,15 @@ function openQueue() {
       updateSkipButtons();
       openQueue();
     });
+  });
+  const reverseBtn = document.getElementById("queueReverse");
+  if (reverseBtn) reverseBtn.addEventListener("click", () => {
+    const start = Math.max(curIdx + 1, 0);
+    const upcoming = queueIds.slice(start).reverse();
+    queueIds = queueIds.slice(0, start).concat(upcoming);
+    updateSkipButtons();
+    openQueue();
+    showToast("ترتیب آهنگ‌های بعدی برعکس شد");
   });
   const savePlBtn = document.getElementById("queueSavePlaylist");
   if (savePlBtn) savePlBtn.addEventListener("click", () => {
