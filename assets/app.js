@@ -18,6 +18,7 @@ const ICONS = {
   repeat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>',
   search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>',
   sleep: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5"/><path d="M9 2.5h6"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.5 5 5 10-11"/></svg>',
   heartFilled: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>',
 };
 
@@ -112,6 +113,40 @@ function favoriteCount() {
   return allTracks.filter((t) => favorites.has(String(t.id))).length;
 }
 
+/* ---------- followed artists (on-device) ---------- */
+
+const FOLLOW_FILTER = "__followed";
+let followedArtists = new Set();
+try {
+  const savedFollowed = JSON.parse(localStorage.getItem("om-followed-artists") || "[]");
+  if (Array.isArray(savedFollowed)) followedArtists = new Set(savedFollowed.map(String));
+} catch (e) { /* ignore */ }
+
+function isFollowedArtist(name) {
+  return followedArtists.has(String(name || "").trim());
+}
+
+function followedTrackCount() {
+  return allTracks.filter((t) => isFollowedArtist(t.artist)).length;
+}
+
+function toggleFollowArtist(name) {
+  const key = String(name || "").trim();
+  if (!key) return;
+  if (followedArtists.has(key)) {
+    followedArtists.delete(key);
+  } else {
+    followedArtists.add(key);
+    if (navigator.storage && navigator.storage.persist) {
+      navigator.storage.persist().catch(() => {});
+    }
+  }
+  try { localStorage.setItem("om-followed-artists", JSON.stringify(Array.from(followedArtists))); } catch (e) { /* ignore */ }
+  renderGenreFilter();
+  renderArtists();
+  renderTracks();
+}
+
 /* ---------- theme ---------- */
 
 function renderThemeIcon() {
@@ -185,7 +220,7 @@ function renderGenreFilter() {
     activeGenre = "";
     return;
   }
-  if (activeGenre && activeGenre !== FAV_FILTER && !counts.has(activeGenre)) activeGenre = "";
+  if (activeGenre && activeGenre !== FAV_FILTER && activeGenre !== FOLLOW_FILTER && !counts.has(activeGenre)) activeGenre = "";
   const chip = (value, label, count) =>
     '<button class="genre-chip' + (activeGenre === value ? " is-active" : "") +
     '" type="button" data-genre="' + escapeHtml(value) + '" aria-pressed="' +
@@ -198,9 +233,17 @@ function renderGenreFilter() {
     (activeGenre === FAV_FILTER ? ICONS.heartFilled : ICONS.heart) +
     "علاقه‌مندی‌ها" +
     ' <span class="genre-count">' + favoriteCount() + "</span></button>";
+  const followChip =
+    '<button class="genre-chip follow-chip' + (activeGenre === FOLLOW_FILTER ? " is-active" : "") +
+    '" type="button" data-genre="' + FOLLOW_FILTER + '" aria-pressed="' +
+    (activeGenre === FOLLOW_FILTER) + '">' +
+    (activeGenre === FOLLOW_FILTER ? ICONS.check : ICONS.music) +
+    "خواننده‌های من" +
+    ' <span class="genre-count">' + followedTrackCount() + "</span></button>";
   els.genreFilter.innerHTML =
     chip("", "همه", allTracks.length) +
     favChip +
+    followChip +
     Array.from(counts.entries())
       .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
       .map(([genre, count]) => chip(genre, genre, count))
@@ -231,6 +274,7 @@ function visibleTracks() {
   const query = els.search ? normalizeText(els.search.value) : "";
   return allTracks.filter((t) => {
     if (activeGenre === FAV_FILTER && !favorites.has(String(t.id))) return false;
+    if (activeGenre === FOLLOW_FILTER && !isFollowedArtist(t.artist)) return false;
     if (activeGenre && activeGenre !== FAV_FILTER && String(t.genre || "").trim() !== activeGenre) return false;
     if (!query) return true;
     return [t.title, t.artist, t.genre, t.source]
@@ -241,15 +285,23 @@ function visibleTracks() {
 function renderArtists() {
   const row = document.getElementById("artistRow");
   if (!row) return;
-  const artists = [...new Set(allTracks.map((t) => String(t.artist || "").trim()).filter(Boolean))];
+  const names = [...new Set(allTracks.map((t) => String(t.artist || "").trim()).filter(Boolean))];
+  // followed artists first, original order kept inside each group
+  const artists = names.filter((n) => isFollowedArtist(n)).concat(names.filter((n) => !isFollowedArtist(n)));
   row.innerHTML = artists.map((name) => {
     const track = allTracks.find((t) => String(t.artist || "").trim() === name && t.cover);
     const img = track
       ? '<img src="' + escapeHtml(track.cover) + '" alt="" loading="lazy">'
       : '<span class="artist-initial">' + escapeHtml(name.charAt(0)) + "</span>";
-    return '<button class="artist-item" type="button" data-artist="' + escapeHtml(name) + '">' +
+    const followed = isFollowedArtist(name);
+    return '<div class="artist-item' + (followed ? " is-followed" : "") + '">' +
+      '<button class="artist-main" type="button" data-artist="' + escapeHtml(name) +
+      '" aria-label="آهنگ‌های ' + escapeHtml(name) + '">' +
       '<span class="artist-avatar">' + img + "</span>" +
-      '<span class="artist-name">' + escapeHtml(name) + "</span></button>";
+      '<span class="artist-name">' + escapeHtml(name) + "</span></button>" +
+      '<button class="artist-follow' + (followed ? " is-on" : "") + '" type="button" data-follow="' +
+      escapeHtml(name) + '" aria-pressed="' + followed + '">' +
+      (followed ? ICONS.check + "دنبال می‌کنی" : "دنبال کن") + "</button></div>";
   }).join("");
   row.querySelectorAll("[data-artist]").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -259,6 +311,9 @@ function renderArtists() {
       }
       document.getElementById("trackGrid").scrollIntoView({ behavior: "smooth" });
     });
+  });
+  row.querySelectorAll("[data-follow]").forEach((btn) => {
+    btn.addEventListener("click", () => toggleFollowArtist(btn.getAttribute("data-follow")));
   });
 }
 
@@ -270,7 +325,9 @@ function renderTracks() {
       ? "نتایج جست‌وجو (" + visible.length.toLocaleString("fa-IR") + ")"
       : activeGenre === FAV_FILTER
         ? "علاقه‌مندی‌ها"
-        : activeGenre || "همه آهنگ‌ها";
+        : activeGenre === FOLLOW_FILTER
+          ? "خواننده‌های من"
+          : activeGenre || "همه آهنگ‌ها";
   }
   if (allTracks.length === 0) {
     showState("empty", "هنوز آهنگی منتشر نشده", "به‌زودی اولین آهنگ‌ها اینجا می‌آیند.", false);
@@ -279,6 +336,8 @@ function renderTracks() {
   if (visible.length === 0) {
     if (activeGenre === FAV_FILTER) {
       showState("empty", "هنوز علاقه‌مندی نداری", "روی قلب هر آهنگ بزن تا اینجا جمع شوند؛ روی همین دستگاه ذخیره می‌شوند.", false);
+    } else if (activeGenre === FOLLOW_FILTER) {
+      showState("empty", "هنوز خواننده‌ای را دنبال نکردی", "از ردیف خواننده‌ها روی «دنبال کن» بزن تا آهنگ‌هایش اینجا جمع شوند؛ روی همین دستگاه ذخیره می‌شود.", false);
     } else {
       showState("empty", "چیزی پیدا نشد", "برای این جست‌وجو آهنگی نیست؛ عبارت دیگری امتحان کن.", false);
     }
@@ -339,6 +398,7 @@ async function loadCatalog() {
     const tracks = Array.isArray(data.tracks) ? data.tracks : [];
     allTracks = tracks.filter((t) => t && t.status === "published" && t.streamUrl);
     renderGenreFilter();
+    renderArtists();
     renderTracks();
   } catch (err) {
     showState("error", "کاتالوگ بارگذاری نشد", "اتصال اینترنت را بررسی کن و دوباره تلاش کن.", true);
@@ -730,6 +790,9 @@ function openSheet(track) {
     '<div class="sheet-cover">' + coverHtml(track, "sheet-cover-img") + "</div>" +
     '<h3 class="sheet-title">' + escapeHtml(track.title) + "</h3>" +
     '<p class="sheet-artist">' + escapeHtml(track.artist || "") + "</p>" +
+    (track.artist ? '<button class="artist-follow sheet-follow' + (isFollowedArtist(track.artist) ? " is-on" : "") +
+      '" type="button" id="sheetFollow" aria-pressed="' + isFollowedArtist(track.artist) + '">' +
+      (isFollowedArtist(track.artist) ? ICONS.check + "دنبال می‌کنی" : "دنبال کن") + "</button>" : "") +
     (track.description ? '<p class="sheet-desc">' + escapeHtml(track.description) + "</p>" : "") +
     '<dl class="sheet-rows">' + rows.map(([k, v]) =>
       "<div><dt>" + k + "</dt><dd>" + escapeHtml(v) + "</dd></div>").join("") + "</dl>" +
@@ -772,6 +835,11 @@ function openSheet(track) {
   proxy("sheetPrev", "prevBtn");
   proxy("sheetNext", "nextBtn");
   proxy("sheetRepeat", "repeatBtn");
+  const sheetFollowBtn = document.getElementById("sheetFollow");
+  if (sheetFollowBtn) sheetFollowBtn.addEventListener("click", () => {
+    toggleFollowArtist(track.artist);
+    if (sheetTrack) openSheet(sheetTrack);
+  });
   document.getElementById("sheetPlay").addEventListener("click", () => {
     toggleTrack(track);
     setTimeout(() => { if (sheetTrack) openSheet(sheetTrack); }, 60);
