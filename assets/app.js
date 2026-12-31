@@ -2073,6 +2073,24 @@ els.retryBtn.addEventListener("click", () => {
 });
 
 els.audio.addEventListener("play", () => { hidePlayerError(); setPlayIcon(); refreshPlayingState(); updateTabTitle(); updatePositionState(true); });
+/* keep the screen awake while music plays (released on pause) */
+let wakeLockSentinel = null;
+async function acquireWakeLock() {
+  try {
+    if (!("wakeLock" in navigator) || wakeLockSentinel || els.audio.paused) return;
+    wakeLockSentinel = await navigator.wakeLock.request("screen");
+    wakeLockSentinel.addEventListener("release", () => { wakeLockSentinel = null; });
+  } catch (e) { wakeLockSentinel = null; }
+}
+function releaseWakeLock() {
+  if (wakeLockSentinel) { const w = wakeLockSentinel; wakeLockSentinel = null; w.release().catch(() => {}); }
+}
+els.audio.addEventListener("play", acquireWakeLock);
+els.audio.addEventListener("pause", releaseWakeLock);
+els.audio.addEventListener("ended", releaseWakeLock);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && !els.audio.paused) acquireWakeLock();
+});
 ["waiting", "stalled", "loadstart"].forEach((ev) =>
   els.audio.addEventListener(ev, () => {
     if (currentTrack && !els.audio.paused) els.player.classList.add("is-buffering");
