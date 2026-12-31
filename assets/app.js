@@ -69,7 +69,7 @@ let sortMode = "catalog";
 let searchFavOnly = false;
 let displayLimit = 60;
 let displaySignature = "";
-try { const sm = localStorage.getItem("om-sort"); if (["catalog","new","old","title","artist","short","long","played","recent"].includes(sm)) sortMode = sm; } catch (e) {}
+try { const sm = localStorage.getItem("om-sort"); if (["catalog","new","old","title","artist","short","long","played","recent","release"].includes(sm)) sortMode = sm; } catch (e) {}
 let currentTrack = null;
 let seeking = false;
 let queueIds = [];
@@ -1891,6 +1891,8 @@ function visibleTracks() {
   if (sortMode === "title") return filtered.slice().sort((a, b) => String(a.title || "").localeCompare(String(b.title || ""), "fa"));
   if (sortMode === "artist") return filtered.slice().sort((a, b) => String(a.artist || "").localeCompare(String(b.artist || ""), "fa"));
   if (sortMode === "new") return filtered.slice().sort((a, b) => byDate(b, a));
+  if (sortMode === "release") return filtered.slice().sort((a, b) =>
+    String(b.releaseDate || b.createdAt || "").localeCompare(String(a.releaseDate || a.createdAt || "")));
   if (sortMode === "played") return filtered.slice().sort((a, b) =>
     (Number(listenStats.plays[String(b.id)]) || 0) - (Number(listenStats.plays[String(a.id)]) || 0));
   if (sortMode === "recent") return filtered.slice().sort((a, b) => {
