@@ -14,6 +14,8 @@ const ICONS = {
   prev: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5.14v13.72c0 .8.87 1.3 1.56.88l10.5-6.86a1.04 1.04 0 0 0 0-1.76L8.56 4.26A1.03 1.03 0 0 0 7 5.14z"/><rect x="2.9" y="5" width="2.6" height="14" rx="1"/></svg>',
   alert: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2.5 20h19z"/><path d="M12 10v4M12 17.2v.3"/></svg>',
   heart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>',
+  shuffle: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>',
+  repeat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>',
   heartFilled: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>',
 };
 
@@ -40,6 +42,8 @@ const els = {
   player: document.getElementById("player"),
   miniBtn: document.getElementById("miniBtn"),
   retryBtn: document.getElementById("retryBtn"),
+  shuffleBtn: document.getElementById("shuffleBtn"),
+  repeatBtn: document.getElementById("repeatBtn"),
 };
 
 let allTracks = [];
@@ -47,6 +51,14 @@ let activeGenre = "";
 let currentTrack = null;
 let seeking = false;
 let queueIds = [];
+let shuffleOn = false;
+let repeatMode = "off"; // off | all | one
+let playHistory = [];
+try {
+  shuffleOn = localStorage.getItem("om-shuffle") === "1";
+  const savedRepeat = localStorage.getItem("om-repeat");
+  if (savedRepeat === "all" || savedRepeat === "one") repeatMode = savedRepeat;
+} catch (e) { /* ignore */ }
 
 /* ---------- favorites (on-device) ---------- */
 
@@ -308,7 +320,11 @@ function paintProgress() {
   els.progress.style.setProperty("--fill", pct + "%");
 }
 
-function playTrack(track) {
+function playTrack(track, opts) {
+  if (shuffleOn && currentTrack && String(currentTrack.id) !== String(track.id) && !(opts && opts.fromHistory)) {
+    playHistory.push(currentTrack.id);
+    if (playHistory.length > 100) playHistory.shift();
+  }
   currentTrack = track;
   const vis = visibleTracks();
   queueIds = (vis.some((t) => t.id === track.id) ? vis : allTracks).map((t) => t.id);
@@ -345,11 +361,33 @@ function updateSkipButtons() {
   const many = queueTracks().length > 1;
   if (els.prevBtn) els.prevBtn.disabled = !many;
   if (els.nextBtn) els.nextBtn.disabled = !many;
+  if (els.shuffleBtn) els.shuffleBtn.disabled = !many;
+}
+
+function randomNextTrack() {
+  const q = queueTracks();
+  if (q.length === 0) return null;
+  if (q.length === 1) return q[0];
+  let pick = null;
+  do { pick = q[Math.floor(Math.random() * q.length)]; }
+  while (currentTrack && String(pick.id) === String(currentTrack.id));
+  return pick;
 }
 
 function stepTrack(dir) {
   const q = queueTracks();
   if (!currentTrack || q.length === 0) return;
+  if (shuffleOn && dir > 0) {
+    const pick = randomNextTrack();
+    if (pick) playTrack(pick);
+    return;
+  }
+  if (shuffleOn && dir < 0 && playHistory.length) {
+    const prevId = playHistory.pop();
+    const prev = q.find((t) => String(t.id) === String(prevId)) ||
+      allTracks.find((t) => String(t.id) === String(prevId));
+    if (prev) { playTrack(prev, { fromHistory: true }); return; }
+  }
   const i = q.findIndex((t) => String(t.id) === String(currentTrack.id));
   const next = q[(i + dir + q.length) % q.length];
   if (next) playTrack(next);
@@ -402,6 +440,39 @@ if (els.nextBtn) {
   els.nextBtn.innerHTML = ICONS.next;
   els.nextBtn.addEventListener("click", () => stepTrack(1));
 }
+function renderModeButtons() {
+  if (els.shuffleBtn) {
+    els.shuffleBtn.innerHTML = ICONS.shuffle;
+    els.shuffleBtn.classList.toggle("is-on", shuffleOn);
+    els.shuffleBtn.setAttribute("aria-pressed", String(shuffleOn));
+    els.shuffleBtn.setAttribute("aria-label", shuffleOn ? "خاموش کردن پخش تصادفی" : "پخش تصادفی");
+  }
+  if (els.repeatBtn) {
+    els.repeatBtn.innerHTML = ICONS.repeat +
+      (repeatMode === "one" ? '<span class="repeat-one" aria-hidden="true">۱</span>' : "");
+    els.repeatBtn.classList.toggle("is-on", repeatMode !== "off");
+    els.repeatBtn.setAttribute("aria-pressed", String(repeatMode !== "off"));
+    els.repeatBtn.setAttribute("aria-label",
+      repeatMode === "one" ? "تکرار همین آهنگ؛ برای خاموش کردن بزن" :
+      repeatMode === "all" ? "تکرار همه؛ برای تکرار همین آهنگ بزن" : "تکرار");
+  }
+}
+if (els.shuffleBtn) {
+  els.shuffleBtn.addEventListener("click", () => {
+    shuffleOn = !shuffleOn;
+    playHistory = [];
+    try { localStorage.setItem("om-shuffle", shuffleOn ? "1" : "0"); } catch (e) { /* ignore */ }
+    renderModeButtons();
+  });
+}
+if (els.repeatBtn) {
+  els.repeatBtn.addEventListener("click", () => {
+    repeatMode = repeatMode === "off" ? "all" : repeatMode === "all" ? "one" : "off";
+    try { localStorage.setItem("om-repeat", repeatMode); } catch (e) { /* ignore */ }
+    renderModeButtons();
+  });
+}
+renderModeButtons();
 updateSkipButtons();
 
 els.retryBtn.addEventListener("click", () => {
@@ -411,7 +482,22 @@ els.retryBtn.addEventListener("click", () => {
 els.audio.addEventListener("play", () => { hidePlayerError(); setPlayIcon(); renderTracks(); });
 els.audio.addEventListener("pause", () => { setPlayIcon(); renderTracks(); });
 els.audio.addEventListener("ended", () => {
-  if (queueTracks().length > 1) { stepTrack(1); return; }
+  if (!currentTrack) { setPlayIcon(); renderTracks(); return; }
+  if (repeatMode === "one") {
+    els.audio.currentTime = 0;
+    const promise = els.audio.play();
+    if (promise && promise.catch) promise.catch(() => { setPlayIcon(); renderTracks(); });
+    return;
+  }
+  const q = queueTracks();
+  if (q.length > 1) {
+    if (shuffleOn || repeatMode === "all") { stepTrack(1); return; }
+    const i = q.findIndex((t) => String(t.id) === String(currentTrack.id));
+    if (i >= 0 && i < q.length - 1) { stepTrack(1); return; }
+    setPlayIcon(); renderTracks();
+    return;
+  }
+  if (repeatMode === "all") { playTrack(currentTrack); return; }
   setPlayIcon(); renderTracks();
 });
 els.audio.addEventListener("error", () => {

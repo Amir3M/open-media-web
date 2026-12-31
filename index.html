@@ -14,7 +14,7 @@
   <title>OPEN MEDIA</title>
   <meta name="description" content="OPEN MEDIA — گوش دادن به موسیقی با منبع مشخص، بدون نیاز به حساب کاربری.">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
-  <link rel="stylesheet" href="assets/style.css?v=19">
+  <link rel="stylesheet" href="assets/style.css?v=20">
   <script>
     (function () {
       var saved = null;
@@ -58,9 +58,11 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>
           <input type="range" id="volumeRange" min="0" max="1" step="0.01" value="1" aria-label="صدا">
         </div>
+        <button class="mode-btn" id="shuffleBtn" type="button" aria-label="پخش تصادفی" aria-pressed="false"></button>
         <button class="skip-btn" id="prevBtn" type="button" aria-label="آهنگ قبلی"></button>
         <button class="play-btn" id="playBtn" type="button" aria-label="پخش" disabled></button>
         <button class="skip-btn" id="nextBtn" type="button" aria-label="آهنگ بعدی"></button>
+        <button class="mode-btn" id="repeatBtn" type="button" aria-label="تکرار" aria-pressed="false"></button>
         <button class="mini-btn" id="miniBtn" type="button" aria-label="کوچک کردن پلیر"></button>
       </div>
       <div class="player-progress" dir="ltr">
@@ -76,7 +78,7 @@
   </div>
 
   <audio id="audio" preload="metadata"></audio>
-  <script src="assets/app.js?v=19"></script>
+  <script src="assets/app.js?v=20"></script>
   <script>
     document.addEventListener("click", function (e) {
       if (e.target.closest && e.target.closest("[data-play]")) {

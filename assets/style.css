@@ -1182,3 +1182,24 @@ input[type="range"]::-moz-range-thumb {
   .player-main { gap: 8px; }
   .skip-btn { width: 36px; height: 36px; min-height: 36px; }
 }
+
+/* ---------- shuffle / repeat (v20) ---------- */
+.mode-btn {
+  position: relative;
+  width: 38px; height: 38px; min-height: 38px;
+  border-radius: 50%; display: grid; place-items: center;
+  color: var(--muted); background: transparent; flex: none;
+}
+.mode-btn svg { width: 18px; height: 18px; }
+.mode-btn.is-on { color: var(--accent); background: var(--surface-2); }
+.mode-btn:disabled { opacity: 0.4; cursor: default; }
+.mode-btn .repeat-one {
+  position: absolute; top: 1px; inset-inline-end: 1px;
+  font-size: 10px; font-weight: 800; line-height: 1;
+  color: var(--accent);
+}
+.player.mini .mode-btn { display: none; }
+@media (max-width: 560px) {
+  .mode-btn { width: 34px; height: 34px; min-height: 34px; }
+  .mode-btn svg { width: 16px; height: 16px; }
+}
