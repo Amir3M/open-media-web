@@ -534,6 +534,8 @@ function openTrackMenu(track) {
     item("queue", "افزودن به صف") +
     item("fav", isFav ? "حذف از علاقه‌مندی‌ها" : "افزودن به علاقه‌مندی‌ها") +
     (track.artist ? item("artist", "همه آهنگ‌های " + escapeHtml(track.artist)) : "") +
+    (track.genre ? item("genre", "آهنگ‌های ژانر " + escapeHtml(track.genre)) : "") +
+    item("copy", "کپی نام آهنگ") +
     item("share", "اشتراک‌گذاری") +
     '<div class="modal-actions"><button class="pill-btn secondary" id="modalCancel" type="button">بستن</button></div>'
   );
@@ -548,6 +550,20 @@ function openTrackMenu(track) {
       else if (action === "queue") addToQueueEnd(track);
       else if (action === "fav") toggleFavorite(track.id);
       else if (action === "share") shareTrack(track);
+      else if (action === "copy") {
+        const text = (track.artist ? track.artist + " - " : "") + track.title;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast("نام آهنگ کپی شد")).catch(() => showToast(text));
+        } else showToast(text);
+      }
+      else if (action === "genre") {
+        activeGenre = String(track.genre || "").trim();
+        activeArtist = ""; activeAlbum = "";
+        if (els.search) els.search.value = "";
+        if (els.searchClear) els.searchClear.classList.add("hidden");
+        renderGenreFilter(); renderPlaylists(); renderTracks();
+        document.getElementById("sectionTitle").scrollIntoView({ behavior: "smooth", block: "start" });
+      }
       else if (action === "artist") {
         activeArtist = String(track.artist || "").trim();
         activeGenre = "";
