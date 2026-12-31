@@ -84,12 +84,13 @@ try {
   const savedRepeat = localStorage.getItem("om-repeat");
   if (savedRepeat === "all" || savedRepeat === "one") repeatMode = savedRepeat;
 } catch (e) { /* ignore */ }
-const omSettings = { autoplayNext: true, resume: true, dataSaver: false, endlessSimilar: false };
+const omSettings = { autoplayNext: true, resume: true, dataSaver: false, endlessSimilar: false, crossfade: false };
 try {
   omSettings.autoplayNext = localStorage.getItem("om-autoplay-next") !== "0";
   omSettings.resume = localStorage.getItem("om-resume") !== "0";
   omSettings.dataSaver = localStorage.getItem("om-data-saver") === "1";
   omSettings.endlessSimilar = localStorage.getItem("om-endless-similar") === "1";
+  omSettings.crossfade = localStorage.getItem("om-crossfade") === "1";
 } catch (e) { /* ignore */ }
 
 /* ---------- favorites (on-device) ---------- */
@@ -1904,6 +1905,7 @@ function playTrack(track, opts) {
     });
   }
   const promise = els.audio.play();
+  maybeFadeIn();
   if (promise && promise.catch) {
     promise.catch(() => {
       showPlayerError("پخش این آهنگ شروع نشد. اتصال یا لینک منبع را بررسی کن.");
@@ -2131,6 +2133,55 @@ els.audio.addEventListener("pause", releaseWakeLock);
 els.audio.addEventListener("ended", releaseWakeLock);
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible" && !els.audio.paused) acquireWakeLock();
+});
+/* optional crossfade: fade out the last seconds, fade in the next track (single audio element) */
+let fadeBaseVolume = null;
+let fadeOutActive = false;
+let fadeInTimer = null;
+function userVolume() {
+  const v = Number(els.volume && els.volume.value);
+  return Number.isFinite(v) && v >= 0 && v <= 1 ? v : 1;
+}
+function restoreFadeVolume() {
+  if (fadeInTimer) { clearInterval(fadeInTimer); fadeInTimer = null; }
+  if (fadeBaseVolume !== null) els.audio.volume = fadeBaseVolume;
+  fadeBaseVolume = null;
+  fadeOutActive = false;
+}
+function maybeFadeIn() {
+  if (!omSettings.crossfade || !fadeOutActive) return;
+  const base = fadeBaseVolume !== null ? fadeBaseVolume : userVolume();
+  fadeOutActive = false;
+  els.audio.volume = 0;
+  const started = Date.now();
+  if (fadeInTimer) clearInterval(fadeInTimer);
+  fadeInTimer = setInterval(() => {
+    const ratio = Math.min(1, (Date.now() - started) / 2000);
+    els.audio.volume = base * ratio;
+    if (ratio >= 1) { clearInterval(fadeInTimer); fadeInTimer = null; fadeBaseVolume = null; }
+  }, 100);
+}
+els.audio.addEventListener("timeupdate", () => {
+  if (!omSettings.crossfade || els.audio.paused) return;
+  if (typeof sleepPreFadeVolume !== "undefined" && sleepPreFadeVolume !== null) return;
+  const d = els.audio.duration;
+  if (!Number.isFinite(d) || d <= 8 || repeatMode === "one" || !omSettings.autoplayNext) return;
+  const remaining = d - els.audio.currentTime;
+  if (remaining <= 4 && remaining > 0) {
+    if (fadeBaseVolume === null) fadeBaseVolume = userVolume();
+    fadeOutActive = true;
+    els.audio.volume = fadeBaseVolume * Math.max(0, remaining / 4);
+  } else if (fadeOutActive && remaining > 4) {
+    restoreFadeVolume();
+  }
+});
+els.audio.addEventListener("pause", () => {
+  /* a pause event fires when the next track loads; let the fade-in ramp finish to base volume */
+  if (fadeInTimer) return;
+  if (fadeOutActive) restoreFadeVolume();
+});
+els.audio.addEventListener("ended", () => {
+  setTimeout(() => { if (els.audio.paused && (fadeOutActive || fadeInTimer)) restoreFadeVolume(); }, 900);
 });
 ["waiting", "stalled", "loadstart"].forEach((ev) =>
   els.audio.addEventListener(ev, () => {
@@ -3138,6 +3189,7 @@ function openSettings() {
     row("resume", "ادامه از جای قبلی", "هر آهنگ از جایی که رها شد ادامه پیدا کند") +
     row("dataSaver", "صرفه‌جویی در داده", "پیش‌بارگذاری آهنگ بعدی خاموش شود") +
     row("endlessSimilar", "ادامه با آهنگ‌های مشابه", "وقتی صف تمام شد، آهنگ مشابه پخش شود") +
+    row("crossfade", "محو شدن بین آهنگ‌ها", "پایان هر آهنگ آرام کم و بعدی آرام زیاد شود") +
     '<button class="modal-item setting-danger" type="button" id="clearDataBtn"><span>پاک کردن داده‌های این دستگاه</span></button>' +
     '<p class="modal-text">علاقه‌مندی‌ها، پلی‌لیست‌ها، آمار و سابقه روی همین دستگاه پاک می‌شوند؛ تم می‌ماند.</p>' +
     '<div class="modal-actions"><button class="pill-btn secondary" id="modalCancel" type="button">بستن</button></div>'
@@ -3149,7 +3201,7 @@ function openSettings() {
     applyThemeChoice(order[(order.indexOf(current) + 1) % order.length]);
     openSettings();
   });
-  const keys = { autoplayNext: "om-autoplay-next", resume: "om-resume", dataSaver: "om-data-saver", endlessSimilar: "om-endless-similar" };
+  const keys = { autoplayNext: "om-autoplay-next", resume: "om-resume", dataSaver: "om-data-saver", endlessSimilar: "om-endless-similar", crossfade: "om-crossfade" };
   modalCard.querySelectorAll("[data-setting]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const key = btn.getAttribute("data-setting");
